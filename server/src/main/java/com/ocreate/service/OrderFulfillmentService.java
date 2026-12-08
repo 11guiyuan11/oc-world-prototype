@@ -12,7 +12,6 @@ import com.ocreate.mapper.PayOrderStatusLogMapper;
 import com.ocreate.mapper.PayPaymentMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,11 +67,7 @@ public class OrderFulfillmentService {
             payment.setBuyerId(buyerId);
             payment.setRawNotify(rawNotify);
             payment.setNotifyTime(LocalDateTime.now());
-            try {
-                paymentMapper.insert(payment);
-            } catch (DuplicateKeyException exception) {
-                log.info("支付流水已存在，按幂等处理 orderNo={}, tradeNo={}", orderNo, channelTxnId);
-            }
+            paymentMapper.insert(payment);
         }
 
         PayOrderItem item = orderItemMapper.selectOne(Wrappers.<PayOrderItem>lambdaQuery()
