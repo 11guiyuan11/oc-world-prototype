@@ -1,0 +1,25 @@
+-- 时间轴公开分享：只读编年史页面
+CREATE TABLE IF NOT EXISTS oc_timeline_share (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    world_id BIGINT NOT NULL,
+    workspace_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    slug VARCHAR(24) NOT NULL,
+    title VARCHAR(120) DEFAULT NULL,
+    subtitle VARCHAR(255) DEFAULT NULL,
+    theme_color VARCHAR(16) NOT NULL DEFAULT '#7c3aed',
+    show_descriptions TINYINT NOT NULL DEFAULT 1,
+    show_characters TINYINT NOT NULL DEFAULT 1,
+    show_images TINYINT NOT NULL DEFAULT 1,
+    show_tags TINYINT NOT NULL DEFAULT 1,
+    show_locations TINYINT NOT NULL DEFAULT 0,
+    enabled TINYINT NOT NULL DEFAULT 1,
+    view_count INT NOT NULL DEFAULT 0,
+    version INT NOT NULL DEFAULT 0,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_world (world_id),
+    UNIQUE KEY uk_slug (slug),
+    KEY idx_enabled (enabled)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='时间轴公开分享';

@@ -1,0 +1,3 @@
+ALTER TABLE sys_user MODIFY email VARCHAR(128) NULL;
+ALTER TABLE sys_user ADD COLUMN phone VARCHAR(20) NULL AFTER email;
+ALTER TABLE sys_user ADD UNIQUE KEY uk_phone (phone);

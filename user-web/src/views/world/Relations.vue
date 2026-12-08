@@ -1,0 +1,1986 @@
+<template>
+  <div class="relations-page">
+    <WorldTabs :world-id="worldId" :world-name="world?.name" active="relations" />
+
+    <div class="head">
+      <div>
+        <h2>人物关系图</h2>
+        <p>拖拽角色重排 · 从节点拖出连线 · 悬停关系查看详情</p>
+      </div>
+      <div class="actions">
+        <el-radio-group v-model="viewMode" size="small" class="view-switch">
+          <el-radio-button value="2d">2D 图</el-radio-button>
+          <el-radio-button value="3d">3D 星图</el-radio-button>
+        </el-radio-group>
+        <el-button :disabled="characters.length < 2" type="primary" @click="openCreate">添加关系</el-button>
+        <el-button @click="reload">刷新</el-button>
+      </div>
+    </div>
+
+    <el-alert
+      v-if="characters.length < 2"
+      title="至少需要两个角色才能建立关系，请先在「概览与角色」中添加角色。"
+      type="info"
+      :closable="false"
+      show-icon
+      class="hint"
+    />
+
+    <div ref="graphShellRef" class="graph-shell" :class="{ 'is-fullscreen': isFullscreen }">
+      <div v-if="viewMode === '2d'" class="graph-toolbar">
+        <div class="toolbar-left">
+          <el-input
+            v-model="searchQuery"
+            class="search-input"
+            placeholder="搜索角色 / 关系"
+            clearable
+            @input="onSearchInput"
+          />
+          <el-select
+            v-model="activeTypes"
+            class="type-filter"
+            multiple
+            collapse-tags
+            collapse-tags-tooltip
+            placeholder="全部类型"
+            @change="applyVisualState"
+          >
+            <el-option v-for="type in typeOptions" :key="type" :label="type" :value="type">
+              <span class="type-option-dot" :style="{ background: typeColor(type) }" />
+              {{ type }}
+            </el-option>
+          </el-select>
+          <el-button class="toolbar-btn" @click="pathDialogVisible = true">路径</el-button>
+        </div>
+        <div class="toolbar-right">
+          <el-tag size="small" effect="plain" class="layout-scope-tag">
+            {{ layoutScope === 'TEAM' ? '团队布局' : '我的布局' }}
+          </el-tag>
+          <el-dropdown trigger="click" @command="onLayoutCommand">
+            <el-button class="toolbar-btn">布局 ▾</el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="team" :disabled="layoutScope === 'TEAM'">团队布局</el-dropdown-item>
+                <el-dropdown-item command="personal" :disabled="layoutScope === 'PERSONAL'">我的布局</el-dropdown-item>
+                <el-dropdown-item divided command="auto">自动整理</el-dropdown-item>
+                <el-dropdown-item command="reset">重置布局</el-dropdown-item>
+                <el-dropdown-item command="history">历史版本</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+          <el-button class="toolbar-btn" @click="fitGraph">适应画布</el-button>
+          <el-button class="toolbar-btn" @click="toggleFullscreen">{{ isFullscreen ? '退出全屏' : '全屏' }}</el-button>
+          <el-button class="toolbar-btn" :loading="exporting" @click="exportGraph">导出</el-button>
+        </div>
+      </div>
+
+      <div ref="flowWrapRef" class="flow-wrap" :class="{ 'flow-wrap-3d': viewMode === '3d' }">
+        <Relation3D
+          v-if="viewMode === '3d'"
+          :world-id="worldId"
+          :characters="characters"
+          :relations="relations"
+        />
+        <VueFlow
+          v-else
+          v-model:nodes="nodes"
+          v-model:edges="edges"
+          :min-zoom="0.25"
+          :max-zoom="1.8"
+          :only-render-visible-elements="true"
+          :default-viewport="{ x: 0, y: 0, zoom: 1 }"
+          :connect-on-click="false"
+          class="flow"
+          @connect="onConnect"
+          @node-click="onNodeClick"
+          @node-double-click="onNodeDoubleClick"
+          @node-drag-start="onNodeDragStart"
+          @node-drag-stop="onNodeDragStop"
+          @edge-mouse-enter="onEdgeMouseEnter"
+          @edge-mouse-leave="onEdgeMouseLeave"
+          @edge-click="onEdgeClick"
+          @pane-click="onPaneClick"
+          @nodes-initialized="fitGraph"
+          @viewport-change="onViewportChange"
+        >
+          <template #node-character="nodeProps">
+            <CharacterNode v-bind="nodeProps" />
+          </template>
+          <template #edge-relation="edgeProps">
+            <RelationEdge v-bind="edgeProps" />
+          </template>
+          <Background pattern-color="#e5e7eb" :gap="20" />
+          <Controls position="bottom-left" class="no-export" />
+          <MiniMap
+            pannable
+            zoomable
+            :node-color="miniMapNodeColor"
+            :node-stroke-color="miniMapStrokeColor"
+            class="no-export"
+          />
+        </VueFlow>
+
+        <div v-if="viewMode === '2d'" class="graph-legend no-export">
+          <div class="legend-title">关系类型</div>
+          <div v-for="type in typeOptions" :key="type" class="legend-item">
+            <span class="legend-line" :style="{ background: typeColor(type) }" />
+            <span>{{ type }}</span>
+          </div>
+        </div>
+
+        <div v-if="relationPreview" class="relation-preview no-export">
+          <button class="preview-close" @click="clearRelationPreview">×</button>
+          <div class="preview-type" :style="{ color: relationPreview.color }">
+            {{ relationPreview.type || '关系' }}
+          </div>
+          <div class="preview-label">{{ relationPreview.label || '未命名关系' }}</div>
+          <p v-if="relationPreview.note">{{ relationPreview.note }}</p>
+          <div class="preview-route">
+            {{ characterName(relationPreview.sourceId) }} → {{ characterName(relationPreview.targetId) }}
+          </div>
+        </div>
+
+        <div v-if="pathText" class="path-banner no-export">
+          <span class="path-icon">⌁</span>
+          <span class="path-text">{{ pathText }}</span>
+          <button class="path-close" @click="clearPath">×</button>
+        </div>
+
+        <div v-if="viewMode === '2d'" class="graph-status no-export">
+          <span class="status-dot" :class="syncState" />
+          {{ syncLabel }}
+          <span v-if="focusedCharacter" class="focus-chip">
+            聚焦：{{ focusedCharacter.name }}
+            <button @click="clearFocus">×</button>
+          </span>
+        </div>
+
+        <div v-if="viewMode === '2d' && characters.length === 0 && !loading" class="empty-overlay">
+          <el-empty description="还没有角色，先去添加角色" />
+        </div>
+      </div>
+    </div>
+
+    <el-card shadow="never" class="list-card">
+      <template #header>
+        <div class="list-head">
+          <div>
+            <b>关系列表</b>
+            <span>{{ tableData.length }} 条</span>
+            <el-tag v-if="focusedCharacter" size="small" closable @close="clearFocus">
+              仅看 {{ focusedCharacter.name }}
+            </el-tag>
+          </div>
+          <span v-if="hoveredRelationId || selectedRelationId" class="list-tip">图中已高亮</span>
+        </div>
+      </template>
+      <el-table
+        :data="tableData"
+        border
+        empty-text="还没有关系"
+        :row-class-name="tableRowClass"
+        @cell-mouse-enter="onTableRowEnter"
+        @cell-mouse-leave="onTableRowLeave"
+        @row-click="onTableRowClick"
+      >
+        <el-table-column label="起点" min-width="120">
+          <template #default="{ row }">{{ characterName(row.sourceId) }}</template>
+        </el-table-column>
+        <el-table-column label="终点" min-width="120">
+          <template #default="{ row }">{{ characterName(row.targetId) }}</template>
+        </el-table-column>
+        <el-table-column prop="label" label="关系" min-width="120" />
+        <el-table-column prop="type" label="类型" width="100" />
+        <el-table-column label="线型" width="100">
+          <template #default="{ row }">{{ row.lineStyle }}</template>
+        </el-table-column>
+        <el-table-column label="备注" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.note || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="150" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click.stop="openEdit(row)">编辑</el-button>
+            <el-button link type="danger" @click.stop="remove(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-dialog
+      v-model="dialogVisible"
+      :title="editingId ? '编辑关系' : '添加关系'"
+      width="560px"
+      destroy-on-close
+    >
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
+        <div class="form-row">
+          <el-form-item label="起点角色" prop="sourceId">
+            <el-select v-model="form.sourceId" placeholder="选择角色">
+              <el-option v-for="c in characters" :key="c.id" :label="c.name" :value="c.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="终点角色" prop="targetId">
+            <el-select v-model="form.targetId" placeholder="选择角色">
+              <el-option v-for="c in characters" :key="c.id" :label="c.name" :value="c.id" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-row">
+          <el-form-item label="关系类型">
+            <el-select v-model="form.type" placeholder="选择类型">
+              <el-option v-for="type in typeOptions" :key="type" :label="type" :value="type" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="关系名">
+            <el-input v-model="form.label" maxlength="80" placeholder="例如：师徒 / 宿敌" />
+          </el-form-item>
+        </div>
+        <div class="form-row">
+          <el-form-item label="颜色">
+            <el-color-picker v-model="form.color" />
+          </el-form-item>
+          <el-form-item label="线型">
+            <el-select v-model="form.lineStyle">
+              <el-option label="实线" value="solid" />
+              <el-option label="虚线" value="dashed" />
+              <el-option label="点线" value="dotted" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <el-form-item label="备注">
+          <el-input v-model="form.note" type="textarea" :rows="3" maxlength="255" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="submit">
+          {{ editingId ? '保存' : '创建' }}
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-drawer v-model="drawerVisible" title="角色档案" size="380px" class="character-drawer">
+      <div v-if="drawerCharacter" class="drawer-character">
+        <div class="drawer-head">
+          <div class="drawer-avatar" :style="{ background: drawerCharacter.themeColor || '#7c3aed' }">
+            <img v-if="drawerCharacter.avatarUrl" :src="drawerCharacter.avatarUrl" :alt="drawerCharacter.name" />
+            <span v-else>{{ drawerCharacter.name?.slice(0, 1) }}</span>
+          </div>
+          <div>
+            <div class="drawer-name">{{ drawerCharacter.name }}</div>
+            <div class="drawer-identity">{{ drawerCharacter.identity || '身份未设定' }}</div>
+            <el-tag v-if="drawerCharacter.faction" size="small" effect="plain">
+              {{ drawerCharacter.faction }}
+            </el-tag>
+          </div>
+        </div>
+        <p class="drawer-intro">{{ drawerCharacter.intro || '这个角色还没有简介。' }}</p>
+        <div class="drawer-relations">
+          <div class="drawer-section-title">关联角色 · {{ drawerRelations.length }}</div>
+          <div
+            v-for="item in drawerRelations"
+            :key="item.id"
+            class="drawer-relation-item"
+            @click="selectRelationRow(item)"
+          >
+            <span class="drawer-relation-label">{{ item.label || item.type || '关系' }}</span>
+            <span class="drawer-relation-people">
+              {{ characterName(item.sourceId) }} → {{ characterName(item.targetId) }}
+            </span>
+          </div>
+          <el-empty v-if="drawerRelations.length === 0" description="暂无关联关系" :image-size="60" />
+        </div>
+        <div class="drawer-actions">
+          <el-button @click="centerCharacter(drawerCharacter)">在图中定位</el-button>
+          <el-button @click="focusedCharacterId = String(drawerCharacter.id); drawerVisible = false; applyVisualState()">
+            只看此角色
+          </el-button>
+        </div>
+      </div>
+    </el-drawer>
+
+    <el-dialog v-model="pathDialogVisible" title="关系路径" width="420px">
+      <el-form label-position="top">
+        <el-form-item label="起点">
+          <el-select v-model="pathFrom" placeholder="选择起点角色" filterable>
+            <el-option v-for="c in characters" :key="c.id" :label="c.name" :value="Number(c.id)" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="终点">
+          <el-select v-model="pathTo" placeholder="选择终点角色" filterable>
+            <el-option v-for="c in characters" :key="c.id" :label="c.name" :value="Number(c.id)" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <div v-if="pathText" class="path-dialog-result">{{ pathText }}</div>
+      <template #footer>
+        <el-button @click="pathDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="findPath">查找路径</el-button>
+      </template>
+    </el-dialog>
+
+    <el-drawer v-model="historyVisible" title="2D 布局历史" size="420px">
+      <div v-loading="historyLoading" class="history-body">
+        <el-empty v-if="!historyLoading && historyRows.length === 0" description="还没有历史版本" />
+        <div v-for="item in historyRows" :key="item.id" class="history-item">
+          <div>
+            <div class="history-title">
+              版本 v{{ item.version }}
+              <span class="history-scope">{{ item.scope === 'TEAM' ? '团队' : '我的' }}</span>
+            </div>
+            <div class="history-meta">{{ item.createdByName }} · {{ formatTime(item.createTime) }}</div>
+            <div class="history-count">{{ Object.keys(item.positions || {}).length }} 个节点</div>
+          </div>
+          <el-button size="small" type="primary" plain @click="restoreHistory(item)">恢复</el-button>
+        </div>
+      </div>
+    </el-drawer>
+  </div>
+</template>
+
+<script setup>
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { VueFlow, MarkerType, useVueFlow } from '@vue-flow/core'
+import { Background } from '@vue-flow/background'
+import { Controls } from '@vue-flow/controls'
+import { MiniMap } from '@vue-flow/minimap'
+import { toPng } from 'html-to-image'
+import '@vue-flow/core/dist/style.css'
+import '@vue-flow/core/dist/theme-default.css'
+import '@vue-flow/controls/dist/style.css'
+import '@vue-flow/minimap/dist/style.css'
+import {
+  forceCenter,
+  forceCollide,
+  forceLink,
+  forceManyBody,
+  forceSimulation,
+  forceX,
+  forceY
+} from 'd3-force-3d'
+import WorldTabs from '@/components/WorldTabs.vue'
+import CharacterNode from '@/components/CharacterNode.vue'
+import RelationEdge from '@/components/RelationEdge.vue'
+import { getWorld } from '@/api/world'
+import { pageCharacters } from '@/api/character'
+import {
+  createRelation,
+  deleteRelation,
+  getRelationLayout,
+  getRelationLayoutHistory,
+  listRelations,
+  resetRelationLayout,
+  restoreRelationLayout,
+  saveRelationLayout,
+  updateRelation
+} from '@/api/relation'
+import { useAuthStore } from '@/stores/auth'
+
+const Relation3D = defineAsyncComponent(() => import('@/components/Relation3D.vue'))
+
+const route = useRoute()
+const auth = useAuthStore()
+const worldId = Number(route.params.id)
+
+const { setCenter, setViewport } = useVueFlow()
+
+const world = ref(null)
+const characters = ref([])
+const relations = ref([])
+const viewMode = ref('2d')
+const nodes = ref([])
+const edges = ref([])
+const loading = ref(false)
+const saving = ref(false)
+const exporting = ref(false)
+const dialogVisible = ref(false)
+const editingId = ref(null)
+const editingVersion = ref(null)
+const formRef = ref()
+const graphShellRef = ref()
+const flowWrapRef = ref()
+
+const searchQuery = ref('')
+const baseTypes = ['师徒', '敌对', '契约', '亲情', '搭档', '其他']
+const activeTypes = ref([])
+const focusedCharacterId = ref(null)
+const hoveredRelationId = ref(null)
+const selectedRelationId = ref(null)
+const drawerVisible = ref(false)
+const drawerCharacter = ref(null)
+const pathDialogVisible = ref(false)
+const pathFrom = ref(null)
+const pathTo = ref(null)
+const pathText = ref('')
+const pathNodeIds = ref(new Set())
+const pathEdgeIds = ref(new Set())
+const layoutScope = ref('TEAM')
+const layoutVersion = ref(0)
+const layoutReady = ref(false)
+const serverPositions = {}
+const syncState = ref('loading')
+const historyVisible = ref(false)
+const historyLoading = ref(false)
+const historyRows = ref([])
+const isFullscreen = ref(false)
+const currentZoom = ref(1)
+
+let saveTimer = null
+let reconnectTimer = null
+let socket = null
+let closedByUser = false
+let draggingNode = false
+let pendingRemoteLayout = null
+
+const form = reactive({
+  sourceId: null,
+  targetId: null,
+  type: '其他',
+  label: '',
+  color: '#7c3aed',
+  lineStyle: 'solid',
+  note: ''
+})
+
+const rules = {
+  sourceId: [{ required: true, message: '请选择起点角色', type: 'number', trigger: 'change' }],
+  targetId: [{ required: true, message: '请选择终点角色', type: 'number', trigger: 'change' }]
+}
+
+const syncLabel = computed(
+  () =>
+    ({
+      loading: '布局加载中',
+      synced: '已同步',
+      saving: '保存中',
+      error: '同步失败',
+      offline: '离线'
+    })[syncState.value] || '本地布局'
+)
+
+const focusedCharacter = computed(
+  () => characters.value.find((item) => String(item.id) === String(focusedCharacterId.value)) || null
+)
+
+const drawerRelations = computed(() => {
+  if (!drawerCharacter.value) return []
+  return relations.value.filter(
+    (item) =>
+      String(item.sourceId) === String(drawerCharacter.value.id) ||
+      String(item.targetId) === String(drawerCharacter.value.id)
+  )
+})
+
+const relationPreview = computed(() => {
+  const id = selectedRelationId.value || hoveredRelationId.value
+  if (!id) return null
+  return relations.value.find((item) => `relation-${item.id}` === id) || null
+})
+
+const typeOptions = computed(() => [
+  ...new Set([...baseTypes, ...relations.value.map((item) => item.type || '其他')])
+])
+
+const tableData = computed(() => {
+  let list = relations.value
+  if (activeTypes.value.length > 0) {
+    list = list.filter((item) => activeTypes.value.includes(item.type || '其他'))
+  }
+  if (focusedCharacter.value) {
+    const id = String(focusedCharacter.value.id)
+    list = list.filter((item) => String(item.sourceId) === id || String(item.targetId) === id)
+  }
+  const query = searchQuery.value.trim().toLowerCase()
+  if (query) {
+    list = list.filter((item) => {
+      const source = characterName(item.sourceId).toLowerCase()
+      const target = characterName(item.targetId).toLowerCase()
+      return (
+        source.includes(query) ||
+        target.includes(query) ||
+        String(item.label || '').toLowerCase().includes(query) ||
+        String(item.type || '').toLowerCase().includes(query) ||
+        String(item.note || '').toLowerCase().includes(query)
+      )
+    })
+  }
+  return list
+})
+
+const typeColors = {
+  师徒: '#14b8a6',
+  敌对: '#ef4444',
+  契约: '#f59e0b',
+  亲情: '#ec4899',
+  搭档: '#7c3aed',
+  旧友: '#0ea5e9',
+  债主: '#f97316',
+  其他: '#64748b'
+}
+
+function typeColor(type) {
+  return typeColors[type] || '#64748b'
+}
+
+function characterName(id) {
+  return characters.value.find((c) => String(c.id) === String(id))?.name || `#${id}`
+}
+
+function nodeMap() {
+  return new Map(nodes.value.map((node) => [String(node.id), node]))
+}
+
+function factionTarget(character) {
+  const text = character.faction || '未分组'
+  let hash = 0
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) >>> 0
+  }
+  const angle = ((hash % 360) * Math.PI) / 180
+  return {
+    x: 460 + Math.cos(angle) * 170,
+    y: 320 + Math.sin(angle) * 120
+  }
+}
+
+function relationDistance(relation) {
+  const type = relation.type || ''
+  if (['师徒', '搭档', '亲情', '旧友'].includes(type)) return 330
+  if (['敌对', '债主'].includes(type)) return 440
+  if (type === '契约') return 370
+  return 360
+}
+
+function computeForceLayout() {
+  const total = Math.max(characters.value.length, 1)
+  const forceNodes = characters.value.map((character, index) => {
+    const angle = (Math.PI * 2 * index) / total - Math.PI / 2
+    const target = factionTarget(character)
+    return {
+      id: String(character.id),
+      x: 460 + Math.cos(angle) * 210,
+      y: 320 + Math.sin(angle) * 150,
+      clusterX: target.x,
+      clusterY: target.y
+    }
+  })
+  const byId = new Map(forceNodes.map((node) => [node.id, node]))
+  const links = relations.value
+    .map((relation) => ({
+      source: String(relation.sourceId),
+      target: String(relation.targetId),
+      distance: relationDistance(relation)
+    }))
+    .filter((link) => byId.has(link.source) && byId.has(link.target))
+
+  const simulation = forceSimulation(forceNodes, 2)
+    .force(
+      'link',
+      forceLink(links)
+        .id((node) => node.id)
+        .distance((link) => link.distance)
+        .strength(0.45)
+    )
+    .force('charge', forceManyBody().strength(-900).distanceMax(1000))
+    .force('center', forceCenter(460, 320))
+    .force('collide', forceCollide(205))
+    .force('clusterX', forceX((node) => node.clusterX).strength(0.035))
+    .force('clusterY', forceY((node) => node.clusterY).strength(0.035))
+  simulation.stop()
+  for (let i = 0; i < 220; i += 1) simulation.tick()
+
+  const positions = new Map()
+  forceNodes.forEach((node) => {
+    positions.set(node.id, {
+      x: Math.max(60, Math.min(920, node.x || 460)),
+      y: Math.max(60, Math.min(620, node.y || 320))
+    })
+  })
+  return positions
+}
+
+function buildGraph({ fit = true, useExisting = true } = {}) {
+  if (!characters.value.length) {
+    nodes.value = []
+    edges.value = []
+    return
+  }
+  const forcePositions = computeForceLayout()
+  const existing = new Map()
+  if (useExisting) {
+    nodes.value.forEach((node) => existing.set(String(node.id), node.position))
+  }
+
+  const pairCounts = new Map()
+  nodes.value = characters.value.map((character) => {
+    const id = String(character.id)
+    const saved = serverPositions[id]
+    const previous = existing.get(id)
+    const fallback = forcePositions.get(id) || { x: 460, y: 320 }
+    const position = saved
+      ? { x: Number(saved.x), y: Number(saved.y) }
+      : previous || fallback
+    const degree = relations.value.filter(
+      (item) => String(item.sourceId) === id || String(item.targetId) === id
+    ).length
+    return {
+      id,
+      type: 'character',
+      position: { x: Number(position.x), y: Number(position.y) },
+      data: {
+        character,
+        degree,
+        dimmed: false,
+        searchHit: false,
+        compact: currentZoom.value < 0.62
+      }
+    }
+  })
+
+  edges.value = relations.value.map((relation) => {
+    const id = `relation-${relation.id}`
+    const parallelKey = `${relation.sourceId}->${relation.targetId}`
+    const parallelIndex = pairCounts.get(parallelKey) || 0
+    pairCounts.set(parallelKey, parallelIndex + 1)
+    const color = relation.color || typeColor(relation.type)
+    return {
+      id,
+      source: String(relation.sourceId),
+      target: String(relation.targetId),
+      type: 'relation',
+      data: {
+        relation,
+        label: relation.label || relation.type,
+        type: relation.type,
+        lineStyle: relation.lineStyle || 'solid',
+        color,
+        parallelIndex,
+        isSelfLoop: String(relation.sourceId) === String(relation.targetId),
+        dimmed: false,
+        hovered: false,
+        selected: false,
+        highlighted: false
+      },
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color,
+        width: 18,
+        height: 18
+      }
+    }
+  })
+
+  nextTick(() => {
+    applyVisualState()
+    if (fit) {
+      setTimeout(() => fitGraph(), 80)
+      setTimeout(() => fitGraph(), 350)
+    }
+  })
+}
+
+function applyVisualState() {
+  if (!nodes.value.length) return
+  const search = searchQuery.value.trim().toLowerCase()
+  const searchNodeIds = new Set()
+  const searchRelationIds = new Set()
+  if (search) {
+    characters.value.forEach((character) => {
+      const text = [
+        character.name,
+        character.identity,
+        character.faction,
+        ...(character.aliases || []),
+        ...(character.personalityTags || [])
+      ]
+        .join(' ')
+        .toLowerCase()
+      if (text.includes(search)) searchNodeIds.add(String(character.id))
+    })
+    relations.value.forEach((relation) => {
+      const text = [
+        relation.label,
+        relation.type,
+        relation.note,
+        characterName(relation.sourceId),
+        characterName(relation.targetId)
+      ]
+        .join(' ')
+        .toLowerCase()
+      if (text.includes(search)) {
+        searchRelationIds.add(`relation-${relation.id}`)
+        searchNodeIds.add(String(relation.sourceId))
+        searchNodeIds.add(String(relation.targetId))
+      }
+    })
+  }
+
+  let focusNodeIds = null
+  let focusEdgeIds = null
+  if (pathNodeIds.value.size > 0) {
+    focusNodeIds = pathNodeIds.value
+    focusEdgeIds = pathEdgeIds.value
+  } else if (focusedCharacterId.value) {
+    const id = String(focusedCharacterId.value)
+    focusNodeIds = new Set([id])
+    focusEdgeIds = new Set()
+    relations.value.forEach((relation) => {
+      if (String(relation.sourceId) === id || String(relation.targetId) === id) {
+        focusNodeIds.add(String(relation.sourceId))
+        focusNodeIds.add(String(relation.targetId))
+        focusEdgeIds.add(`relation-${relation.id}`)
+      }
+    })
+  } else if (selectedRelationId.value) {
+    const relation = relations.value.find((item) => `relation-${item.id}` === selectedRelationId.value)
+    if (relation) {
+      focusNodeIds = new Set([String(relation.sourceId), String(relation.targetId)])
+      focusEdgeIds = new Set([selectedRelationId.value])
+    }
+  }
+
+  const allowedTypes = activeTypes.value.length ? activeTypes.value : typeOptions.value
+  nodes.value = nodes.value.map((node) => {
+    const id = String(node.id)
+    const searchHit = search ? searchNodeIds.has(id) : false
+    const dimmed =
+      (search && !searchHit) ||
+      (focusNodeIds ? !focusNodeIds.has(id) : false)
+    return {
+      ...node,
+      data: {
+        ...node.data,
+        dimmed,
+        searchHit,
+        compact: currentZoom.value < 0.62
+      }
+    }
+  })
+
+  edges.value = edges.value.map((edge) => {
+    const relation = edge.data?.relation
+    const type = relation?.type || '其他'
+    const searchMatch = search
+      ? searchRelationIds.has(edge.id) ||
+        searchNodeIds.has(String(edge.source)) ||
+        searchNodeIds.has(String(edge.target))
+      : true
+    const focusMatch = focusEdgeIds ? focusEdgeIds.has(edge.id) : true
+    const hidden = !allowedTypes.includes(type)
+    return {
+      ...edge,
+      hidden,
+      data: {
+        ...edge.data,
+        dimmed: hidden || (search && !searchMatch) || (focusEdgeIds && !focusMatch),
+        hovered: hoveredRelationId.value === edge.id,
+        selected: selectedRelationId.value === edge.id,
+        highlighted: focusEdgeIds ? focusEdgeIds.has(edge.id) : false
+      }
+    }
+  })
+}
+
+function onSearchInput() {
+  const query = searchQuery.value.trim()
+  if (query) {
+    focusedCharacterId.value = null
+    selectedRelationId.value = null
+    hoveredRelationId.value = null
+    pathNodeIds.value = new Set()
+    pathEdgeIds.value = new Set()
+    pathText.value = ''
+  }
+  applyVisualState()
+  if (query) {
+    nextTick(() => centerSearchHits())
+  }
+}
+
+function centerSearchHits() {
+  const hits = nodes.value.filter((node) => node.data?.searchHit)
+  if (!hits.length) return
+  const xs = hits.map((node) => node.position.x + 94)
+  const ys = hits.map((node) => node.position.y + 31)
+  const centerX = xs.reduce((sum, value) => sum + value, 0) / xs.length
+  const centerY = ys.reduce((sum, value) => sum + value, 0) / ys.length
+  setCenter(centerX, centerY, {
+    zoom: hits.length === 1 ? 1.15 : Math.max(0.55, Math.min(0.95, 4.2 / Math.sqrt(hits.length))),
+    duration: 300
+  })
+}
+
+function onViewportChange(viewport) {
+  const nextZoom = viewport?.zoom || 1
+  const wasCompact = currentZoom.value < 0.62
+  currentZoom.value = nextZoom
+  const isCompact = nextZoom < 0.62
+  if (wasCompact !== isCompact) {
+    applyVisualState()
+  }
+}
+
+function fitGraph() {
+  if (!flowWrapRef.value || !nodes.value.length) return
+  const width = flowWrapRef.value.clientWidth || 1000
+  const height = flowWrapRef.value.clientHeight || 560
+  const nodeWidth = 188
+  const nodeHeight = 62
+  const xs = nodes.value.map((node) => Number(node.position.x) || 0)
+  const ys = nodes.value.map((node) => Number(node.position.y) || 0)
+  const minX = Math.min(...xs)
+  const maxX = Math.max(...xs)
+  const minY = Math.min(...ys)
+  const maxY = Math.max(...ys)
+  const spanX = Math.max(maxX - minX + nodeWidth, 1)
+  const spanY = Math.max(maxY - minY + nodeHeight, 1)
+  const padding = 82
+  const zoom = Math.max(
+    0.25,
+    Math.min(1.05, (width - padding * 2) / spanX, (height - padding * 2) / spanY)
+  )
+  const x = (width - spanX * zoom) / 2 - minX * zoom
+  const y = (height - spanY * zoom) / 2 - minY * zoom
+  setViewport({ x, y, zoom }, { duration: 300 })
+}
+
+async function loadWorld() {
+  world.value = await getWorld(worldId)
+}
+
+async function loadAll() {
+  loading.value = true
+  try {
+    const [characterPage, relationList] = await Promise.all([
+      pageCharacters(worldId, { current: 1, size: 100 }),
+      listRelations(worldId)
+    ])
+    characters.value = characterPage.records
+    relations.value = relationList
+    await loadLayout()
+    buildGraph()
+  } finally {
+    loading.value = false
+  }
+}
+
+async function reloadData() {
+  const [characterPage, relationList] = await Promise.all([
+    pageCharacters(worldId, { current: 1, size: 100 }),
+    listRelations(worldId)
+  ])
+  characters.value = characterPage.records
+  relations.value = relationList
+  buildGraph({ fit: false })
+}
+
+async function loadLayout() {
+  syncState.value = 'loading'
+  try {
+    const data = await getRelationLayout(worldId, layoutScope.value, '2D')
+    applyLayoutData(data)
+    syncState.value = 'synced'
+  } catch {
+    Object.keys(serverPositions).forEach((key) => delete serverPositions[key])
+    layoutVersion.value = 0
+    syncState.value = 'error'
+  } finally {
+    layoutReady.value = true
+  }
+}
+
+function applyLayoutData(data) {
+  layoutVersion.value = data.version || 0
+  Object.keys(serverPositions).forEach((key) => delete serverPositions[key])
+  Object.assign(serverPositions, data.positions || {})
+  if (data.scope) layoutScope.value = data.scope
+}
+
+function nodePositionsPayload() {
+  const positions = {}
+  nodes.value.forEach((node) => {
+    positions[String(node.id)] = {
+      x: Number(Number(node.position.x).toFixed(2)),
+      y: Number(Number(node.position.y).toFixed(2)),
+      z: 0
+    }
+  })
+  return positions
+}
+
+function scheduleLayoutSave() {
+  if (saveTimer) window.clearTimeout(saveTimer)
+  saveTimer = window.setTimeout(() => saveLayout(), 350)
+}
+
+async function saveLayout() {
+  if (!layoutReady.value || !nodes.value.length) return
+  syncState.value = 'saving'
+  try {
+    const data = await saveRelationLayout(
+      worldId,
+      {
+        positions: nodePositionsPayload(),
+        pinnedIds: [],
+        version: layoutVersion.value
+      },
+      layoutScope.value,
+      '2D'
+    )
+    applyLayoutData(data)
+    syncState.value = 'synced'
+  } catch (error) {
+    if (error?.response?.status === 409) {
+      ElMessage.warning('布局已被其他成员更新，正在重新加载')
+      await loadLayout()
+      buildGraph()
+      return
+    }
+    syncState.value = 'error'
+    ElMessage.error('2D 布局保存失败')
+  }
+}
+
+async function resetLayout() {
+  try {
+    await resetRelationLayout(worldId, layoutScope.value, '2D')
+    Object.keys(serverPositions).forEach((key) => delete serverPositions[key])
+    layoutVersion.value = 0
+    buildGraph()
+    saveLayout()
+    ElMessage.success('已恢复自动布局')
+  } catch {
+    ElMessage.error('重置布局失败')
+  }
+}
+
+function autoLayout() {
+  const positions = computeForceLayout()
+  nodes.value = nodes.value.map((node) => {
+    const position = positions.get(String(node.id))
+    return position ? { ...node, position: { ...position } } : node
+  })
+  nextTick(() => {
+    fitGraph()
+    applyVisualState()
+    saveLayout()
+    ElMessage.success('已自动整理并同步')
+  })
+}
+
+async function switchScope(scope) {
+  if (layoutScope.value === scope) return
+  layoutScope.value = scope
+  layoutReady.value = false
+  Object.keys(serverPositions).forEach((key) => delete serverPositions[key])
+  await loadLayout()
+  buildGraph({ useExisting: false })
+  ElMessage.success(scope === 'TEAM' ? '已切换到团队布局' : '已切换到我的布局')
+}
+
+function onLayoutCommand(command) {
+  if (command === 'team') switchScope('TEAM')
+  else if (command === 'personal') switchScope('PERSONAL')
+  else if (command === 'auto') autoLayout()
+  else if (command === 'reset') resetLayout()
+  else if (command === 'history') openHistory()
+}
+
+function onNodeDragStart() {
+  draggingNode = true
+}
+
+function onNodeDragStop({ node }) {
+  draggingNode = false
+  if (node) {
+    const target = nodes.value.find((item) => item.id === node.id)
+    if (target) target.position = { ...node.position }
+  }
+  scheduleLayoutSave()
+  if (pendingRemoteLayout) {
+    const remote = pendingRemoteLayout
+    pendingRemoteLayout = null
+    if (Number(remote.version) > layoutVersion.value) {
+      applyLayoutData(remote)
+      buildGraph({ fit: false })
+      ElMessage.info('其他成员更新了 2D 布局')
+    }
+  }
+}
+
+function onNodeClick({ node }) {
+  if (!node) return
+  focusedCharacterId.value = String(node.id)
+  selectedRelationId.value = null
+  hoveredRelationId.value = null
+  pathNodeIds.value = new Set()
+  pathEdgeIds.value = new Set()
+  pathText.value = ''
+  drawerCharacter.value = node.data?.character || characters.value.find((c) => String(c.id) === node.id)
+  drawerVisible.value = true
+  applyVisualState()
+}
+
+function onNodeDoubleClick({ node }) {
+  if (node) {
+    drawerCharacter.value = node.data?.character || characters.value.find((c) => String(c.id) === node.id)
+    drawerVisible.value = true
+  }
+}
+
+function onEdgeMouseEnter({ edge }) {
+  hoveredRelationId.value = edge?.id || null
+  applyVisualState()
+}
+
+function onEdgeMouseLeave() {
+  hoveredRelationId.value = null
+  applyVisualState()
+}
+
+function onEdgeClick({ edge }) {
+  selectedRelationId.value = edge?.id || null
+  hoveredRelationId.value = edge?.id || null
+  focusedCharacterId.value = null
+  clearPath()
+  applyVisualState()
+}
+
+function onPaneClick() {
+  focusedCharacterId.value = null
+  selectedRelationId.value = null
+  hoveredRelationId.value = null
+  drawerVisible.value = false
+  clearPath()
+  applyVisualState()
+}
+
+function clearFocus() {
+  focusedCharacterId.value = null
+  applyVisualState()
+}
+
+function clearRelationPreview() {
+  hoveredRelationId.value = null
+  selectedRelationId.value = null
+  applyVisualState()
+}
+
+function centerCharacter(character) {
+  const node = nodes.value.find((item) => String(item.id) === String(character.id))
+  if (!node) return
+  setCenter(node.position.x + 94, node.position.y + 31, { zoom: 1.15, duration: 300 })
+}
+
+function selectRelationRow(row) {
+  const id = `relation-${row.id}`
+  selectedRelationId.value = id
+  hoveredRelationId.value = id
+  focusedCharacterId.value = null
+  pathNodeIds.value = new Set()
+  pathEdgeIds.value = new Set()
+  pathText.value = ''
+  drawerVisible.value = false
+  applyVisualState()
+  const source = nodes.value.find((node) => String(node.id) === String(row.sourceId))
+  const target = nodes.value.find((node) => String(node.id) === String(row.targetId))
+  if (source && target) {
+    setCenter(
+      (source.position.x + target.position.x) / 2 + 94,
+      (source.position.y + target.position.y) / 2 + 31,
+      { zoom: 1.05, duration: 300 }
+    )
+  }
+}
+
+function onTableRowEnter(row) {
+  hoveredRelationId.value = `relation-${row.id}`
+  applyVisualState()
+}
+
+function onTableRowLeave() {
+  hoveredRelationId.value = null
+  applyVisualState()
+}
+
+function onTableRowClick(row) {
+  selectRelationRow(row)
+}
+
+function tableRowClass({ row }) {
+  if (selectedRelationId.value === `relation-${row.id}`) return 'is-selected-row'
+  if (hoveredRelationId.value === `relation-${row.id}`) return 'is-hovered-row'
+  return ''
+}
+
+function miniMapNodeColor(node) {
+  return node.data?.character?.themeColor || '#7c3aed'
+}
+
+function miniMapStrokeColor() {
+  return '#ffffff'
+}
+
+function onConnect(connection) {
+  if (!connection?.source || !connection?.target) return
+  if (connection.source === connection.target) {
+    ElMessage.warning('不能把角色连接到自身')
+    return
+  }
+  const exists = relations.value.some(
+    (item) =>
+      String(item.sourceId) === String(connection.source) &&
+      String(item.targetId) === String(connection.target)
+  )
+  if (exists) {
+    ElMessage.warning('这两个角色之间已有同方向关系')
+    return
+  }
+  openCreate()
+  form.sourceId = Number(connection.source)
+  form.targetId = Number(connection.target)
+}
+
+function findPath() {
+  if (!pathFrom.value || !pathTo.value) {
+    ElMessage.warning('请选择起点和终点')
+    return
+  }
+  if (Number(pathFrom.value) === Number(pathTo.value)) {
+    ElMessage.warning('起点和终点不能相同')
+    return
+  }
+  const adjacency = new Map()
+  relations.value.forEach((relation) => {
+    const source = String(relation.sourceId)
+    const target = String(relation.targetId)
+    if (!adjacency.has(source)) adjacency.set(source, [])
+    if (!adjacency.has(target)) adjacency.set(target, [])
+    adjacency.get(source).push({ to: target, edgeId: `relation-${relation.id}`, relation })
+    adjacency.get(target).push({ to: source, edgeId: `relation-${relation.id}`, relation })
+  })
+  const start = String(pathFrom.value)
+  const end = String(pathTo.value)
+  const queue = [start]
+  const visited = new Set([start])
+  const previous = new Map()
+  while (queue.length) {
+    const current = queue.shift()
+    if (current === end) break
+    for (const link of adjacency.get(current) || []) {
+      if (visited.has(link.to)) continue
+      visited.add(link.to)
+      previous.set(link.to, { from: current, edgeId: link.edgeId })
+      queue.push(link.to)
+    }
+  }
+  if (!visited.has(end)) {
+    ElMessage.warning('这两个角色之间没有可达路径')
+    return
+  }
+  const nodeIds = new Set([end])
+  const edgeIds = new Set()
+  let cursor = end
+  while (cursor !== start) {
+    const step = previous.get(cursor)
+    if (!step) break
+    edgeIds.add(step.edgeId)
+    nodeIds.add(step.from)
+    cursor = step.from
+  }
+  pathNodeIds.value = nodeIds
+  pathEdgeIds.value = edgeIds
+  pathText.value = [...nodeIds]
+    .reverse()
+    .map((id) => characterName(id))
+    .join(' → ')
+  pathDialogVisible.value = false
+  focusedCharacterId.value = null
+  selectedRelationId.value = null
+  applyVisualState()
+  nextTick(() => fitGraph())
+}
+
+function clearPath() {
+  pathNodeIds.value = new Set()
+  pathEdgeIds.value = new Set()
+  pathText.value = ''
+  applyVisualState()
+}
+
+function openCreate() {
+  editingId.value = null
+  editingVersion.value = null
+  form.sourceId = null
+  form.targetId = null
+  form.type = '其他'
+  form.label = ''
+  form.color = '#7c3aed'
+  form.lineStyle = 'solid'
+  form.note = ''
+  dialogVisible.value = true
+}
+
+function openEdit(relation) {
+  editingId.value = relation.id
+  editingVersion.value = relation.version
+  form.sourceId = relation.sourceId
+  form.targetId = relation.targetId
+  form.type = relation.type || '其他'
+  form.label = relation.label || ''
+  form.color = relation.color || '#7c3aed'
+  form.lineStyle = relation.lineStyle || 'solid'
+  form.note = relation.note || ''
+  dialogVisible.value = true
+}
+
+async function submit() {
+  try {
+    await formRef.value.validate()
+  } catch {
+    return
+  }
+  if (form.sourceId === form.targetId) {
+    ElMessage.warning('起点和终点不能相同')
+    return
+  }
+  const duplicate = relations.value.some(
+    (item) =>
+      item.id !== editingId.value &&
+      String(item.sourceId) === String(form.sourceId) &&
+      String(item.targetId) === String(form.targetId)
+  )
+  if (duplicate) {
+    ElMessage.warning('这两个角色之间已有同方向关系')
+    return
+  }
+  saving.value = true
+  try {
+    const payload = {
+      sourceId: form.sourceId,
+      targetId: form.targetId,
+      type: form.type,
+      label: form.label,
+      color: form.color || typeColor(form.type),
+      lineStyle: form.lineStyle,
+      note: form.note
+    }
+    if (editingId.value) {
+      await updateRelation(editingId.value, { ...payload, version: editingVersion.value })
+      ElMessage.success('已保存')
+    } else {
+      await createRelation(worldId, payload)
+      ElMessage.success('关系已创建')
+    }
+    dialogVisible.value = false
+    await reloadData()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function remove(relation) {
+  try {
+    await ElMessageBox.confirm('删除这条关系？', '删除关系', { type: 'warning' })
+  } catch {
+    return
+  }
+  await deleteRelation(relation.id)
+  if (selectedRelationId.value === `relation-${relation.id}`) {
+    selectedRelationId.value = null
+  }
+  ElMessage.success('已删除')
+  await reloadData()
+}
+
+async function reload() {
+  await reloadData()
+}
+
+async function openHistory() {
+  historyVisible.value = true
+  historyLoading.value = true
+  try {
+    historyRows.value = await getRelationLayoutHistory(worldId, layoutScope.value, '2D')
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+async function restoreHistory(item) {
+  try {
+    const data = await restoreRelationLayout(worldId, item.id, layoutScope.value, '2D')
+    applyLayoutData(data)
+    buildGraph({ useExisting: false })
+    syncState.value = 'synced'
+    historyVisible.value = false
+    ElMessage.success('已恢复历史布局')
+  } catch {
+    ElMessage.error('恢复历史布局失败')
+  }
+}
+
+function formatTime(value) {
+  return value ? String(value).replace('T', ' ').slice(0, 16) : '-'
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await graphShellRef.value?.requestFullscreen()
+    }
+  } catch {
+    ElMessage.warning('当前浏览器不支持全屏')
+  }
+}
+
+async function exportGraph() {
+  if (!flowWrapRef.value) return
+  exporting.value = true
+  try {
+    const dataUrl = await toPng(flowWrapRef.value, {
+      backgroundColor: '#ffffff',
+      pixelRatio: 2,
+      filter: (node) => {
+        if (!(node instanceof HTMLElement)) return true
+        return !node.classList?.contains('no-export')
+      }
+    })
+    const link = document.createElement('a')
+    link.download = `关系图-${world.value?.name || worldId}.png`
+    link.href = dataUrl
+    link.click()
+    ElMessage.success('已导出关系图')
+  } catch {
+    ElMessage.error('导出失败，请稍后重试')
+  } finally {
+    exporting.value = false
+  }
+}
+
+function onFullscreenChange() {
+  isFullscreen.value = Boolean(document.fullscreenElement)
+  if (isFullscreen.value) nextTick(() => fitGraph())
+}
+
+function connectRealtime() {
+  if (closedByUser || viewMode.value !== '2d') return
+  const token = localStorage.getItem('ocreate_user_token')
+  if (!token) return
+  try {
+    socket = new WebSocket(
+      `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/relation-layout?worldId=${encodeURIComponent(
+        worldId
+      )}&token=${encodeURIComponent(token)}`
+    )
+  } catch {
+    return
+  }
+  socket.onopen = () => {
+    if (syncState.value === 'offline') syncState.value = 'synced'
+  }
+  socket.onmessage = (event) => {
+    try {
+      const message = JSON.parse(event.data)
+      if (message.type !== 'layout' || !message.data) return
+      const data = message.data
+      if (data.viewType !== '2D') return
+      if (data.scope !== layoutScope.value) return
+      if (data.updatedBy && Number(data.updatedBy) === Number(auth.user?.id)) return
+      if (draggingNode) {
+        pendingRemoteLayout = data
+        return
+      }
+      applyLayoutData(data)
+      buildGraph({ fit: false, useExisting: false })
+      syncState.value = 'synced'
+      ElMessage.info('其他成员更新了 2D 布局')
+    } catch {
+      // ignore malformed messages
+    }
+  }
+  socket.onclose = () => {
+    if (closedByUser) return
+    syncState.value = 'offline'
+    reconnectTimer = window.setTimeout(connectRealtime, 3000)
+  }
+  socket.onerror = () => socket?.close()
+}
+
+function closeRealtime() {
+  if (reconnectTimer) window.clearTimeout(reconnectTimer)
+  if (socket) {
+    socket.onclose = null
+    socket.close()
+    socket = null
+  }
+}
+
+watch(viewMode, (mode) => {
+  if (mode === '2d') {
+    nextTick(() => {
+      fitGraph()
+      connectRealtime()
+    })
+  } else {
+    closeRealtime()
+  }
+})
+
+onMounted(async () => {
+  document.addEventListener('fullscreenchange', onFullscreenChange)
+  await loadWorld()
+  await loadAll()
+  connectRealtime()
+})
+
+onBeforeUnmount(() => {
+  closedByUser = true
+  if (saveTimer) window.clearTimeout(saveTimer)
+  closeRealtime()
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+})
+</script>
+
+<style scoped>
+.relations-page {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.head h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.head p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-switch {
+  margin-right: 2px;
+}
+
+.hint {
+  margin-bottom: 12px;
+}
+
+.graph-shell {
+  margin-bottom: 16px;
+}
+
+.graph-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid #e5e7eb;
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: #fff;
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.toolbar-left {
+  flex: 1;
+}
+
+.toolbar-right {
+  justify-content: flex-end;
+}
+
+.search-input {
+  width: 190px;
+}
+
+.type-filter {
+  width: 168px;
+}
+
+.toolbar-btn {
+  padding: 7px 9px;
+}
+
+.layout-scope-tag {
+  flex: 0 0 auto;
+}
+
+.type-option-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.flow-wrap {
+  position: relative;
+  height: 560px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0 0 14px 14px;
+  overflow: hidden;
+}
+
+.flow-wrap-3d {
+  background: #05070f;
+  border-radius: 14px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.flow {
+  height: 100%;
+}
+
+.empty-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.graph-legend {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.legend-title {
+  margin-bottom: 2px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+  font-size: 10px;
+}
+
+.legend-line {
+  width: 15px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.relation-preview {
+  position: absolute;
+  right: 228px;
+  bottom: 16px;
+  width: 260px;
+  padding: 13px 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+  z-index: 4;
+}
+
+.preview-close,
+.path-close {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.preview-type {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.preview-label {
+  margin-top: 3px;
+  color: #1e293b;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.relation-preview p {
+  margin: 7px 0 0;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.preview-route {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #f1f5f9;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.path-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 360px);
+  padding: 7px 12px;
+  border: 1px solid #fde68a;
+  border-radius: 999px;
+  color: #92400e;
+  background: #fffbeb;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  font-size: 11px;
+  transform: translateX(-50%);
+  z-index: 4;
+}
+
+.path-icon {
+  color: #d97706;
+  font-size: 15px;
+}
+
+.path-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.path-close {
+  position: static;
+  margin-left: 2px;
+}
+
+.graph-status {
+  position: absolute;
+  right: 16px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  color: #64748b;
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 10px;
+  z-index: 3;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+.status-dot.saving,
+.status-dot.loading {
+  background: #f59e0b;
+}
+
+.status-dot.error,
+.status-dot.offline {
+  background: #ef4444;
+}
+
+.focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+  padding-left: 6px;
+  border-left: 1px solid #e2e8f0;
+  color: #7c3aed;
+}
+
+.focus-chip button {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.list-card {
+  margin-top: 0;
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.list-head > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.list-tip {
+  color: #7c3aed;
+}
+
+:deep(.is-hovered-row > td),
+:deep(.is-selected-row > td) {
+  background: #f5f3ff !important;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.drawer-character {
+  color: #1e293b;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.drawer-avatar {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 15px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.drawer-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.drawer-name {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.drawer-identity {
+  margin: 2px 0 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.drawer-intro {
+  margin: 16px 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.drawer-section-title {
+  margin-bottom: 8px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.drawer-relation-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+}
+
+.drawer-relation-item:hover .drawer-relation-label {
+  color: #7c3aed;
+}
+
+.drawer-relation-label {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.drawer-relation-people {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.drawer-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.path-dialog-result {
+  padding: 9px 11px;
+  border-radius: 8px;
+  color: #92400e;
+  background: #fffbeb;
+  font-size: 12px;
+}
+
+.history-body {
+  min-height: 120px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.history-title {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.history-scope {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #0891b2;
+  background: #ecfeff;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.history-meta,
+.history-count {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+:deep(.vue-flow__node-character) {
+  width: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:deep(.vue-flow__node-character.selected) {
+  box-shadow: none !important;
+}
+
+:deep(.vue-flow__edge-path) {
+  transition: opacity 0.18s ease;
+}
+
+:deep(.vue-flow__minimap) {
+  width: 180px;
+  height: 120px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.graph-shell.is-fullscreen {
+  padding: 12px;
+  background: #fff;
+  overflow: auto;
+}
+
+.graph-shell.is-fullscreen .flow-wrap {
+  height: calc(100vh - 86px);
+  border-radius: 0 0 14px 14px;
+}
+
+@media (max-width: 900px) {
+  .graph-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .toolbar-left,
+  .toolbar-right {
+    flex-wrap: wrap;
+  }
+  .search-input,
+  .type-filter {
+    width: calc(50% - 4px);
+  }
+  .flow-wrap {
+    height: 480px;
+  }
+  .graph-legend {
+    display: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .head {
+    flex-direction: column;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+  .flow-wrap {
+    height: 440px;
+  }
+  .relation-preview {
+    right: 10px;
+    bottom: 170px;
+    width: calc(100% - 20px);
+  }
+  .path-banner {
+    max-width: calc(100% - 24px);
+  }
+}
+</style>

@@ -1,106 +1,298 @@
-# OC 世界观创作、管理与展示平台
+# OCREATE · OC 世界观创作平台
 
-一个纯前端的 OC（Original Character）世界观创作工具，用于**约稿、自己捋设定、与他人分享**。
+OC（Original Character）世界观创作、管理、展示与协作平台。当前仓库包含：
 
-## 特性
+- `src/`：原有 React 纯前端原型（保留，作为交互与视觉参考，**未改动**）
+- `server/`：Spring Boot 3.2 单体后端（M0 已完成）
+- `admin-web/`：Vue 3 + Element Plus 管理端（M0 已完成）
+- `user-web/`：Vue 3 + Element Plus 用户端（M0 已完成）
+- `全栈版项目策划案.md`：产品、商业模式、计费、权限与合规
+- `全栈版技术方案-v1.2.md`：课程栈落地技术方案（无 Mock 口径）
 
-- **纯前端**：无后端、无数据库、无服务端接口，所有数据存于浏览器 `localStorage`
-- **AI 能力**：前端直连 DeepSeek（流式输出 + 思考模式），缺 Key 自动降级 mockAI
-- **完整创作闭环**：建世界观 → 加角色 → 连关系 → 生成展示卡 → 分享
-- **数据可导入导出**：JSON 备份 / 还原
-- **多世界观管理**：创建并切换多个世界观，角色 / 关系 / 时间轴等数据按世界观隔离
+> `src/` 是原有 React 纯前端原型，**本次未改动**。它的完整说明保留在 [README-原型.md](<README-原型.md>)，交互与视觉基线见 [原型设计方案.md](<原型设计方案.md>)。
 
 ## 技术栈
 
-React 18 · TypeScript · Vite · Tailwind CSS · shadcn/ui 风格组件 · lucide-react · react-router-dom · @xyflow/react · recharts · html-to-image · qrcode.react
+| 端 | 技术 |
+|---|---|
+| 后端 | JDK 17、Spring Boot 3.2.5、Spring Security + JWT、MyBatis-Plus 3.5.7、MySQL 8、Flyway、Springdoc OpenAPI、Lombok |
+| 管理端 | Vue 3、Vite 5.4.11、Vue Router 4.4.5、Axios 1.7.7、Element Plus 2.8.4、Pinia |
+| 用户端 | Vue 3、Vite 5.4.11、Vue Router 4.4.5、Axios 1.7.7、Element Plus 2.8.4、Pinia、Vue Flow 1.48（含 MiniMap）、Three.js 0.187、d3-force-3d 3.0、html-to-image |
 
-## 快速开始
+## 本地启动
+
+### 1. 准备 MySQL
+
+```sql
+CREATE DATABASE ocreate DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+```
+
+默认连接：`root / 123456`，可用环境变量覆盖：
 
 ```bash
+DB_USERNAME=root
+DB_PASSWORD=123456
+JWT_SECRET=至少32字节的随机字符串
+```
+
+> 生产环境必须替换 `JWT_SECRET` 与数据库密码。
+
+### 2. 启动后端
+
+```bash
+cd server
+mvn spring-boot:run
+```
+
+- 端口：默认 `8080`，可通过 `SERVER_PORT` 覆盖
+- Flyway 首次启动自动执行 `V1__init.sql` 到 `V16__codex_upgrade.sql`
+- Swagger：<http://localhost:8080/swagger-ui.html>
+- 健康检查：<http://localhost:8080/api/public/health>
+
+如果 `8080` 被其他进程占用，可换端口启动：
+
+```powershell
+$env:SERVER_PORT = '8081'
+& 'D:\apache-maven-3.8.3\bin\mvn.cmd' spring-boot:run
+```
+
+启动前端时把代理指向新端口：
+
+```powershell
+$env:VITE_API_TARGET = 'http://localhost:8081'
+npm run dev
+```
+
+Windows 如果 `mvn spring-boot:run` 报 `JAVA_HOME` 未定义，先设置 JDK 17：
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17.0.4.1'
+```
+
+本机 Maven 不在 PATH 时，可使用：
+
+```powershell
+& 'D:\apache-maven-3.8.3\bin\mvn.cmd' spring-boot:run
+```
+
+如果本机 Maven 本地仓库不可写，可指定工作区仓库：
+
+```powershell
+& 'D:\apache-maven-3.8.3\bin\mvn.cmd' '-Dmaven.repo.local=D:\企业级项目开发\TongRen\.m2repo' spring-boot:run
+```
+
+### 3. 启动管理端
+
+```bash
+cd admin-web
 npm install
 npm run dev
 ```
 
-打开 http://localhost:5173
+- 地址：<http://localhost:5173>
+- 初始管理员：`admin@ocreate.local / Admin@123456`
+- 首次登录后请修改密码（接口已提供 `PUT /api/auth/password`）
 
-生产构建：
-
-```bash
-npm run build
-npm run preview
-```
-
-## DeepSeek 配置
-
-在项目根目录创建 `.env`（参考 `.env.example`）：
-
-```
-VITE_DEEPSEEK_API_KEY=sk-xxx
-```
-
-- 未配置 Key 时，页面进入「演示模式」，AI 功能全部走 mock 数据，不影响其他功能。
-- 模型统一使用 `deepseek-flash`（已升级为 DeepSeek-V4.1-Flash-1017）。
-- 端点：`https://api.deepseek.com/chat/completions`，`stream: true` 流式输出，`thinking: { type: "enabled" }` 开启思考模式。
-
-## 功能列表
-
-| 模块 | 说明 |
-|---|---|
-| P0 全局壳 | 左导航 + 顶栏 + 右属性面板，保存状态 / 演示模式标识 |
-| P1 项目首页 | 四步创作进度（建地基→捏泥人→连关系→出成品） |
-| P2 世界观向导 | 三步创建 + AI 生成背景草稿（流式） |
-| P3 世界观主页 | 封面 + 统计卡片 + 待办 + 最近编辑 + AI 摘要 |
-| P4 角色库 | 搜索 / 标签筛选 / 排序 / 新建 / 批量删除 |
-| P5 角色详情 | 档案 / 相册 / 雷达图（跨角色+快照对比）/ 服装 / 关系 / 时间轴 |
-| P6 关系图 | 2D（@xyflow/react）+ CSS 3D + 连线编辑 + 多重边错开 |
-| P7 时间轴 | 自定义纪年 / 横纵切换 / 角色·地区筛选 / 缩放 |
-| P8 图鉴地图 | 图鉴 CRUD + 多层级地图（底图 / 打点 / 下钻 / 缩放平移） |
-| P9 一致性检查 | AI 对话预览（流式）+ 设定一致性检查（三级问题 + 来源跳转） |
-| P10 展示卡 | 三栏配置 + 长图/名片预览 + AI 气质提示词 + 导出 PNG |
-| P11 画师导出 | 画师友好设定集（隐藏长篇/事件，含禁忌点）+ 导出图片 |
-| P12 数据 | JSON 备份导出 / 导入还原 |
-| P13 分享页 | 移动端只读分享（隐藏私密设定） |
-
-> **多世界观切换**：顶部导航栏下拉框可切换世界观，点击「+」按钮新建。所有实体（角色/关系/时间轴/图鉴/地图等）按当前世界观过滤，互不串扰。
-
-## 数据存储说明
-
-- 所有数据存于 `localStorage`，上限约 **5MB**。
-- 图片以 base64 存储（体积约膨胀 33%），长图 / 多图建议压缩或分卷导出。
-- 请定期通过「数据」页导出 JSON 备份。
-
-## 生产部署建议（重要）
-
-前端直连 DeepSeek 会在浏览器暴露 API Key。生产环境应通过**服务端代理**转发请求，将 Key 保存在服务端环境变量中，前端只调用自己的代理接口：
-
-- Vercel Serverless Function / Edge Function
-- Nginx 反向代理
-- Next.js API Route
-
-当前「前端直连」仅用于原型演示。
-
-## 部署 Demo（Netlify / Vercel）
-
-1. 打包
+### 4. 启动用户端
 
 ```bash
-npm run build
+cd user-web
+npm install
+npm run dev
 ```
 
-生成的 `dist/` 文件夹就是纯静态站点。
+- 地址：<http://localhost:5174>
+- 演示用户：`demo@ocreate.local / Demo@123456`
+- 也可以直接在注册页创建新账号，注册会自动创建个人工作区
 
-### Netlify
+### 演示路径
 
-- **方式 A（拖拽）**：登录 Netlify，把 `dist/` 文件夹直接拖到 Sites 页面即可上线。
-- **方式 B（Git）**：连接 GitHub 仓库，Build command 填 `npm run build`，Publish directory 填 `dist`。
+1. 用户端登录 `demo`，新建世界观与 2 个角色。
+2. 进入世界观，依次体验关系图、时间轴、图鉴地图、展示卡与 AI 检查。
+3. 展示卡保存后打开公开链接，确认免登录访问与浏览计数。
+4. 团队页创建团队，复制邀请链接；用另一个账号注册/登录后接受邀请。
+5. 管理端 `admin@ocreate.local / Admin@123456` 进入用户管理，赠送买断或点数。
+6. 未配置 `DEEPSEEK_API_KEY` 时 AI 页会明确提示不可用，且不扣点。
 
-### Vercel
+### 邮箱 / 手机号登录
 
-- **方式 A（CLI）**：安装 `vercel`，在项目根目录运行 `vercel`，按提示部署。
-- **方式 B（Git）**：导入 GitHub 仓库，Framework 选 Vite，Build command `npm run build`，Output directory `dist`。
+- 注册页可切换“邮箱注册 / 手机号注册”，登录页可切换“邮箱登录 / 手机号登录”。
+- 手机号格式：`1[3-9]` 开头的 11 位中国大陆号码，全局唯一。
+- 登录接口使用 `account` 字段，后端自动识别邮箱或手机号；旧客户端传 `email` 仍兼容。
+- 当前未接入短信服务商，因此手机号注册/登录为“手机号 + 密码”，不做短信验证码，也不返回 Mock 验证码。
+- 管理员账号仍通过邮箱登录。
 
-### 部署说明
+## M0–M3 已实现（支付暂缓）
 
-- 路由已用 Hash 模式（`/#/...`），静态服务器刷新不会 404。
-- 资源已用相对路径（`base: './'`），可部署到任意子路径。
-- 生产环境侧栏提供「重置演示数据」按钮，点击清空 localStorage 恢复到初始 Mock 数据。
+**M0 基础设施**
+
+- 统一返回 `Result`、分页 `PageResult`、`BusinessException`、全局异常处理
+- Spring Security + JWT（Access 2h + Refresh 7d，Refresh 轮换、`token_version` 注销）
+- 注册、用户登录、管理员登录、刷新、退出当前/全部设备、当前用户、修改密码
+- 用户端支持**邮箱或手机号**注册/登录；手机号为 11 位中国大陆号码，当前使用手机号 + 密码，不发送短信验证码（未接短信服务商，不做 Mock 验证码）
+- 管理端仍使用邮箱登录
+- 注册时自动创建个人工作区与 OWNER 成员
+- MyBatis-Plus 分页、逻辑删除、乐观锁、自动填充、防全表更新
+- Flyway 管理表结构：`sys_user`、`sys_user_token`、`oc_workspace`、`oc_workspace_member`、`oc_plan`、`oc_credit_pack`
+- 管理端登录、路由守卫、Axios 拦截器、后台布局、看板
+- 用户端注册/登录、路由守卫、用户布局、首页、定价页（读取真实 `oc_plan` / `oc_credit_pack`）
+- 公开接口：健康检查、计划、点数包
+
+**M1 核心内容**
+
+- 世界观：分页、关键词搜索、创建、详情、编辑（`@Version` 乐观锁）、删除
+- 角色：角色档案、身份/阵营/年龄/别名、头像与主题色、性格标签、长文设定、外貌、禁忌、人物面板维度、置顶、关系/事件统计、筛选/排序/网格列表视图、角色详情抽屉
+- 图片上传：本地磁盘 + `/uploads/**` 静态映射 + 存储配额校验；用户端可上传封面/头像
+- 免费额度：1 个世界、每世界 5 个角色；超限返回 `PLAN_3001`，前端展示后端错误文案
+- 管理端：用户列表（条件/分页）、用户详情、封禁/解封、重置密码、看板实时统计
+- 用户端页面：我的世界观、世界观详情、角色卡片与编辑弹窗
+- M1 阶段测试数据已清理；当前 `demo` 账号已预置《雾港纪事》完整演示世界（见 M3 说明）
+
+**M2 创作链路**
+
+- 关系管理：关系增删改、颜色、线型、备注、拖拽连线创建
+- 2D 关系图：Vue Flow 自定义角色卡片/关系边、拖拽节点重排、Handle 拖拽连线、搜索与类型筛选、一键聚焦、关系悬停详情、关系路径查找、MiniMap、全屏、导出 PNG、图与表联动、`d3-force-3d` 2D 力导向布局；支持团队/我的双轨、历史版本与 WebSocket 实时同步
+- 3D 关系星图：Three.js 立体节点、四芒星晶体锚点与星芒（纯图形不叠字）、按关系度数缩放、倾斜轨道环与环绕卫星、主题色角色标识、箭头化关系、实线/虚线/点线线型映射、连线流动粒子与彗星头、悬停关系名标签与关系详情、选中一度关系聚焦、分层星空粒子、银河穹顶背景、圆形星台与暗角、关系类型图例、标签避让与景深淡出、入场绽放动画、Bloom 辉光、景深、`d3-force-3d` 力导向布局、阵营分簇、节点钉住、OrbitControls 旋转/缩放/自动旋转；布局支持团队/我的双轨、历史版本恢复、WebSocket 实时同步，通过 `oc_relation_layout` / `oc_relation_layout_history` 服务端持久化（乐观锁）；3D 组件懒加载，不拖慢 2D 首屏
+- 时间轴：编年史布局、纪元分组、年份索引/总览、空白期提示、事件类型与重要度、标签、关联角色/地图/图鉴/相关事件、搜索与多条件筛选、详情抽屉、快速新增、同年排序、纪元管理、历史版本恢复、PNG 导出/打印、URL 状态与 WebSocket 实时协作；支持公开只读编年史链接（字段可见性开关）与 AI 编年史草稿生成
+- 图鉴：角色/地点/组织/物品/种族/术语分类，摘要/封面/置顶、分类与标签筛选、搜索排序、网格/列表视图、条目详情抽屉与封面预览
+- 地图：多层级世界/区域/城市地图、缩放平移、Marker 类型/图标/标签/拖拽、区域 Polygon、路线、图鉴/角色/时间线关联、MiniMap、全屏、PNG 导出、地图历史与 WebSocket 实时协作；比例坐标按底图内容存储，避免 letterbox 偏移
+- 展示卡：6 套主题、名片/长图/海报三种版式、头像/别名/阵营/年龄/人物面板等字段开关、保存生成公开链接、PNG 导出
+- AI 检查：结构化问题报告（严重/提醒/轻微）、检查重点、聚焦角色、问题定位/原文引用/修改建议、复制报告；无 Key 时明确不可用
+- 公开分享页：`/share/:slug` 免登录访问，服务端只返回公开字段并统计浏览
+- 免费版导出/公开页带 OCREATE 水印；后续改为服务端渲染
+- M2 功能可直接在《雾港纪事》演示世界中体验
+
+**M3 非支付部分（已完成）**
+
+- 权益：免费版 / 买断版；管理员可赠送买断，自动同步工作区计划、5GB 存储与去水印
+- 点数：账户余额、流水、管理员赠送、AI 预扣/结算/失败退还
+- 账户中心：资料、计划、点数余额、存储、点数流水、头像上传
+- 主页外观：6 个预设主题色 + 自定义颜色、主页背景上传/移除；主题色同步到按钮、菜单与首页 Hero
+- 团队：买断版最多 1 个团队工作区、5 个席位；邀请链接、接受邀请、OWNER/ADMIN/EDITOR/VIEWER、移除成员
+- 工作区切换：我的世界观顶部可切换个人/团队工作区，只读角色隐藏写操作
+- AI：真实 DeepSeek 同步接口，一致性检查 2 点/次、灵感追问 1 点/次；未配置 Key 返回 503，不返回模拟内容
+- 支付暂缓：订单、支付宝/微信、退款未接入；买断与点数暂由管理员发放，不写 Mock 回调
+- 演示账号 `demo@ocreate.local` 已赠送买断版 + 100 点，并预置完整演示世界 **《雾港纪事》**（5 个角色、7 条关系、5 个时间轴事件、7 条图鉴、5 个地图标记、1 张公开展示卡），登录即可查看成品；主页已设置为海洋青主题 + 雾港封面背景，可在账户中心修改
+
+### 用户端界面设计系统
+
+- **设计令牌**：`user-web/src/styles/index.css` 统一声明背景、表面、描边、文字、圆角、阴影与 Element Plus 主题变量；用户设置的主题色依旧由 `utils/theme.js` 生成并实时写入 `--el-color-primary`，外壳、首页与控件统一跟随
+- **外壳**：毛玻璃顶栏（品牌 + 胶囊导航 + 点数徽标 + 用户胶囊）+ 236px 图标侧边栏（发光指示条、底部套餐卡）+ 极光渐变背景
+- **工作区导航**：`WorldTabs` 由下划线页签改为分段式药丸导航（6 个内联图标、白色药丸选中态、横向滚动）
+- **控件精修**：按钮/输入框/标签/卡片/表格/对话框/抽屉/菜单/分页统一圆角、悬浮位移、焦点光环与浅色滚动条
+- **页面打磨**：首页卡片改为「标题 + 副标题」结构，步骤与能力列表改为编号/勾选行；登录与注册页改为银河夜空 + 毛玻璃卡片，与 3D 星图保持同一产品气质
+- **排版修正**：标签、单选按钮、药丸徽标统一 `white-space: nowrap`，避免窄容器内文字竖排；图鉴分类药丸、世界详情 Hero 徽标、AI 检查与展示卡头部的小字号标注统一上调并修正相互重叠
+
+### AI 配置
+
+```powershell
+$env:DEEPSEEK_API_KEY = 'sk-...'
+$env:DEEPSEEK_MODEL = 'deepseek-chat'   # 可选
+$env:DEEPSEEK_BASE_URL = 'https://api.deepseek.com'  # 可选
+```
+
+设置后重启后端。未设置 Key 时 AI 接口返回 `AI_5000`，不会扣点。
+
+## 接口前缀与权限
+
+| 前缀 | 权限 | 说明 |
+|---|---|---|
+| `/api/auth/**` | 匿名 | 注册、登录、管理员登录、刷新、登出 |
+| `/api/public/**` | 匿名 | 健康检查、计划、点数包、公开分享 |
+| `/api/user/**` | 登录用户（USER） | 创作、资产、AI、点数、团队、账户 |
+| `/api/admin/**` | ADMIN | 用户、权益、点数、看板 |
+
+### M1 新增接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET/POST | `/api/user/worlds` | 世界观分页/创建 |
+| GET/PUT/DELETE | `/api/user/worlds/{id}` | 世界观详情/更新/删除 |
+| GET/POST | `/api/user/worlds/{worldId}/characters` | 角色分页（关键词/阵营/标签/有头像/置顶/排序）/创建 |
+| GET/PUT/DELETE | `/api/user/characters/{id}` | 角色详情/更新/删除 |
+| GET | `/api/user/characters/{id}/profile` | 角色档案（关系与编年史足迹） |
+| GET | `/api/user/worlds/{worldId}/character-facets` | 角色阵营/标签筛选面 |
+| POST | `/api/user/assets/upload` | 图片上传（multipart） |
+| GET | `/api/user/workspaces` | 我的工作区 |
+| GET | `/api/admin/users` | 用户分页/条件查询 |
+| GET | `/api/admin/users/{id}` | 用户详情 |
+| PUT | `/api/admin/users/{id}/status` | 封禁/解封 |
+| PUT | `/api/admin/users/{id}/password` | 重置密码 |
+| GET | `/api/admin/dashboard` | 看板统计 |
+
+### M2 新增接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET/POST | `/api/user/worlds/{worldId}/relations` | 关系列表/创建 |
+| PUT/DELETE | `/api/user/relations/{id}` | 关系更新/删除 |
+| GET/POST | `/api/user/worlds/{worldId}/timeline-events` | 时间轴列表（支持关键词/角色/类型/纪元/年份/有图筛选）/创建 |
+| GET/PUT/DELETE | `/api/user/timeline-events/{id}` | 事件详情/更新/删除 |
+| GET/POST | `/api/user/timeline-events/{id}/history`、`/history/{historyId}/restore` | 事件历史/恢复 |
+| GET/POST | `/api/user/worlds/{worldId}/timeline-eras` | 纪元列表/创建 |
+| PUT/DELETE | `/api/user/timeline-eras/{id}` | 纪元更新/删除 |
+| GET/PUT | `/api/user/worlds/{worldId}/timeline-share` | 时间轴公开分享设置 |
+| GET | `/api/public/timelines/{slug}` | 公开只读编年史 |
+| POST | `/api/user/ai/timeline-drafts` | AI 编年史草稿（2 点） |
+| WS | `/ws/timeline?worldId=...&token=...` | 时间轴实时协作 |
+| GET/POST | `/api/user/worlds/{worldId}/codex-entries` | 图鉴列表（分类/关键词/标签/排序）/创建 |
+| GET | `/api/user/worlds/{worldId}/codex-facets` | 图鉴分类/标签筛选面 |
+| PUT/DELETE | `/api/user/codex-entries/{id}` | 图鉴更新/删除 |
+| GET | `/api/user/worlds/{worldId}/map` | 获取/初始化根地图 |
+| GET | `/api/user/worlds/{worldId}/map-nodes` | 地图层级列表 |
+| GET | `/api/user/map-nodes/{id}` | 获取单张地图 |
+| POST | `/api/user/worlds/{worldId}/map-nodes` | 创建子地图 |
+| PUT | `/api/user/map-nodes/{id}` | 更新地图信息/底图 |
+| POST/PUT/DELETE | `/api/user/map-nodes/{id}/markers`、`/markers/{id}` | 地图标记增改删 |
+| POST/PUT/DELETE | `/api/user/map-nodes/{id}/shapes`、`/shapes/{id}` | 地图区域 |
+| POST/PUT/DELETE | `/api/user/map-nodes/{id}/routes`、`/routes/{id}` | 地图路线 |
+| GET/POST | `/api/user/map-nodes/{id}/history`、`/history/{historyId}/restore` | 地图历史/恢复 |
+| WS | `/ws/map?worldId=...&token=...` | 地图实时协作 |
+| PUT/DELETE | `/api/user/markers/{id}` | 标记更新/删除 |
+| GET/POST | `/api/user/characters/{characterId}/share-card` | 获取/保存展示卡 |
+| GET | `/api/public/shares/{slug}` | 公开分享页 |
+| GET/PUT/DELETE | `/api/user/worlds/{worldId}/relation-layout?view=3D\|2D&scope=TEAM\|PERSONAL` | 3D/2D 布局读取/保存/重置（团队/我的） |
+| GET | `/api/user/worlds/{worldId}/relation-layout/history?view=...&scope=...` | 布局历史版本 |
+| POST | `/api/user/worlds/{worldId}/relation-layout/history/{historyId}/restore?view=...&scope=...` | 恢复历史布局 |
+| WS | `/ws/relation-layout?worldId=...&token=...` | 3D 布局实时协作 |
+
+### M3 非支付接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET/PUT | `/api/user/account` | 账户概览/修改资料 |
+| GET | `/api/user/credits` | 点数余额 |
+| GET | `/api/user/credits/ledger` | 点数流水 |
+| POST | `/api/user/teams` | 创建团队（买断版） |
+| GET | `/api/user/workspaces/{id}/members` | 团队成员 |
+| POST | `/api/user/workspaces/{id}/invitations` | 生成邀请链接 |
+| POST | `/api/user/invitations/{token}/accept` | 接受邀请 |
+| PUT/DELETE | `/api/user/workspaces/{id}/members/{userId}` | 修改角色/移除成员 |
+| POST | `/api/user/ai/consistency-checks` | AI 一致性检查（2 点） |
+| POST | `/api/user/ai/inspirations` | AI 灵感追问（1 点） |
+| GET | `/api/user/ai/usage` | AI 用量 |
+| PUT | `/api/admin/users/{id}/grant-lifetime` | 管理员赠送买断 |
+| PUT | `/api/admin/users/{id}/credits` | 管理员赠送点数 |
+
+## 下一阶段
+
+- **支付（暂缓）**：订单、支付宝沙箱/微信真实支付、回调幂等、退款；需要商户凭证后再接入
+- **体验优化**：AI SSE 流式输出、服务端展示卡水印渲染、审计日志
+- **P2**：3D 深化、导入向导、模板市场、地图热力图/迷雾
+
+> 答辩口径：**不使用 Mock 支付与 Mock AI**。当前支付未接入，买断/点数由管理员发放；AI 使用真实 DeepSeek Key，缺少 Key 时明确不可用，不用伪造数据替代。详见技术方案第 12 章。
+
+## 目录说明
+
+```
+server/                 Spring Boot 后端
+  src/main/java/com/ocreate/
+    common/             Result、PageResult、异常、JWT、UserContext
+    config/             Security、MyBatis-Plus、CORS、OpenAPI、静态资源
+    security/           JWT 过滤器、401/403 处理
+    entity/ mapper/ service/ controller/ dto/ vo/
+  src/main/resources/db/migration/   Flyway 脚本
+admin-web/              管理端 Vue 3
+user-web/               用户端 Vue 3
+uploads/                本地文件上传目录（已忽略）
+```

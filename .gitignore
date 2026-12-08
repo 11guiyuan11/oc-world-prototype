@@ -7,3 +7,14 @@ dist-ssr
 .env.*.local
 npm-debug.log*
 .DS_Store
+
+# Spring Boot / Maven
+server/target/
+.m2repo/
+server/tools/out/
+
+# 本地依赖缓存与上传文件
+.npm-cache/
+uploads/
+.acl-recovery/
+.tmp/

@@ -1,0 +1,108 @@
+CREATE TABLE IF NOT EXISTS oc_relation (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    world_id BIGINT NOT NULL,
+    workspace_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    source_id BIGINT NOT NULL,
+    target_id BIGINT NOT NULL,
+    type VARCHAR(32) DEFAULT NULL,
+    label VARCHAR(80) DEFAULT NULL,
+    color VARCHAR(16) DEFAULT NULL,
+    line_style VARCHAR(16) NOT NULL DEFAULT 'solid',
+    note VARCHAR(255) DEFAULT NULL,
+    version INT NOT NULL DEFAULT 0,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_world (world_id),
+    KEY idx_source (source_id),
+    KEY idx_target (target_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='人物关系';
+
+CREATE TABLE IF NOT EXISTS oc_timeline_event (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    world_id BIGINT NOT NULL,
+    workspace_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    calendar_year INT NOT NULL DEFAULT 0,
+    display_date VARCHAR(64) DEFAULT NULL,
+    title VARCHAR(120) NOT NULL,
+    description TEXT,
+    character_ids JSON DEFAULT NULL,
+    image_url VARCHAR(255) DEFAULT NULL,
+    version INT NOT NULL DEFAULT 0,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_world_year (world_id, calendar_year)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='时间轴事件';
+
+CREATE TABLE IF NOT EXISTS oc_codex_entry (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    world_id BIGINT NOT NULL,
+    workspace_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    category VARCHAR(16) NOT NULL,
+    title VARCHAR(120) NOT NULL,
+    content TEXT,
+    tags JSON DEFAULT NULL,
+    version INT NOT NULL DEFAULT 0,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_world_category (world_id, category)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='图鉴条目';
+
+CREATE TABLE IF NOT EXISTS oc_map_node (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    world_id BIGINT NOT NULL,
+    workspace_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    parent_id BIGINT DEFAULT NULL,
+    name VARCHAR(80) NOT NULL,
+    level VARCHAR(16) NOT NULL DEFAULT 'WORLD',
+    image_url VARCHAR(255) DEFAULT NULL,
+    version INT NOT NULL DEFAULT 0,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_world (world_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='地图节点';
+
+CREATE TABLE IF NOT EXISTS oc_map_marker (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    map_node_id BIGINT NOT NULL,
+    world_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    x DOUBLE NOT NULL,
+    y DOUBLE NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    color VARCHAR(16) DEFAULT NULL,
+    description VARCHAR(255) DEFAULT NULL,
+    codex_id BIGINT DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_node (map_node_id),
+    KEY idx_world (world_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='地图标记';
+
+CREATE TABLE IF NOT EXISTS oc_share_card (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    world_id BIGINT NOT NULL,
+    workspace_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    character_id BIGINT NOT NULL,
+    fields_json JSON DEFAULT NULL,
+    theme VARCHAR(32) NOT NULL DEFAULT 'violet',
+    layout VARCHAR(16) NOT NULL DEFAULT 'card',
+    public_slug VARCHAR(64) DEFAULT NULL,
+    visibility VARCHAR(16) NOT NULL DEFAULT 'UNLISTED',
+    view_count INT NOT NULL DEFAULT 0,
+    version INT NOT NULL DEFAULT 0,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_slug (public_slug),
+    KEY idx_character (character_id),
+    KEY idx_world (world_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='展示卡与公开分享';
