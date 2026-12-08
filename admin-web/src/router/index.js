@@ -23,6 +23,11 @@ const routes = [
         path: 'users',
         component: () => import('@/views/users/Index.vue'),
         meta: { title: '用户管理' }
+      },
+      {
+        path: 'orders',
+        component: () => import('@/views/orders/Index.vue'),
+        meta: { title: '订单管理' }
       }
     ]
   },

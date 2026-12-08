@@ -11,6 +11,7 @@
       <el-menu :default-active="$route.path" router class="menu">
         <el-menu-item index="/dashboard">数据看板</el-menu-item>
         <el-menu-item index="/users">用户管理</el-menu-item>
+        <el-menu-item index="/orders">订单管理</el-menu-item>
       </el-menu>
       <div class="aside-footer">Spring Boot 3.2 · M0</div>
     </el-aside>

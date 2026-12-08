@@ -38,6 +38,11 @@ const routes = [
         meta: { public: true, title: '定价' }
       },
       {
+        path: 'pricing/result',
+        component: () => import('@/views/pricing/Result.vue'),
+        meta: { public: true, title: '支付结果' }
+      },
+      {
         path: 'account',
         component: () => import('@/views/account/Index.vue'),
         meta: { requiresAuth: true, title: '账户中心' }

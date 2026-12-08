@@ -18,3 +18,4 @@ server/tools/out/
 uploads/
 .acl-recovery/
 .tmp/
+server/certs/

@@ -140,7 +140,7 @@
 
     <el-dialog v-model="creditsVisible" title="赠送点数" width="440px" destroy-on-close>
       <el-alert
-        :title="`赠送给 ${creditsForm.email || ''}；支付未接入，当前由管理员发放。`"
+        :title="`赠送给 ${creditsForm.email || ''}；用于客服补发或运营赠送。`"
         type="info"
         :closable="false"
         show-icon

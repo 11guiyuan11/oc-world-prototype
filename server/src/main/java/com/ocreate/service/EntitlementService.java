@@ -40,6 +40,11 @@ public class EntitlementService {
 
     @Transactional(rollbackFor = Exception.class)
     public void grantLifetime(Long userId, String sourceType) {
+        grantLifetime(userId, sourceType, 0L);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void grantLifetime(Long userId, String sourceType, Long sourceId) {
         if (hasLifetime(userId)) {
             return;
         }
@@ -47,7 +52,7 @@ public class EntitlementService {
         entitlement.setUserId(userId);
         entitlement.setPlanCode("LIFETIME");
         entitlement.setSourceType(sourceType == null ? "ADMIN" : sourceType);
-        entitlement.setSourceId(0L);
+        entitlement.setSourceId(sourceId == null ? 0L : sourceId);
         entitlement.setStartTime(LocalDateTime.now());
         entitlement.setStatus("ACTIVE");
         entitlementMapper.insert(entitlement);

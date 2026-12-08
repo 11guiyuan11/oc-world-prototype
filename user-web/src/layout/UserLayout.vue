@@ -69,13 +69,15 @@
 import { computed, onMounted, ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { getCredits } from '@/api/account'
+import { getAccount, getCredits } from '@/api/account'
+import { getToken } from '@/utils/auth'
 import { themeVars } from '@/utils/theme'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const creditBalance = ref(0)
+const planCode = ref('')
 const themeStyle = computed(() => themeVars(auth.user?.themeColor || '#7c3aed'))
 
 const icon = (paths) =>
@@ -90,7 +92,7 @@ const sideItems = computed(() => [
 ])
 
 const planLabel = computed(() => {
-  const plan = auth.user?.planCode
+  const plan = planCode.value || auth.user?.planCode
   return plan === 'LIFETIME' ? '买断版' : '免费版'
 })
 
@@ -108,9 +110,17 @@ watchEffect(() => {
 })
 
 onMounted(async () => {
+  if (!auth.user && getToken()) {
+    try {
+      await auth.fetchMe()
+    } catch {
+      return
+    }
+  }
   if (!auth.user) return
   try {
-    const data = await getCredits()
+    const [account, data] = await Promise.all([getAccount(), getCredits()])
+    planCode.value = account.planCode || 'FREE'
     creditBalance.value = data.balance
   } catch {
     creditBalance.value = 0

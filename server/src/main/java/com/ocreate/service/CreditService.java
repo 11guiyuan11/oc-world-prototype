@@ -92,6 +92,38 @@ public class CreditService {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    public void grantPurchase(Long userId, int points, Long orderId, String orderNo) {
+        if (points <= 0) {
+            throw new BusinessException(400, "CREDIT_4001", "购买点数必须大于 0");
+        }
+        String idempotencyKey = "purchase:" + orderNo;
+        Long existing = ledgerMapper.selectCount(Wrappers.<CreditLedger>lambdaQuery()
+                .eq(CreditLedger::getIdempotencyKey, idempotencyKey));
+        if (existing != null && existing > 0) {
+            return;
+        }
+        getOrCreate(userId);
+        CreditAccount account = accountMapper.selectByUserIdForUpdate(userId);
+        int after = account.getBalance() + points;
+        account.setBalance(after);
+        account.setTotalPurchased((account.getTotalPurchased() == null ? 0 : account.getTotalPurchased()) + points);
+        int rows = accountMapper.updateById(account);
+        if (rows == 0) {
+            throw new BusinessException(409, "DATA_6001", "点数账户已被修改，请重试");
+        }
+        CreditLedger ledger = new CreditLedger();
+        ledger.setUserId(userId);
+        ledger.setChangeAmount(points);
+        ledger.setBalanceAfter(after);
+        ledger.setType("PURCHASE");
+        ledger.setRefType("ORDER");
+        ledger.setRefId(orderId);
+        ledger.setIdempotencyKey(idempotencyKey);
+        ledger.setRemark("购买点数包：" + orderNo);
+        ledgerMapper.insert(ledger);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
     public void hold(Long userId, int points, String requestId, String feature) {
         if (points <= 0) {
             throw new BusinessException(400, "CREDIT_4001", "扣减点数必须大于 0");

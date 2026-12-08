@@ -122,7 +122,7 @@ npm run dev
 - 当前未接入短信服务商，因此手机号注册/登录为“手机号 + 密码”，不做短信验证码，也不返回 Mock 验证码。
 - 管理员账号仍通过邮箱登录。
 
-## M0–M3 已实现（支付暂缓）
+## M0–M3 已实现（支付宝沙箱支付已接入）
 
 **M0 基础设施**
 
@@ -166,13 +166,15 @@ npm run dev
 
 - 权益：免费版 / 买断版；管理员可赠送买断，自动同步工作区计划、5GB 存储与去水印
 - 点数：账户余额、流水、管理员赠送、AI 预扣/结算/失败退还
+- 支付宝沙箱支付：买断版 68 元、点数包 6/30/98 元；订单快照、支付回调验签、金额校验、幂等履约、主动查询、超时关单；买断权益与点数自动到账
+- 支付页与结果页：`/pricing` 下单跳转支付宝，`/pricing/result` 轮询订单状态；管理端新增订单列表
+- 退款策略：虚拟商品不支持用户七天无理由退款，系统未开放用户退款入口；管理端保留 `oc_refund` 表用于特殊对账处理
 - 账户中心：资料、计划、点数余额、存储、点数流水、头像上传
 - 主页外观：6 个预设主题色 + 自定义颜色、主页背景上传/移除；主题色同步到按钮、菜单与首页 Hero
 - 团队：买断版最多 1 个团队工作区、5 个席位；邀请链接、接受邀请、OWNER/ADMIN/EDITOR/VIEWER、移除成员
 - 工作区切换：我的世界观顶部可切换个人/团队工作区，只读角色隐藏写操作
 - AI：真实 DeepSeek 同步接口，一致性检查 2 点/次、灵感追问 1 点/次；未配置 Key 返回 503，不返回模拟内容
-- 支付暂缓：订单、支付宝/微信、退款未接入；买断与点数暂由管理员发放，不写 Mock 回调
-- 演示账号 `demo@ocreate.local` 已赠送买断版 + 100 点，并预置完整演示世界 **《雾港纪事》**（5 个角色、7 条关系、5 个时间轴事件、7 条图鉴、5 个地图标记、1 张公开展示卡），登录即可查看成品；主页已设置为海洋青主题 + 雾港封面背景，可在账户中心修改
+- 演示账号 `demo@ocreate.local` 已赠送买断版 + 100 点，并预置完整演示世界 **《雾港纪事》**（9 个角色、17 条关系、14 个时间轴事件、13 条图鉴、5 个地图标记、1 张公开展示卡），登录即可查看成品；主页已设置为海洋青主题 + 雾港封面背景，可在账户中心修改
 
 ### 用户端界面设计系统
 
@@ -192,6 +194,35 @@ $env:DEEPSEEK_BASE_URL = 'https://api.deepseek.com'  # 可选
 ```
 
 设置后重启后端。未设置 Key 时 AI 接口返回 `AI_5000`，不会扣点。
+
+### 支付宝沙箱配置
+
+先把密钥文件放到不入库的 `server/certs/alipay/`：
+
+```text
+server/certs/alipay/app_private_key.pem    # 应用私钥（PKCS8）
+server/certs/alipay/alipay_public_key.pem  # 支付宝公钥
+```
+
+启动后端前设置：
+
+```powershell
+$env:ALIPAY_ENABLED = 'true'
+$env:ALIPAY_APP_ID = '2021...'
+$env:ALIPAY_PRIVATE_KEY_PATH = 'D:\...\server\certs\alipay\app_private_key.pem'
+$env:ALIPAY_PUBLIC_KEY_PATH = 'D:\...\server\certs\alipay\alipay_public_key.pem'
+$env:ALIPAY_SELLER_ID = '2088...'                    # 可选，建议配置用于回调校验
+$env:ALIPAY_NOTIFY_URL = 'https://你的公网域名/api/public/payments/alipay/notify'
+$env:ALIPAY_RETURN_URL = 'https://你的公网域名/pricing/result'
+$env:ALIPAY_GATEWAY = 'https://openapi-sandbox.dl.alipaydev.com/gateway.do'
+$env:ALIPAY_SANDBOX = 'true'
+```
+
+配置项齐全后访问 `GET /api/public/payments/config` 返回 `enabled: true`；缺任意一项返回 `enabled: false` 和具体原因，定价页会显示原因并禁用支付按钮。回调必须是支付宝服务器可访问的 HTTPS 地址，本地开发可用内网穿透。
+
+回调接口：`POST /api/public/payments/alipay/notify`。服务端会验签、校验 `app_id`/`seller_id`/订单金额，按 `trade_no` 幂等履约。买家主动关闭或超时未支付的订单由定时任务标记为 `CLOSED`。
+
+> 当前只接入支付宝沙箱；微信支付、正式商户证书与用户退款不在此范围。虚拟商品按你的规则不支持七天无理由退款。
 
 ## 接口前缀与权限
 
@@ -256,7 +287,7 @@ $env:DEEPSEEK_BASE_URL = 'https://api.deepseek.com'  # 可选
 | POST | `/api/user/worlds/{worldId}/relation-layout/history/{historyId}/restore?view=...&scope=...` | 恢复历史布局 |
 | WS | `/ws/relation-layout?worldId=...&token=...` | 3D 布局实时协作 |
 
-### M3 非支付接口
+### M3 接口（权益、点数、支付）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -271,16 +302,22 @@ $env:DEEPSEEK_BASE_URL = 'https://api.deepseek.com'  # 可选
 | POST | `/api/user/ai/consistency-checks` | AI 一致性检查（2 点） |
 | POST | `/api/user/ai/inspirations` | AI 灵感追问（1 点） |
 | GET | `/api/user/ai/usage` | AI 用量 |
+| GET | `/api/public/payments/config` | 支付渠道是否就绪 |
+| POST | `/api/user/payments/orders` | 创建支付宝订单（`Idempotency-Key`） |
+| GET | `/api/user/payments/orders` | 我的订单 |
+| GET | `/api/user/payments/orders/{orderNo}` | 订单状态/主动查询 |
+| POST | `/api/public/payments/alipay/notify` | 支付宝异步回调（验签） |
+| GET | `/api/admin/orders` | 管理端订单列表 |
 | PUT | `/api/admin/users/{id}/grant-lifetime` | 管理员赠送买断 |
 | PUT | `/api/admin/users/{id}/credits` | 管理员赠送点数 |
 
 ## 下一阶段
 
-- **支付（暂缓）**：订单、支付宝沙箱/微信真实支付、回调幂等、退款；需要商户凭证后再接入
+- **支付正式化**：支付宝正式商户证书、微信支付 Native、对账任务、异常订单人工处理；沙箱已接入
 - **体验优化**：AI SSE 流式输出、服务端展示卡水印渲染、审计日志
 - **P2**：3D 深化、导入向导、模板市场、地图热力图/迷雾
 
-> 答辩口径：**不使用 Mock 支付与 Mock AI**。当前支付未接入，买断/点数由管理员发放；AI 使用真实 DeepSeek Key，缺少 Key 时明确不可用，不用伪造数据替代。详见技术方案第 12 章。
+> 答辩口径：**不使用 Mock 支付与 Mock AI**。支付宝沙箱走官方 SDK、真实签名与验签，未配置凭证时明确降级为不可用；AI 使用真实 DeepSeek Key。虚拟商品不支持七天无理由退款。详见技术方案第 12 章。
 
 ## 目录说明
 
