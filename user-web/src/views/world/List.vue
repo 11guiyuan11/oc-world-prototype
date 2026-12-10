@@ -142,14 +142,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listWorkspaces } from '@/api/workspace'
 import { createWorld, deleteWorld, pageWorlds, updateWorld } from '@/api/world'
 import { uploadAsset } from '@/api/asset'
 
 const router = useRouter()
+const route = useRoute()
 const loading = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
@@ -163,7 +164,24 @@ const editingVersion = ref(null)
 const formRef = ref()
 const genreText = ref('')
 
-const query = reactive({ keyword: '', current: 1, size: 12 })
+const query = reactive({
+  keyword: typeof route.query.keyword === 'string' ? route.query.keyword : '',
+  current: 1,
+  size: 12
+})
+
+// 指挥条全局搜索会把关键词带进地址栏，这里保持列表页与地址栏同步
+watch(
+  () => route.query.keyword,
+  (value) => {
+    const kw = typeof value === 'string' ? value : ''
+    if (kw !== query.keyword) {
+      query.keyword = kw
+      query.current = 1
+      load()
+    }
+  }
+)
 const form = reactive({
   name: '',
   tagline: '',

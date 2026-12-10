@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>OCREATE · 工作台布局预设</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f1f4f9;
+    --surface:#fff;
+    --soft:#f7f9fc;
+    --border:rgba(15,23,42,.08);
+    --border2:rgba(15,23,42,.13);
+    --t1:#0f172a; --t2:#475569; --t3:#94a3b8;
+    --pri:#7c3aed; --pri-ink:#5b21b6; --pri-soft:#f4f1ff;
+    --teal:#0891b2; --amber:#f59e0b; --rose:#e11d48;
+    --r:16px; --r-sm:10px;
+    --sh-sm:0 1px 2px rgba(15,23,42,.05),0 2px 6px rgba(15,23,42,.05);
+    --sh:0 10px 28px rgba(15,23,42,.08),0 2px 6px rgba(15,23,42,.04);
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:#e8ecf4;
+    background-image:
+      radial-gradient(900px 520px at 10% -12%, rgba(124,58,237,.18), transparent 60%),
+      radial-gradient(780px 480px at 94% -4%, rgba(8,145,178,.16), transparent 58%),
+      radial-gradient(700px 520px at 50% 116%, rgba(99,102,241,.14), transparent 60%);
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    color:var(--t1);
+    -webkit-font-smoothing:antialiased;
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;
+  }
+  .frame{width:1440px;height:900px;border-radius:20px;overflow:hidden;background:var(--bg);box-shadow:0 40px 90px rgba(15,23,42,.24),0 2px 6px rgba(15,23,42,.08)}
+  .app{height:100%;display:flex;flex-direction:column}
+
+  /* ============ 指挥条 ============ */
+  .cmdbar{height:54px;flex:none;display:flex;align-items:center;gap:16px;padding:0 14px 0 16px;background:rgba(255,255,255,.82);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--border);position:relative;z-index:30}
+  .cmd-left{display:flex;align-items:center;gap:12px}
+  .logo{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;letter-spacing:.02em;background:linear-gradient(140deg,#8b5cf6,#6d28d9 55%,#0891b2);box-shadow:0 6px 14px rgba(109,40,217,.32)}
+  .ws-switch{display:flex;align-items:center;gap:9px;padding:5px 9px 5px 6px;border:1px solid var(--border);border-radius:11px;background:#fff;box-shadow:var(--sh-sm);cursor:pointer}
+  .ws-avatar{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;background:linear-gradient(140deg,#5975b1,#43608f)}
+  .ws-text{display:flex;flex-direction:column;line-height:1.25;text-align:left}
+  .ws-text b{font-size:12px;font-weight:700}
+  .ws-text i{font-style:normal;font-size:10px;color:var(--t3)}
+  .cmd-center{flex:1;display:flex;justify-content:center}
+  .search{width:420px;height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--border2);border-radius:11px;background:var(--soft);color:var(--t3);font-size:12px}
+  .search kbd{margin-left:auto;font-family:inherit;font-size:10px;padding:2px 6px;border:1px solid var(--border2);border-bottom-width:2px;border-radius:6px;background:#fff;color:var(--t3)}
+  .cmd-right{display:flex;align-items:center;gap:8px}
+  .btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;border:1px solid transparent;font-size:12px;font-weight:650;cursor:pointer;font-family:inherit}
+  .btn-ghost{background:#fff;border-color:var(--border2);color:var(--t1);box-shadow:var(--sh-sm)}
+  .btn-pri{background:linear-gradient(140deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 6px 16px rgba(109,40,217,.3)}
+  .credits{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;border:1px solid rgba(124,58,237,.22);background:var(--pri-soft);color:var(--pri-ink);font-size:11px;font-weight:700}
+  .credits i{width:6px;height:6px;border-radius:50%;background:var(--pri)}
+  .avatar{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(140deg,#5975b1,#43608f);box-shadow:var(--sh-sm)}
+
+  /* ============ 主体三栏 ============ */
+  .body{flex:1;display:flex;min-height:0}
+  .ctx{width:262px;flex:none;display:flex;flex-direction:column;background:rgba(255,255,255,.66);backdrop-filter:blur(10px);border-right:1px solid var(--border)}
+  .ctx-scroll{flex:1;overflow:hidden;padding:14px 12px 8px}
+  .ctx-label{margin:2px 8px 7px;font-size:10px;font-weight:750;letter-spacing:.14em;color:var(--t3);text-transform:uppercase}
+  .ctx-item{display:flex;align-items:center;gap:9px;height:33px;padding:0 9px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--t2);cursor:pointer;position:relative}
+  .ctx-item+.ctx-item{margin-top:1px}
+  .ctx-item .i{width:16px;height:16px;flex:none;color:var(--t3)}
+  .ctx-item em{margin-left:auto;font-style:normal;font-size:10px;font-weight:700;color:var(--t3);background:var(--soft);border:1px solid var(--border);border-radius:6px;padding:1px 6px}
+  .ctx-item.on{background:var(--pri-soft);color:var(--pri-ink);font-weight:750}
+  .ctx-item.on .i{color:var(--pri)}
+  .ctx-item.on::before{content:"";position:absolute;left:-12px;top:8px;width:3px;height:17px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#8b5cf6,#0891b2)}
+  .ctx-item.on em{background:#fff;border-color:rgba(124,58,237,.2);color:var(--pri-ink)}
+  .world-card{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid var(--border);border-radius:13px;background:#fff;box-shadow:var(--sh-sm);cursor:pointer}
+  .world-thumb{width:36px;height:36px;border-radius:9px;flex:none;background:linear-gradient(150deg,#0b1c33,#1e3a5f 55%,#0891b2);position:relative;overflow:hidden}
+  .world-thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(14px 14px at 68% 30%,rgba(255,255,255,.85),transparent 70%),radial-gradient(30px 12px at 22% 78%,rgba(8,145,178,.6),transparent 70%)}
+  .world-meta{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+  .world-meta b{font-size:12.5px;font-weight:750}
+  .world-meta i{font-style:normal;font-size:10px;color:var(--t3)}
+  .ctx-sub{margin-top:4px;padding-left:8px;border-left:1px dashed var(--border2);margin-left:14px}
+  .ctx-sub .ctx-item{height:31px;font-size:12px}
+  .ctx-foot{flex:none;padding:10px 12px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
+  .plan{padding:10px 11px;border-radius:12px;background:linear-gradient(145deg,#1e1b4b,#312e81);color:#e0e7ff;box-shadow:0 8px 20px rgba(49,46,129,.28)}
+  .plan b{display:block;font-size:11.5px;font-weight:750}
+  .plan i{display:block;font-style:normal;font-size:10px;opacity:.66;margin-top:2px}
+
+  /* ============ 画布 ============ */
+  .canvas{flex:1;min-width:0;display:flex;flex-direction:column}
+  .ctx-header{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:16px 22px 13px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.55);backdrop-filter:blur(8px)}
+  .crumb{margin:0 0 5px;font-size:10.5px;color:var(--t3);letter-spacing:.02em}
+  .crumb span{margin:0 5px;opacity:.5}
+  .ctx-header h1{margin:0;font-size:21px;font-weight:820;letter-spacing:-.02em;display:flex;align-items:baseline;gap:10px}
+  .ctx-header h1 small{font-size:11.5px;font-weight:500;color:var(--t3);letter-spacing:0}
+  .ch-right{display:flex;align-items:center;gap:8px}
+  .seg{display:flex;padding:3px;border-radius:11px;background:var(--soft);border:1px solid var(--border)}
+  .seg button{height:26px;padding:0 12px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:11.5px;font-weight:650;color:var(--t2);cursor:pointer}
+  .seg button.on{background:#fff;color:var(--t1);box-shadow:var(--sh-sm)}
+  .icobtn{width:30px;height:30px;border-radius:9px;border:1px solid var(--border2);background:#fff;display:grid;place-items:center;color:var(--t2);box-shadow:var(--sh-sm);cursor:pointer}
+  .canvas-body{flex:1;min-height:0;padding:13px 20px 12px;overflow:hidden}
+
+  /* ============ 检查器 ============ */
+  .inspector{width:298px;flex:none;display:flex;flex-direction:column;background:rgba(255,255,255,.72);backdrop-filter:blur(10px);border-left:1px solid var(--border)}
+  .insp-head{flex:none;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--border)}
+  .insp-head b{font-size:11px;font-weight:750;letter-spacing:.12em;color:var(--t3);text-transform:uppercase}
+  .insp-body{flex:1;overflow:hidden;padding:14px}
+  .panel{border:1px solid var(--border);border-radius:13px;background:#fff;box-shadow:var(--sh-sm);margin-bottom:11px;overflow:hidden}
+  .panel-h{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--soft)}
+  .panel-h b{font-size:11.5px;font-weight:750}
+  .panel-h span{font-size:10px;color:var(--t3)}
+  .panel-b{padding:11px 12px}
+  .char{display:flex;gap:11px;align-items:center}
+  .char-av{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;background:linear-gradient(145deg,#8b5cf6,#6d28d9);box-shadow:0 8px 18px rgba(109,40,217,.3)}
+  .char-t b{display:block;font-size:13.5px;font-weight:780}
+  .char-t i{display:block;font-style:normal;font-size:11px;color:var(--t3);margin-top:2px}
+  .rel{display:flex;align-items:center;gap:9px;padding:7px 0}
+  .rel+.rel{border-top:1px dashed var(--border)}
+  .rel-d{width:8px;height:8px;border-radius:50%;flex:none}
+  .rel-n{font-size:12px;font-weight:650}
+  .rel-t{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:6px;font-weight:700}
+  .kv{display:flex;justify-content:space-between;padding:5px 0;font-size:11.5px}
+  .kv+.kv{border-top:1px dashed var(--border)}
+  .kv span{color:var(--t3)}
+  .kv b{font-weight:650}
+
+  /* ============ 首页内容 ============ */
+  .hero{position:relative;overflow:hidden;border-radius:19px;padding:18px 26px;color:#fff;display:flex;align-items:center;justify-content:space-between;background:radial-gradient(760px 320px at 78% 18%,rgba(124,58,237,.5),transparent 62%),radial-gradient(520px 300px at 22% 110%,rgba(8,145,178,.34),transparent 62%),linear-gradient(140deg,#0b1226,#141a35 58%,#1b1440);box-shadow:0 20px 44px rgba(15,23,42,.24)}
+  .hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 18% 28%,rgba(255,255,255,.75),transparent),radial-gradient(1.2px 1.2px at 62% 16%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 82% 62%,rgba(255,255,255,.45),transparent),radial-gradient(1.6px 1.6px at 40% 76%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 8% 62%,rgba(255,255,255,.4),transparent);opacity:.8}
+  .hero-t{position:relative;z-index:2;max-width:560px}
+  .eyebrow{margin:0 0 7px;font-size:10px;font-weight:750;letter-spacing:.18em;color:#c4b5fd}
+  .hero h2{margin:0;font-size:26px;font-weight:830;letter-spacing:-.03em}
+  .hero p{margin:8px 0 14px;font-size:12.5px;line-height:1.8;color:rgba(226,232,240,.72);max-width:520px}
+  .hero .acts{display:flex;gap:9px}
+  .hero .btn-pri{background:#fff;color:#3b1d84;box-shadow:0 8px 20px rgba(255,255,255,.18)}
+  .hero .btn-glass{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+  .hero-art{position:relative;z-index:2;width:178px;height:128px;flex:none}
+  .orb{position:absolute;border-radius:50%;filter:blur(2px)}
+  .orb-a{width:96px;height:96px;right:12px;top:2px;background:radial-gradient(circle at 32% 30%,#c4b5fd,#7c3aed 55%,#4c1d95);box-shadow:0 0 60px rgba(139,92,246,.55)}
+  .orb-b{width:64px;height:64px;left:10px;bottom:0;background:radial-gradient(circle at 34% 30%,#a5f3fc,#0891b2 60%,#0e7490);box-shadow:0 0 46px rgba(8,145,178,.5)}
+  .hero-card{position:absolute;left:46px;bottom:12px;display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:13px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(8px)}
+  .hero-card .a{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:12px;font-weight:800}
+  .hero-card b{display:block;font-size:11.5px}
+  .hero-card i{display:block;font-style:normal;font-size:9.5px;opacity:.7}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:10px}
+  .stat{padding:11px 14px;border-radius:14px;background:#fff;border:1px solid var(--border);box-shadow:var(--sh-sm)}
+  .stat b{display:block;font-size:20px;font-weight:820;letter-spacing:-.02em}
+  .stat i{display:block;font-style:normal;font-size:11px;color:var(--t3);margin-top:2px}
+  .cols{display:grid;grid-template-columns:1.35fr 1fr;gap:11px;margin-top:10px}
+  .card{border-radius:15px;background:#fff;border:1px solid var(--border);box-shadow:var(--sh-sm);overflow:hidden}
+  .card-h{display:flex;align-items:flex-start;justify-content:space-between;padding:12px 15px 8px}
+  .card-h b{display:block;font-size:13.5px;font-weight:780}
+  .card-h i{display:block;font-style:normal;font-size:11px;color:var(--t3);margin-top:2px}
+  .card-b{padding:0 15px 10px}
+  .step{display:flex;align-items:center;gap:11px;padding:5px 0}
+  .step+.step{border-top:1px dashed var(--border)}
+  .step-n{width:24px;height:24px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;background:linear-gradient(140deg,#8b5cf6,#6d28d9)}
+  .step-t b{display:block;font-size:12.5px;font-weight:700}
+  .step-t i{display:block;font-style:normal;font-size:10.5px;color:var(--t3)}
+  .caps{display:flex;flex-direction:column;gap:5px}
+  .cap{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t2)}
+  .cap .tick{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;background:#ecfdf5;color:#059669;font-size:10px;font-weight:800}
+  .worlds{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:10px}
+  .wcard{border-radius:15px;background:#fff;border:1px solid var(--border);box-shadow:var(--sh-sm);overflow:hidden}
+  .wcover{height:54px;background:linear-gradient(150deg,#0b1c33,#1e3a5f 55%,#0891b2);position:relative}
+  .wcover::after{content:"";position:absolute;inset:0;background:radial-gradient(18px 18px at 72% 26%,rgba(255,255,255,.8),transparent 70%),radial-gradient(36px 14px at 18% 76%,rgba(8,145,178,.55),transparent 70%)}
+  .wcover.b{background:linear-gradient(150deg,#2a1a3f,#4c1d95 55%,#db2777)}
+  .wcover.b::after{background:radial-gradient(16px 16px at 26% 30%,rgba(255,255,255,.7),transparent 70%),radial-gradient(32px 12px at 78% 74%,rgba(219,39,119,.55),transparent 70%)}
+  .wcover.c{background:linear-gradient(150deg,#0f2a1e,#14532d 55%,#ca8a04)}
+  .wcover.c::after{background:radial-gradient(15px 15px at 68% 34%,rgba(255,255,255,.7),transparent 70%),radial-gradient(30px 12px at 24% 78%,rgba(202,138,4,.55),transparent 70%)}
+  .wmeta{padding:10px 12px 12px}
+  .wmeta b{display:block;font-size:13px;font-weight:770}
+  .wmeta i{display:block;font-style:normal;font-size:10.5px;color:var(--t3);margin-top:2px}
+  .tags{display:flex;gap:5px;margin-top:8px}
+  .tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--pri-soft);color:var(--pri-ink)}
+
+  /* ============ 星图画布 ============ */
+  .stage{position:relative;height:100%;border-radius:16px;overflow:hidden;background:radial-gradient(1100px 620px at 20% -16%,rgba(37,64,120,.72),transparent 62%),radial-gradient(900px 560px at 88% 8%,rgba(76,29,149,.6),transparent 60%),linear-gradient(175deg,#060b1c,#0b1430 52%,#101b3c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 18px 40px rgba(15,23,42,.28)}
+  .stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 12% 22%,rgba(255,255,255,.75),transparent),radial-gradient(1px 1px at 30% 64%,rgba(255,255,255,.5),transparent),radial-gradient(1.6px 1.6px at 47% 12%,rgba(255,255,255,.6),transparent),radial-gradient(1px 1px at 66% 44%,rgba(255,255,255,.55),transparent),radial-gradient(1.3px 1.3px at 78% 18%,rgba(255,255,255,.65),transparent),radial-gradient(1px 1px at 88% 72%,rgba(255,255,255,.45),transparent),radial-gradient(1.5px 1.5px at 58% 82%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 22% 88%,rgba(255,255,255,.4),transparent)}
+  .platform{position:absolute;left:50%;bottom:-170px;width:820px;height:820px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(8,145,178,.28),rgba(4,8,22,.2) 58%,transparent 72%);box-shadow:inset 0 0 90px rgba(8,145,178,.22)}
+  .ring{position:absolute;left:50%;bottom:-170px;transform:translateX(-50%);border-radius:50%;border:1px solid rgba(125,211,252,.16)}
+  .ring.r1{width:300px;height:300px}
+  .ring.r2{width:460px;height:460px}
+  .ring.r3{width:640px;height:640px}
+  .ring.r4{width:820px;height:820px}
+  .star{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px}
+  .star span{position:absolute;inset:0;background:currentColor;border-radius:50%;filter:blur(9px);opacity:.55}
+  .star i{position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#fff;box-shadow:0 0 14px 3px currentColor}
+  .star b{position:absolute;left:50%;top:50%;width:46px;height:13px;margin:-6.5px 0 0 -23px;border-radius:50%;background:currentColor;box-shadow:0 0 18px 2px currentColor}
+  .star b:nth-child(2){transform:rotate(90deg)}
+  .lbl{position:absolute;transform:translate(-50%,0);white-space:nowrap;font-size:11px;font-weight:650;color:#e2e8f0;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+  .lbl em{font-style:normal;display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:5px;padding:0 4px;border-radius:999px;background:rgba(255,255,255,.16);font-size:9.5px;font-weight:800}
+  .hud{position:absolute;left:14px;top:14px;display:flex;gap:7px;flex-wrap:wrap;max-width:420px}
+  .chip{font-size:10.5px;font-weight:650;padding:4px 10px;border-radius:999px;color:rgba(226,232,240,.88);background:rgba(15,23,42,.5);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px)}
+  .hud-r{position:absolute;right:14px;top:14px;display:flex;gap:7px}
+  .hud-r .chip{cursor:pointer}
+  .legend{position:absolute;left:14px;bottom:14px;display:flex;gap:14px;padding:9px 13px;border-radius:12px;background:rgba(15,23,42,.52);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+  .lg{display:flex;align-items:center;gap:6px;font-size:10.5px;color:rgba(226,232,240,.8)}
+  .lg i{width:14px;height:0;border-top:2px solid currentColor;display:block}
+  .lg.d i{border-top-style:dashed}
+  .lg.p i{border-top-style:dotted}
+
+  .i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="frame"><div class="app" id="app"></div></div>
+
+<svg style="display:none">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.6 12 3.8l8.5 6.8V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.3 2.4 3.5 5.4 3.5 8.6s-1.2 6.2-3.5 8.6c-2.3-2.4-3.5-5.4-3.5-8.6S9.7 5.8 12 3.4z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16.4 5.4a3.4 3.4 0 0 1 0 6.5M17.6 14.4A6.2 6.2 0 0 1 21.4 20"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.2 14 9.6 20.4 11.6 14 13.6 12 20 10 13.6 3.6 11.6 10 9.6z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4v9.2M14.6 9.6a2.6 2.6 0 0 0-2.6-1.6c-1.5 0-2.6.9-2.6 2s1.1 2 2.6 2 2.6.9 2.6 2-1.1 2-2.6 2a2.6 2.6 0 0 1-2.6-1.6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.8"/><path d="m16.2 16.2 4 4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="7" height="7" rx="1.8"/><rect x="13.4" y="3.6" width="7" height="7" rx="1.8"/><rect x="3.6" y="13.4" width="7" height="7" rx="1.8"/><rect x="13.4" y="13.4" width="7" height="7" rx="1.8"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="4.8" r="2.2"/><circle cx="4.8" cy="18" r="2.2"/><circle cx="19.2" cy="18" r="2.2"/><path d="M10.8 6.7 6 15.9M13.2 6.7 18 15.9M7 18h10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 2"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m9 4.2 6 2.4 5.2-2v13.2L15 19.4 9 17l-5.2 2V5.8z"/><path d="M9 4.2v12.8M15 6.6v12.8"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.2" y="5" width="17.6" height="14" rx="2.4"/><path d="M3.2 10h17.6M7.4 14.4h4"/></symbol>
+  <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20 14.4 9.6M16.6 4.2l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9zM7.4 3.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.5l2 1.2M17.5 15.3l2 1.2M4.5 16.5l2-1.2M17.5 8.7l2-1.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.4v13.2M5.4 12h13.2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.2"/><path d="M15 4.6v14.8"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="17.6" cy="6" r="2.4"/><circle cx="17.6" cy="18" r="2.4"/><path d="m8.2 10.8 7.2-3.6M8.2 13.2l7.2 3.6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4 13.8 9 19.4 10.8 13.8 12.6 12 18.2 10.2 12.6 4.6 10.8 10.2 9z"/></symbol>
+</svg>
+
+<script>
+const ICO = n => '<svg class="i"><use href="#i-' + n + '"/></svg>';
+
+const CMD_BAR = () => `
+<header class="cmdbar">
+  <div class="cmd-left">
+    <div class="logo">OC</div>
+    <div class="ws-switch">
+      <span class="ws-avatar">演</span>
+      <span class="ws-text"><b>演示创作者的工作区</b><i>买断版 · 个人空间</i></span>
+      <svg class="i" style="width:13px;height:13px;color:#94a3b8"><use href="#i-chev"/></svg>
+    </div>
+  </div>
+  <div class="cmd-center">
+    <div class="search">${ICO('search')}<span>搜索角色、关系、事件、世界…</span><kbd>⌘ K</kbd></div>
+  </div>
+  <div class="cmd-right">
+    <button class="btn btn-ghost">${ICO('eye')}预览</button>
+    <button class="btn btn-pri">${ICO('plus')}新建<svg class="i" style="width:13px;height:13px"><use href="#i-chev"/></svg></button>
+    <div class="credits"><i></i>点数 100</div>
+    <div class="avatar">演</div>
+  </div>
+</header>`;
+
+const CTX_NAV = active => `
+<aside class="ctx">
+  <div class="ctx-scroll">
+    <p class="ctx-label">工作区</p>
+    <div class="ctx-item ${active==='home'?'on':''}">${ICO('home')}<span>项目首页</span></div>
+    <div class="ctx-item ${active==='worlds'?'on':''}">${ICO('globe')}<span>我的世界观</span><em>3</em></div>
+    <div class="ctx-item">${ICO('users')}<span>团队协作</span></div>
+    <div class="ctx-item">${ICO('coin')}<span>定价与点数</span></div>
+
+    <p class="ctx-label" style="margin-top:16px">当前世界</p>
+    <div class="world-card">
+      <div class="world-thumb"></div>
+      <div class="world-meta"><b>雾港纪事</b><i>星历 302 年 · 5 角色</i></div>
+      <svg class="i" style="width:14px;height:14px;margin-left:auto;color:#94a3b8"><use href="#i-chev"/></svg>
+    </div>
+    <div class="ctx-sub">
+      <div class="ctx-item ${active==='detail'?'on':''}">${ICO('grid')}<span>概览与角色</span><em>5</em></div>
+      <div class="ctx-item ${active==='rel'?'on':''}">${ICO('net')}<span>关系图</span><em>7</em></div>
+      <div class="ctx-item">${ICO('clock')}<span>时间轴</span><em>5</em></div>
+      <div class="ctx-item">${ICO('map')}<span>图鉴地图</span><em>7</em></div>
+      <div class="ctx-item">${ICO('card')}<span>展示卡</span><em>5</em></div>
+      <div class="ctx-item">${ICO('wand')}<span>AI 检查</span></div>
+    </div>
+  </div>
+  <div class="ctx-foot">
+    <div class="ctx-item">${ICO('gear')}<span>账户中心</span></div>
+    <div class="plan"><b>买断版 · LIFETIME</b><i>无限导出 · 无水印 · 5 GB 存储</i></div>
+  </div>
+</aside>`;
+
+const INSPECTOR = () => `
+<aside class="inspector">
+  <div class="insp-head"><b>检查器</b><svg class="i" style="width:15px;height:15px;color:#94a3b8"><use href="#i-panel"/></svg></div>
+  <div class="insp-body">
+    <div class="panel">
+      <div class="panel-b">
+        <div class="char">
+          <div class="char-av">林</div>
+          <div class="char-t"><b>林见月</b><i>潮汐议会调查员 · 27 岁</i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><b>一度关系</b><span>4 条</span></div>
+      <div class="panel-b">
+        <div class="rel"><span class="rel-d" style="background:#7c3aed"></span><span class="rel-n">沈雾</span><span class="rel-t" style="background:#f4f1ff;color:#6d28d9">师徒</span></div>
+        <div class="rel"><span class="rel-d" style="background:#ea580c"></span><span class="rel-n">阿烬</span><span class="rel-t" style="background:#fff7ed;color:#c2410c">契约</span></div>
+        <div class="rel"><span class="rel-d" style="background:#2563eb"></span><span class="rel-n">苏弥</span><span class="rel-t" style="background:#eff6ff;color:#1d4ed8">搭档</span></div>
+        <div class="rel"><span class="rel-d" style="background:#111827"></span><span class="rel-n">白鸦</span><span class="rel-t" style="background:#f1f5f9;color:#334155">敌对</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><b>档案</b><span>完整档案 ›</span></div>
+      <div class="panel-b">
+        <div class="kv"><span>阵营</span><b>潮汐议会</b></div>
+        <div class="kv"><span>身份</span><b>调查员</b></div>
+        <div class="kv"><span>关联事件</span><b>3</b></div>
+        <div class="kv"><span>地图位置</span><b>旧灯塔</b></div>
+        <div class="kv"><span>主题色</span><b style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:50%;background:#7c3aed;display:inline-block"></i>#7c3aed</b></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><b>图鉴条目</b><span>3 条</span></div>
+      <div class="panel-b">
+        <div class="rel"><span class="rel-d" style="background:#0891b2"></span><span class="rel-n">雾港</span><span class="rel-t" style="background:#ecfeff;color:#0e7490">地点</span></div>
+        <div class="rel"><span class="rel-d" style="background:#f59e0b"></span><span class="rel-n">灯塔熄灭之夜</span><span class="rel-t" style="background:#fffbeb;color:#b45309">事件</span></div>
+      </div>
+    </div>
+  </div>
+</aside>`;
+
+const HOME_SCREEN = () => `
+<div class="canvas">
+  <div class="ctx-header">
+    <div class="ch-left">
+      <p class="crumb">OCREATE<span>/</span>工作区<span>/</span>项目首页</p>
+      <h1>项目首页 <small>创作链路与协作状态一览</small></h1>
+    </div>
+    <div class="ch-right">
+      <button class="icobtn">${ICO('filter')}</button>
+      <button class="btn btn-ghost">${ICO('gear')}自定义外观</button>
+    </div>
+  </div>
+  <div class="canvas-body">
+    <section class="hero">
+      <div class="hero-t">
+        <p class="eyebrow">M0–M3 · 创作与协作已就绪</p>
+        <h2>旧城，欢迎回到你的世界</h2>
+        <p>世界观、角色、关系图、时间轴、图鉴地图、展示卡，再 AI 设定检查与团队协作，完整创作链路已经打通。</p>
+        <div class="acts">
+          <button class="btn btn-pri">进入我的世界观</button>
+          <button class="btn btn-glass">查看定价</button>
+          <button class="btn btn-glass">打开 3D 星图</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="orb orb-a"></div><div class="orb orb-b"></div>
+        <div class="hero-card"><div class="a">演</div><div><b>演示创作者</b><i>买断版 · 100 点</i></div></div>
+      </div>
+    </section>
+
+    <div class="stats">
+      <div class="stat"><b>3</b><i>世界观</i></div>
+      <div class="stat"><b>17</b><i>角色</i></div>
+      <div class="stat"><b>42</b><i>关系</i></div>
+      <div class="stat"><b>100</b><i>可用点数</i></div>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <div class="card-h"><div><b>创作闭环</b><i>六个阶段，把一个设定推到成品</i></div><span style="font-size:11px;color:#94a3b8">M0–M3</span></div>
+        <div class="card-b">
+          ${[['世界观设定','气运、纪元与边界'],['角色与档案','身份、阵营与外貌'],['关系网络','拖拽编排人物张力'],['时间轴','纪元、事件与因果'],['图鉴与地图','设定落地到空间'],['展示与检查','对外呈现与一致性检查']]
+            .map((s,i)=>`<div class="step"><span class="step-n">${i+1}</span><span class="step-t"><b>${s[0]}</b><i>${s[1]}</i></span></div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div><b>当前阶段</b><i>M0–M3 已交付能力</i></div></div>
+        <div class="card-b">
+          <div class="caps">
+            ${['关系图 2D / 3D 双视图','时间轴与公开编年史','图鉴、地图与展示卡','AI 设定检查与灵感追问','点数、套餐与团队席位'].map(t=>`<div class="cap"><span class="tick">✓</span><span>${t}</span></div>`).join('')}
+          </div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(15,23,42,.08);display:flex;align-items:center;gap:8px">
+            <span style="font-size:11px;color:#94a3b8">支付暂未接入，买断与点数由管理员发放</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="worlds">
+      ${[['雾港纪事','星历 302 年，雾从海上来','0b1c33',['奇幻','悬疑','蒸汽朋克']],
+         ['灰帆商会','双桅与账本之间的人','4c1d95',['商战','海贸']],
+         ['第七研究所','档案之外的声音','14532d',['科幻','悬疑']]]
+        .map(w=>`<div class="wcard"><div class="wcover ${w[2]==='4c1d95'?'b':w[2]==='14532d'?'c':''}"></div>
+          <div class="wmeta"><b>${w[0]}</b><i>${w[1]}</i><div class="tags">${w[3].map(t=>`<span class="tag">${t}</span>`).join('')}</div></div></div>`).join('')}
+    </div>
+  </div>
+</div>`;
+
+const STARFIELD = () => `
+<div class="stage">
+  <div class="platform"></div>
+  <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="ring r4"></div>
+
+  <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 1000 600" preserveAspectRatio="none">
+    <path d="M300 300 C 420 210, 560 210, 660 268" stroke="#a78bfa" stroke-width="1.6" fill="none" stroke-dasharray="7 6" opacity=".85"/>
+    <path d="M660 268 C 740 330, 780 400, 812 470" stroke="#fb7185" stroke-width="1.6" fill="none" stroke-dasharray="3 6" opacity=".8"/>
+    <path d="M300 300 C 400 380, 520 430, 640 452" stroke="#22d3ee" stroke-width="1.6" fill="none" opacity=".75"/>
+    <path d="M300 300 C 250 400, 300 500, 390 545" stroke="#f59e0b" stroke-width="1.6" fill="none" stroke-dasharray="2 7" opacity=".8"/>
+    <path d="M812 470 C 700 520, 520 540, 390 545" stroke="#818cf8" stroke-width="1.4" fill="none" opacity=".55"/>
+    <path d="M430 120 C 520 170, 600 220, 660 268" stroke="#e2e8f0" stroke-width="1.2" fill="none" stroke-dasharray="4 8" opacity=".45"/>
+  </svg>
+
+  <div class="star" style="left:30%;top:50%;color:#a78bfa"><span></span><b></b><b></b><i></i></div>
+  <div class="star" style="left:66%;top:45%;color:#fb7185;transform:scale(.86)"><span></span><b></b><b></b><i></i></div>
+  <div class="star" style="left:43%;top:20%;color:#e2e8f0;transform:scale(.62)"><span></span><b></b><b></b><i></i></div>
+  <div class="star" style="left:81%;top:78%;color:#c084fc;transform:scale(1.04)"><span></span><b></b><b></b><i></i></div>
+  <div class="star" style="left:64%;top:76%;color:#22d3ee;transform:scale(.7)"><span></span><b></b><b></b><i></i></div>
+  <div class="star" style="left:39%;top:90%;color:#60a5fa;transform:scale(.92)"><span></span><b></b><b></b><i></i></div>
+  <div class="star" style="left:55%;top:62%;color:#f59e0b;transform:scale(.5)"><span></span><b></b><b></b><i></i></div>
+
+  <div class="lbl" style="left:30%;top:57%">林见月<em>4</em></div>
+  <div class="lbl" style="left:66%;top:52%">沈雾<em>2</em></div>
+  <div class="lbl" style="left:81%;top:86%">阿烬<em>3</em></div>
+  <div class="lbl" style="left:39%;top:96%">苏弥<em>3</em></div>
+
+  <div class="hud">
+    <span class="chip">星历 302 年 · 雾港</span>
+    <span class="chip">5 角色 / 7 关系</span>
+    <span class="chip">团队布局</span>
+  </div>
+  <div class="hud-r">
+    <span class="chip">适应画布</span><span class="chip">全屏</span><span class="chip">导出</span>
+  </div>
+  <div class="legend">
+    <span class="lg" style="color:#a78bfa"><i></i>师徒</span>
+    <span class="lg" style="color:#fb7185"><i></i>契约</span>
+    <span class="lg d" style="color:#22d3ee"><i></i>搭档</span>
+    <span class="lg p" style="color:#f59e0b"><i></i>敌对</span>
+  </div>
+</div>`;
+
+const REL_SCREEN = () => `
+<div class="canvas">
+  <div class="ctx-header">
+    <div class="ch-left">
+      <p class="crumb">我的世界观<span>/</span>雾港纪事<span>/</span>关系图</p>
+      <h1>人物关系图 <small>拖拽角色重排 · 从节点拖出连线 · 悬停查看关系</small></h1>
+    </div>
+    <div class="ch-right">
+      <div class="seg"><button>2D 图</button><button class="on">3D 星图</button></div>
+      <button class="icobtn">${ICO('filter')}</button>
+      <button class="icobtn">${ICO('share')}</button>
+      <button class="btn btn-ghost">${ICO('plus')}添加关系</button>
+    </div>
+  </div>
+  <div class="canvas-body" style="padding-bottom:18px">
+    ${STARFIELD()}
+  </div>
+</div>`;
+
+const DETAIL_SCREEN = () => `
+<div class="canvas">
+  <div class="ctx-header">
+    <div class="ch-left">
+      <p class="crumb">我的世界观<span>/</span>雾港纪事<span>/</span>概览与角色</p>
+      <h1>雾港纪事 <small>星历 302 年，雾从海上来，记忆被潮汐带走</small></h1>
+    </div>
+    <div class="ch-right">
+      <div class="seg"><button class="on">网格</button><button>列表</button></div>
+      <button class="icobtn">${ICO('filter')}</button>
+      <button class="btn btn-pri">${ICO('plus')}新建角色</button>
+    </div>
+  </div>
+  <div class="canvas-body">
+    <div class="stats">
+      <div class="stat"><b>5</b><i>角色</i></div>
+      <div class="stat"><b>7</b><i>人物关系</i></div>
+      <div class="stat"><b>5</b><i>时间轴事件</i></div>
+      <div class="stat"><b>7</b><i>图鉴条目</i></div>
+    </div>
+    <div class="worlds" style="grid-template-columns:repeat(4,1fr)">
+      ${[['林见月','潮汐议会调查员','#7c3aed'],['沈雾','旧灯塔守夜人','#0891b2'],['阿烬','灰帆会走私船长','#ea580c'],['苏弥','钟楼机械师','#2563eb']]
+        .map(c=>`<div class="wcard"><div class="wcover" style="background:linear-gradient(150deg,#111827,${c[2]} 60%,#1e293b)"></div>
+          <div class="wmeta"><b>${c[0]}</b><i>${c[1]}</i><div class="tags"><span class="tag">置顶</span></div></div></div>`).join('')}
+    </div>
+    <div class="cols">
+      <div class="card"><div class="card-h"><div><b>创作入口</b><i>继续推进这个世界</i></div></div>
+        <div class="card-b">
+          ${[['关系网络','编排人物之间的张力','net'],['编年史','把事件放进纪元','clock'],['图鉴地图','设定落到空间','map'],['展示卡','对外呈现','card']]
+            .map(x=>`<div class="step"><span class="step-n" style="background:linear-gradient(140deg,#0891b2,#0e7490)">${ICO(x[2])}</span><span class="step-t"><b>${x[0]}</b><i>${x[1]}</i></span></div>`).join('')}
+        </div></div>
+      <div class="card"><div class="card-h"><div><b>世界观设定</b><i>核心参数</i></div></div>
+        <div class="card-b">
+          <div class="kv"><span>时代</span><b>星历</b></div>
+          <div class="kv"><span>纪元</span><b>蒸汽纪元</b></div>
+          <div class="kv"><span>起始年</span><b>288</b></div>
+          <div class="kv"><span>可见性</span><b>私密</b></div>
+          <div class="kv"><span>可访问</span><b>仅我</b></div>
+        </div></div>
+    </div>
+  </div>
+</div>`;
+
+const SCREENS = {
+  home:    { nav:'home',   body: HOME_SCREEN(),  insp:false },
+  detail:  { nav:'detail', body: DETAIL_SCREEN(),insp:true  },
+  rel:     { nav:'rel',    body: REL_SCREEN(),   insp:true  }
+};
+
+function render(name){
+  const s = SCREENS[name] || SCREENS.home;
+  document.getElementById('app').innerHTML =
+    CMD_BAR() +
+    '<div class="body">' +
+      CTX_NAV(s.nav) +
+      s.body +
+      (s.insp ? INSPECTOR() : '') +
+    '</div>';
+}
+render((location.hash || '#home').slice(1));
+</script>
+</body>
+</html>
