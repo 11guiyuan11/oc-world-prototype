@@ -22,6 +22,10 @@ export default defineConfig({
         target: apiTarget,
         changeOrigin: true
       },
+      '/seed': {
+        target: apiTarget,
+        changeOrigin: true
+      },
       '/ws': {
         target: apiTarget,
         changeOrigin: true,

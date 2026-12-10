@@ -47,6 +47,7 @@ public class SecurityConfig {
                                 "/api/auth/**",
                                 "/api/public/**",
                                 "/uploads/**",
+                                "/seed/**",
                                 "/ws/**",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
