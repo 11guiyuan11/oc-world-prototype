@@ -18,7 +18,10 @@
         <div class="orb orb-a" />
         <div class="orb orb-b" />
         <div class="hero-card">
-          <div class="avatar">{{ (auth.user?.nickname || 'OC').slice(0, 1) }}</div>
+          <div class="avatar">
+            <img v-if="auth.user?.avatarUrl" :src="auth.user.avatarUrl" :alt="auth.user.nickname || 'avatar'" />
+            <template v-else>{{ (auth.user?.nickname || 'OC').slice(0, 1) }}</template>
+          </div>
           <div>
             <div class="name">{{ auth.user?.nickname || '创作者' }}</div>
             <div class="role">{{ auth.user?.role === 'ADMIN' ? '管理员' : '创作者' }}</div>
@@ -228,6 +231,15 @@ h1 {
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  overflow: hidden;
+  flex: none;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .name {

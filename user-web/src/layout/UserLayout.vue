@@ -12,7 +12,10 @@
         </div>
 
         <div v-if="auth.user" class="ws-switch">
-          <span class="ws-avatar">{{ initial }}</span>
+          <span class="ws-avatar">
+            <img v-if="auth.user.avatarUrl" :src="auth.user.avatarUrl" :alt="auth.user.nickname || 'avatar'" />
+            <template v-else>{{ initial }}</template>
+          </span>
           <span class="ws-text">
             <b>{{ auth.user.nickname || '创作者' }}</b>
             <i>{{ planLabel }} · 个人空间</i>
@@ -46,7 +49,10 @@
             点数 {{ creditBalance }}
           </span>
           <span class="user-chip">
-            <span class="avatar">{{ initial }}</span>
+            <span class="avatar">
+              <img v-if="auth.user.avatarUrl" :src="auth.user.avatarUrl" :alt="auth.user.nickname || 'avatar'" />
+              <template v-else>{{ initial }}</template>
+            </span>
             <span class="nickname">{{ auth.user.nickname }}</span>
           </span>
           <el-button link class="logout" @click="logout">退出</el-button>
@@ -501,6 +507,15 @@ function logout() {
   font-size: 11px;
   font-weight: 700;
   background: linear-gradient(140deg, #5975b1, #43608f);
+  overflow: hidden;
+  flex: none;
+}
+
+.ws-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .ws-text {
@@ -660,6 +675,15 @@ function logout() {
   font-weight: 700;
   color: #fff;
   background: linear-gradient(140deg, #5975b1, #43608f);
+  overflow: hidden;
+  flex: none;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .nickname {
