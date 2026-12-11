@@ -226,7 +226,10 @@ async function uploadAvatar({ file }) {
   try {
     const asset = await uploadAsset(file, personal.id, 'AVATAR')
     profile.avatarUrl = asset.url
-    ElMessage.success('头像上传成功，保存资料后生效')
+    const user = await updateProfile({ nickname: profile.nickname, avatarUrl: profile.avatarUrl })
+    auth.user = user
+    if (account.value) account.value.user = user
+    ElMessage.success('头像已更新')
   } finally {
     uploading.value = false
   }
