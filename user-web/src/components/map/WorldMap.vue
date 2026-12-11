@@ -441,7 +441,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { toPng } from 'html-to-image'
 import { getWorld } from '@/api/world'
-import { uploadAsset } from '@/api/asset'
+import { deleteAsset, uploadAsset } from '@/api/asset'
 import { listCodex } from '@/api/codex'
 import { pageCharacters } from '@/api/character'
 import { listTimeline } from '@/api/timeline'
@@ -1237,13 +1237,14 @@ async function removeRoute() {
 async function uploadMap({ file }) {
   if (!currentWorld.value?.workspaceId) return
   mapUploading.value = true
+  let uploaded = null
   try {
     const dimensions = await readImageSize(file)
-    const asset = await uploadAsset(file, currentWorld.value.workspaceId, 'MAP')
+    uploaded = await uploadAsset(file, currentWorld.value.workspaceId, 'MAP')
     const updated = await updateMapNode(map.value.id, {
       name: map.value.name,
       description: map.value.description,
-      imageUrl: asset.url,
+      imageUrl: uploaded.url,
       imageWidth: dimensions.width,
       imageHeight: dimensions.height,
       minZoom: map.value.minZoom,
@@ -1257,6 +1258,9 @@ async function uploadMap({ file }) {
     await nextTick()
     fitMap()
   } catch {
+    if (uploaded?.id) {
+      deleteAsset(uploaded.id).catch(() => {})
+    }
     ElMessage.error('上传地图失败')
   } finally {
     mapUploading.value = false

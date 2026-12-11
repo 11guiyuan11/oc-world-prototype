@@ -25,6 +25,7 @@ public class AccountService {
     private final CreditService creditService;
     private final WorldMapper worldMapper;
     private final CharacterMapper characterMapper;
+    private final AssetService assetService;
 
     public AccountVO account(Long userId) {
         SysUser user = userMapper.selectById(userId);
@@ -63,6 +64,8 @@ public class AccountService {
         if (user == null) {
             throw new BusinessException(404, "DATA_6002", "用户不存在");
         }
+        String oldAvatarUrl = user.getAvatarUrl();
+        String oldHomeBackground = user.getHomeBackground();
         var update = Wrappers.<SysUser>lambdaUpdate().eq(SysUser::getId, userId);
         if (StringUtils.hasText(request.getNickname())) {
             update.set(SysUser::getNickname, request.getNickname().trim());
@@ -78,6 +81,13 @@ public class AccountService {
                     StringUtils.hasText(request.getHomeBackground()) ? request.getHomeBackground() : null);
         }
         userMapper.update(null, update);
-        return UserVO.from(userMapper.selectById(userId));
+        UserVO result = UserVO.from(userMapper.selectById(userId));
+        if (request.getAvatarUrl() != null && !request.getAvatarUrl().equals(oldAvatarUrl)) {
+            assetService.deleteByUrl(userId, oldAvatarUrl);
+        }
+        if (request.getHomeBackground() != null && !request.getHomeBackground().equals(oldHomeBackground)) {
+            assetService.deleteByUrl(userId, oldHomeBackground);
+        }
+        return result;
     }
 }

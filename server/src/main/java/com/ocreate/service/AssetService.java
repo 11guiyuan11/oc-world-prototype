@@ -143,6 +143,22 @@ public class AssetService {
         deleteFile(asset.getUrl());
     }
 
+    /**
+     * 删除用户自己上传、且 URL 匹配的图片，用于头像/背景替换后的旧资源清理。
+     */
+    public void deleteByUrl(Long userId, String url) {
+        if (!StringUtils.hasText(url) || !url.startsWith("/uploads/")) {
+            return;
+        }
+        Asset asset = assetMapper.selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.<Asset>lambdaQuery()
+                .eq(Asset::getUserId, userId)
+                .eq(Asset::getUrl, url)
+                .last("LIMIT 1"));
+        if (asset != null) {
+            delete(userId, asset.getId());
+        }
+    }
+
     private String resolveExtension(MultipartFile file) {
         String extension = StringUtils.getFilenameExtension(file.getOriginalFilename());
         if (StringUtils.hasText(extension)) {
