@@ -40,6 +40,7 @@ public class CharacterService {
     private final TimelineEventMapper timelineEventMapper;
     private final WorldService worldService;
     private final WorkspaceService workspaceService;
+    private final CascadeDeleteService cascadeDeleteService;
 
     public PageResult<CharacterVO> page(Long userId, Long worldId, String keyword, String faction,
                                         String tag, Boolean hasAvatar, Boolean pinned, String sort,
@@ -190,8 +191,8 @@ public class CharacterService {
 
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long userId, Long characterId) {
-        requireCharacter(characterId, userId, true);
-        characterMapper.deleteById(characterId);
+        Character character = requireCharacter(characterId, userId, true);
+        cascadeDeleteService.deleteCharacter(characterId, character.getWorldId(), character.getWorkspaceId());
     }
 
     public Character requireCharacter(Long characterId, Long userId, boolean write) {

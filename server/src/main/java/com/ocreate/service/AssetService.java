@@ -159,6 +159,25 @@ public class AssetService {
         }
     }
 
+    /**
+     * 级联删除时按工作区清理图片。工作区成员可能不是图片上传者，这里不做 userId 限制。
+     */
+    public void deleteByWorkspaceUrl(Long workspaceId, String url) {
+        if (workspaceId == null || !StringUtils.hasText(url) || !url.startsWith("/uploads/")) {
+            return;
+        }
+        Asset asset = assetMapper.selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.<Asset>lambdaQuery()
+                .eq(Asset::getWorkspaceId, workspaceId)
+                .eq(Asset::getUrl, url)
+                .last("LIMIT 1"));
+        if (asset == null) {
+            return;
+        }
+        assetMapper.deleteById(asset.getId());
+        workspaceMapper.decreaseStorage(asset.getWorkspaceId(), asset.getSizeBytes() == null ? 0 : asset.getSizeBytes());
+        deleteFile(asset.getUrl());
+    }
+
     private String resolveExtension(MultipartFile file) {
         String extension = StringUtils.getFilenameExtension(file.getOriginalFilename());
         if (StringUtils.hasText(extension)) {

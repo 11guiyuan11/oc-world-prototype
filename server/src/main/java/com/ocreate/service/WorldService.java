@@ -5,10 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ocreate.common.exception.BusinessException;
 import com.ocreate.common.result.PageResult;
 import com.ocreate.dto.WorldRequest;
-import com.ocreate.entity.Character;
 import com.ocreate.entity.World;
 import com.ocreate.entity.Workspace;
-import com.ocreate.mapper.CharacterMapper;
 import com.ocreate.mapper.WorldMapper;
 import com.ocreate.vo.WorldVO;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +19,8 @@ import org.springframework.util.StringUtils;
 public class WorldService {
 
     private final WorldMapper worldMapper;
-    private final CharacterMapper characterMapper;
     private final WorkspaceService workspaceService;
+    private final CascadeDeleteService cascadeDeleteService;
 
     public PageResult<WorldVO> page(Long userId, Long workspaceId, String keyword, long current, long size) {
         Workspace workspace = resolveWorkspace(userId, workspaceId);
@@ -77,9 +75,8 @@ public class WorldService {
 
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long userId, Long worldId) {
-        requireWorld(worldId, userId, true);
-        characterMapper.delete(Wrappers.<Character>lambdaQuery().eq(Character::getWorldId, worldId));
-        worldMapper.deleteById(worldId);
+        World world = requireWorld(worldId, userId, true);
+        cascadeDeleteService.deleteWorld(worldId, world.getWorkspaceId());
     }
 
     public World requireWorld(Long worldId, Long userId, boolean write) {
