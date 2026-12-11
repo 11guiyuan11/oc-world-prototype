@@ -66,7 +66,7 @@
 
     <el-container class="body">
       <!-- ========== 上下文导航 ========== -->
-      <el-aside width="262px" class="ctx">
+      <el-aside width="210px" class="ctx">
         <div class="ctx-scroll">
           <p class="ctx-label">工作区</p>
           <a
@@ -81,16 +81,38 @@
             <span v-if="item.badge" class="ctx-badge">{{ item.badge }}</span>
           </a>
 
-          <template v-if="currentWorld">
-            <p class="ctx-label ctx-label-mt">当前世界</p>
-            <div class="world-card">
-              <div class="world-thumb" :style="coverStyle" />
-              <div class="world-meta">
-                <b>{{ currentWorld.name }}</b>
-                <i>{{ currentWorld.era || currentWorld.calendarName || '未设定纪元' }}</i>
+          <p class="ctx-label ctx-label-mt">资产树</p>
+          <div v-if="worlds.length" class="world-tree">
+            <div v-for="world in worlds" :key="world.id" class="world-node">
+              <button
+                class="tree-world"
+                :class="{ active: String(world.id) === worldId }"
+                @click="openWorld(world)"
+              >
+                <span class="tree-caret">{{ String(world.id) === worldId ? '▾' : '▸' }}</span>
+                <span class="tree-name">{{ world.name }}</span>
+                <span class="tree-dot" :style="{ background: world.themeColor || 'var(--el-color-primary)' }" />
+              </button>
+              <div v-if="String(world.id) === worldId" class="ctx-sub">
+                <a
+                  v-for="sec in worldSections"
+                  :key="sec.name"
+                  class="ctx-item ctx-sub-item"
+                  :class="{ active: activeSection === sec.name }"
+                  @click="go(sec.path)"
+                >
+                  <span class="ctx-icon" v-html="sec.icon" />
+                  <span class="ctx-text">{{ sec.label }}</span>
+                  <span v-if="sec.badge !== null" class="ctx-badge">{{ sec.badge }}</span>
+                </a>
               </div>
             </div>
-
+          </div>
+          <template v-else-if="currentWorld">
+            <div class="tree-world active">
+              <span class="tree-caret">▾</span>
+              <span class="tree-name">{{ currentWorld.name }}</span>
+            </div>
             <div class="ctx-sub">
               <a
                 v-for="sec in worldSections"
@@ -192,7 +214,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { getAccount, getCredits } from '@/api/account'
-import { getWorld } from '@/api/world'
+import { getWorld, pageWorlds } from '@/api/world'
 import { pageCharacters } from '@/api/character'
 import { listRelations } from '@/api/relation'
 import { listTimeline } from '@/api/timeline'
@@ -210,6 +232,7 @@ const keyword = ref('')
 const searchFocused = ref(false)
 const searchInput = ref(null)
 const currentWorld = ref(null)
+const worlds = ref([])
 const recentCharacters = ref([])
 const counts = ref({})
 const loadingCounts = new Set()
@@ -272,16 +295,7 @@ const planLabel = computed(() => {
 const visibilityLabel = computed(() => {
   const v = currentWorld.value?.visibility
   return v === 'PUBLIC' ? '公开' : v === 'TEAM' ? '团队可见' : '私密'
-})
-
-const coverStyle = computed(() => {
-  const url = currentWorld.value?.coverUrl
-  return url
-    ? { backgroundImage: `url("${url}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
-    : {}
-})
-
-// 关系图页保持整幅画布，不挂右侧检查器
+})// 关系图页保持整幅画布，不挂右侧检查器
 const showInspector = computed(() => !!currentWorld.value && activeSection.value !== 'relations')
 
 function countOf(key) {
@@ -297,6 +311,20 @@ function isActive(path) {
 
 function go(path) {
   if (path && path !== route.path) router.push(path)
+}
+
+async function loadWorlds() {
+  try {
+    const result = await pageWorlds({ current: 1, size: 50 })
+    worlds.value = Array.isArray(result?.records) ? result.records : []
+  } catch {
+    worlds.value = []
+  }
+}
+
+function openWorld(world) {
+  if (String(world.id) === worldId.value) return
+  router.push(`/worlds/${world.id}`)
 }
 
 function focusSearch() {
@@ -373,6 +401,7 @@ watch(
   (id) => {
     loadWorld(id)
     loadCounts(id)
+    if (!worlds.value.length) loadWorlds()
   },
   { immediate: true }
 )
@@ -401,6 +430,7 @@ onMounted(async () => {
   } catch {
     creditBalance.value = 0
   }
+  await loadWorlds()
 })
 
 onBeforeUnmount(() => {
@@ -869,6 +899,62 @@ function logout() {
   margin: 4px 0 0 14px;
   padding-left: 8px;
   border-left: 1px dashed var(--oc-border-strong);
+}
+
+.world-tree {
+  display: grid;
+  gap: 2px;
+}
+
+.tree-world {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--oc-text-2);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s var(--ease);
+}
+
+.tree-world:hover {
+  background: color-mix(in srgb, var(--el-color-primary) 7%, transparent);
+  color: var(--oc-text);
+}
+
+.tree-world.active {
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+}
+
+.tree-caret {
+  width: 10px;
+  flex: none;
+  font-size: 9px;
+  color: var(--oc-text-3);
+}
+
+.tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  opacity: 0.7;
 }
 
 .ctx-sub-item {
