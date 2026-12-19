@@ -166,9 +166,10 @@ npm run dev
 
 - 权益：免费版 / 买断版；管理员可赠送买断，自动同步工作区计划、5GB 存储与去水印
 - 点数：账户余额、流水、管理员赠送、AI 预扣/结算/失败退还
-- 支付宝沙箱支付：买断版 68 元、点数包 6/30/98 元；订单快照、支付回调验签、金额校验、幂等履约、主动查询、超时关单；买断权益与点数自动到账
-- 支付页与结果页：`/pricing` 下单跳转支付宝，`/pricing/result` 轮询订单状态；管理端新增订单列表
-- 退款策略：虚拟商品不支持用户七天无理由退款，系统未开放用户退款入口；管理端保留 `oc_refund` 表用于特殊对账处理
+- 支付宝沙箱支付：买断版 68 元、点数包 6/30/98 元；订单快照、支付回调验签、app_id/seller_id/金额校验、幂等履约、主动查询、超时关单前支付宝查询、关单补偿、迟到支付补履约；买断权益与点数自动到账
+- 支付页与结果页：`/pricing` 下单前确认虚拟商品规则、跳转支付宝，`/pricing/result` 轮询订单状态并支持继续支付；管理端订单列表支持详情、状态日志、支付流水、手动同步与重复支付退款
+- 异常处理：重复买断支付标记为 `DUPLICATE` 且不重复发权益，管理员核对后原路退款；重复支付订单退款后为 `REFUNDED`，并写入 `oc_refund` 与状态日志
+- 退款策略：虚拟商品不支持用户七天无理由退款，系统不开放用户主动退款入口；仅管理端对重复支付等异常订单做原路退款
 - 账户中心：资料、计划、点数余额、存储、点数流水、头像上传
 - 主页外观：6 个预设主题色 + 自定义颜色、主页背景上传/移除；主题色同步到按钮、菜单与首页 Hero
 - 团队：买断版最多 1 个团队工作区、5 个席位；邀请链接、接受邀请、OWNER/ADMIN/EDITOR/VIEWER、移除成员
@@ -216,20 +217,37 @@ server/certs/alipay/alipay_public_key.pem  # 支付宝公钥
 ```powershell
 $env:ALIPAY_ENABLED = 'true'
 $env:ALIPAY_APP_ID = '2021...'
+$env:ALIPAY_SELLER_ID = '2088...'                    # 必填，回调必须严格匹配
 $env:ALIPAY_PRIVATE_KEY_PATH = 'D:\...\server\certs\alipay\app_private_key.pem'
 $env:ALIPAY_PUBLIC_KEY_PATH = 'D:\...\server\certs\alipay\alipay_public_key.pem'
-$env:ALIPAY_SELLER_ID = '2088...'                    # 可选，建议配置用于回调校验
 $env:ALIPAY_NOTIFY_URL = 'https://你的公网域名/api/public/payments/alipay/notify'
-$env:ALIPAY_RETURN_URL = 'https://你的公网域名/pricing/result'
+$env:ALIPAY_RETURN_URL = 'https://你的公网域名/pricing/result'   # 必填；本地联调可填 http://localhost:5174/pricing/result
 $env:ALIPAY_GATEWAY = 'https://openapi-sandbox.dl.alipaydev.com/gateway.do'
 $env:ALIPAY_SANDBOX = 'true'
+$env:ALIPAY_TIMEOUT_EXPRESS = '30m'                  # 可选，默认 30m；本地关单会自动多留 2 分钟缓冲
 ```
 
-配置项齐全后访问 `GET /api/public/payments/config` 返回 `enabled: true`；缺任意一项返回 `enabled: false` 和具体原因，定价页会显示原因并禁用支付按钮。回调必须是支付宝服务器可访问的 HTTPS 地址，本地开发可用内网穿透。
+配置项齐全后访问 `GET /api/public/payments/config` 返回 `enabled: true`；缺任意一项返回 `enabled: false` 和具体原因，定价页会显示原因并禁用支付按钮。`ALIPAY_SELLER_ID`、`ALIPAY_RETURN_URL`、`ALIPAY_TIMEOUT_EXPRESS` 均参与配置校验，`ALIPAY_SANDBOX` 与网关不匹配时也会拒绝启用。回调必须是支付宝服务器可访问的 HTTPS 地址，本地开发可用内网穿透。
 
-回调接口：`POST /api/public/payments/alipay/notify`。服务端会验签、校验 `app_id`/`seller_id`/订单金额，按 `trade_no` 幂等履约。买家主动关闭或超时未支付的订单由定时任务标记为 `CLOSED`。
+回调接口：`POST /api/public/payments/alipay/notify`。服务端会验签并严格校验 `app_id`、`seller_id`、订单金额，按 `trade_no` 幂等履约。
 
-> 当前只接入支付宝沙箱；微信支付、正式商户证书与用户退款不在此范围。虚拟商品按你的规则不支持七天无理由退款。
+关单与对账策略：
+
+- 超时关单前先调用支付宝查询：已支付则补履约；确认未支付则调用 `alipay.trade.close` 后再关本地单；查询或关单失败保留 `PENDING` 下轮重试
+- 已 `CLOSED` 的订单收到真实 `TRADE_SUCCESS` 回调时允许补履约，避免“用户已扣款但订单已关”
+- 定时任务每 2 分钟主动同步待支付订单，补偿丢失的回调
+- 买断版同一用户只保留一笔待支付订单；重复支付会进入 `DUPLICATE`，不重复发权益，管理端可原路退款
+
+> 当前只接入支付宝沙箱；微信支付、正式商户证书与用户自助退款不在此范围。虚拟商品按你的规则不支持七天无理由退款；重复支付由管理端处理退款。
+
+### 支付自动化测试
+
+```powershell
+cd server
+mvn test
+```
+
+当前支付测试覆盖：回调验签、app_id/seller_id 校验、金额校验、迟到支付补履约、重复买断、幂等下单、超时关单查询、关单失败保留、重复支付退款与配置校验。
 
 ## 接口前缀与权限
 
@@ -313,14 +331,18 @@ $env:ALIPAY_SANDBOX = 'true'
 | POST | `/api/user/payments/orders` | 创建支付宝订单（`Idempotency-Key`） |
 | GET | `/api/user/payments/orders` | 我的订单 |
 | GET | `/api/user/payments/orders/{orderNo}` | 订单状态/主动查询 |
+| POST | `/api/user/payments/orders/{orderNo}/pay` | 继续支付已有待支付订单 |
 | POST | `/api/public/payments/alipay/notify` | 支付宝异步回调（验签） |
 | GET | `/api/admin/orders` | 管理端订单列表 |
+| GET | `/api/admin/orders/{orderNo}` | 订单详情（商品快照/支付流水/状态日志/退款记录） |
+| POST | `/api/admin/orders/{orderNo}/sync` | 手动查询支付宝并推进履约/关单 |
+| POST | `/api/admin/orders/{orderNo}/refund` | 重复支付订单原路退款 |
 | PUT | `/api/admin/users/{id}/grant-lifetime` | 管理员赠送买断 |
 | PUT | `/api/admin/users/{id}/credits` | 管理员赠送点数 |
 
 ## 下一阶段
 
-- **支付正式化**：支付宝正式商户证书、微信支付 Native、对账任务、异常订单人工处理；沙箱已接入
+- **支付正式化**：支付宝正式商户证书、微信支付 Native、独立对账报表；沙箱支付与异常订单处理已接入
 - **体验优化**：AI SSE 流式输出、服务端展示卡水印渲染、审计日志
 - **P2**：3D 深化、导入向导、模板市场、地图热力图/迷雾
 

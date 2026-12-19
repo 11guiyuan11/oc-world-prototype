@@ -42,6 +42,7 @@ public class OrderStatusVO {
             case "PENDING" -> "待支付";
             case "FULFILLED" -> "支付成功";
             case "CLOSED" -> "已关闭";
+            case "DUPLICATE" -> "重复支付待退款";
             case "REFUNDED" -> "已退款";
             default -> status;
         };

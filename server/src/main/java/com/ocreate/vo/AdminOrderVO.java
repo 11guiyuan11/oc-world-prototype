@@ -21,6 +21,7 @@ public class AdminOrderVO {
     private String statusText;
     private String channel;
     private String channelTxnId;
+    private String buyerId;
     private LocalDateTime payTime;
     private LocalDateTime fulfillTime;
     private LocalDateTime expireTime;

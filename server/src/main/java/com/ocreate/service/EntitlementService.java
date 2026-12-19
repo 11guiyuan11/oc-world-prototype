@@ -1,9 +1,11 @@
 package com.ocreate.service;
 
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.ocreate.entity.Entitlement;
 import com.ocreate.entity.Workspace;
 import com.ocreate.mapper.EntitlementMapper;
+import com.ocreate.mapper.SysUserMapper;
 import com.ocreate.mapper.WorkspaceMapper;
 import com.ocreate.vo.EntitlementVO;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,13 @@ public class EntitlementService {
 
     private final EntitlementMapper entitlementMapper;
     private final WorkspaceMapper workspaceMapper;
+    private final SysUserMapper sysUserMapper;
+
+    public enum LifetimeGrantResult {
+        GRANTED,
+        ALREADY_GRANTED,
+        DUPLICATE
+    }
 
     public Entitlement activeLifetime(Long userId) {
         return entitlementMapper.selectOne(Wrappers.<Entitlement>lambdaQuery()
@@ -45,9 +54,32 @@ public class EntitlementService {
 
     @Transactional(rollbackFor = Exception.class)
     public void grantLifetime(Long userId, String sourceType, Long sourceId) {
+        sysUserMapper.lockById(userId);
         if (hasLifetime(userId)) {
             return;
         }
+        insertLifetime(userId, sourceType, sourceId);
+    }
+
+    /**
+     * 订单履约专用：在用户行锁内判断权益是否已存在。
+     * 若已有来自其他订单/管理员赠送的买断权益，返回 DUPLICATE，调用方应将订单标记为重复支付并走退款。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public LifetimeGrantResult grantLifetimeForOrder(Long userId, Long orderId) {
+        sysUserMapper.lockById(userId);
+        Entitlement active = activeLifetime(userId);
+        if (active != null) {
+            if ("ORDER".equals(active.getSourceType()) && orderId != null && orderId.equals(active.getSourceId())) {
+                return LifetimeGrantResult.ALREADY_GRANTED;
+            }
+            return LifetimeGrantResult.DUPLICATE;
+        }
+        insertLifetime(userId, "ORDER", orderId);
+        return LifetimeGrantResult.GRANTED;
+    }
+
+    private void insertLifetime(Long userId, String sourceType, Long sourceId) {
         Entitlement entitlement = new Entitlement();
         entitlement.setUserId(userId);
         entitlement.setPlanCode("LIFETIME");
@@ -57,9 +89,9 @@ public class EntitlementService {
         entitlement.setStatus("ACTIVE");
         entitlementMapper.insert(entitlement);
 
-        workspaceMapper.update(null, Wrappers.<Workspace>lambdaUpdate()
-                .eq(Workspace::getOwnerUserId, userId)
-                .set(Workspace::getPlanCode, "LIFETIME")
-                .set(Workspace::getStorageLimit, 5368709120L));
+        workspaceMapper.update(null, new UpdateWrapper<Workspace>()
+                .eq("owner_user_id", userId)
+                .set("plan_code", "LIFETIME")
+                .set("storage_limit", 5368709120L));
     }
 }

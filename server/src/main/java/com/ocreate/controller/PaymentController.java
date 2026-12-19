@@ -37,6 +37,11 @@ public class PaymentController {
         return Result.ok(paymentService.status(UserContext.getUserId(), orderNo));
     }
 
+    @PostMapping("/orders/{orderNo}/pay")
+    public Result<OrderCreateVO> resumePay(@PathVariable String orderNo) {
+        return Result.ok(paymentService.resumePay(UserContext.getUserId(), orderNo));
+    }
+
     @GetMapping("/orders")
     public Result<PageResult<OrderListItemVO>> list(@RequestParam(defaultValue = "1") long current,
                                                     @RequestParam(defaultValue = "20") long size) {

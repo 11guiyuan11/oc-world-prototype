@@ -19,7 +19,7 @@
           </div>
           <div class="price">
             <span v-if="Number(plan.price) === 0">免费</span>
-            <span v-else>¥{{ Number(plan.price).toFixed(0) }}</span>
+            <span v-else>¥{{ formatPrice(plan.price) }}</span>
           </div>
         </div>
         <ul class="features">
@@ -46,7 +46,7 @@
       <div class="credit-grid">
         <el-card v-for="pack in creditPacks" :key="pack.code" shadow="never">
           <div class="credit-name">{{ pack.name }}</div>
-          <div class="credit-price">¥{{ Number(pack.price).toFixed(0) }}</div>
+          <div class="credit-price">¥{{ formatPrice(pack.price) }}</div>
           <div class="credit-points">{{ pack.points }} 点</div>
           <el-button
             :loading="creating === pack.code"
@@ -60,24 +60,47 @@
       </div>
     </section>
 
-    <section v-if="loggedIn && orders.length" class="recent">
+    <section v-if="loggedIn" class="recent">
       <div class="section-head">
-        <h2>最近订单</h2>
+        <h2>我的订单</h2>
         <el-button link type="primary" @click="loadOrders">刷新</el-button>
       </div>
-      <el-table :data="orders" size="small" class="order-table">
+      <el-table :data="orders" size="small" class="order-table" empty-text="还没有订单">
         <el-table-column prop="orderNo" label="订单号" min-width="190" />
         <el-table-column prop="itemName" label="商品" min-width="130" />
         <el-table-column label="金额" width="90">
-          <template #default="{ row }">¥{{ Number(row.amount).toFixed(2) }}</template>
+          <template #default="{ row }">¥{{ formatPrice(row.amount) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="130">
           <template #default="{ row }">
             <el-tag :type="statusType(row.status)" size="small">{{ row.statusText }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="下单时间" min-width="160" />
+        <el-table-column label="操作" width="150" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.status === 'PENDING'"
+              link
+              type="primary"
+              :loading="creating === row.orderNo"
+              @click="resumeOrder(row)"
+            >
+              继续支付
+            </el-button>
+            <el-button link type="primary" @click="viewOrder(row)">查看</el-button>
+          </template>
+        </el-table-column>
       </el-table>
+      <div v-if="orderTotal > orderQuery.size" class="order-pager">
+        <el-pagination
+          v-model:current-page="orderQuery.current"
+          v-model:page-size="orderQuery.size"
+          :total="orderTotal"
+          layout="total, prev, pager, next"
+          @change="loadOrders"
+        />
+      </div>
     </section>
 
     <section class="notes">
@@ -107,7 +130,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
 import { getToken } from '@/utils/auth'
 import { useAuthStore } from '@/stores/auth'
@@ -115,7 +138,8 @@ import { getAccount } from '@/api/account'
 import {
   createPaymentOrder,
   getPaymentConfig,
-  listPaymentOrders
+  listPaymentOrders,
+  resumePaymentOrder
 } from '@/api/payment'
 
 const router = useRouter()
@@ -127,7 +151,10 @@ const creditPacks = ref([])
 const paymentConfig = ref({ enabled: false, sandbox: true, channel: 'ALIPAY', reason: '' })
 const accountPlan = ref('FREE')
 const orders = ref([])
+const orderQuery = ref({ current: 1, size: 5 })
+const orderTotal = ref(0)
 const loggedIn = ref(!!getToken())
+const pendingKeys = new Map()
 
 const labels = {
   maxWorlds: '世界观数量',
@@ -167,16 +194,22 @@ function planButtonDisabled(plan) {
   return !paymentConfig.value.enabled || creating.value === plan.code
 }
 
+function formatPrice(value) {
+  return Number(value || 0).toFixed(2)
+}
+
 function planButtonText(plan) {
   if (plan.code === 'FREE') return '当前可用'
   if (plan.code === 'LIFETIME' && accountPlan.value === 'LIFETIME') return '已拥有买断版'
   if (!paymentConfig.value.enabled) return '支付未配置'
-  return `¥${Number(plan.price).toFixed(0)} 立即买断`
+  return `¥${formatPrice(plan.price)} 立即买断`
 }
 
 function statusType(status) {
   if (status === 'FULFILLED') return 'success'
   if (status === 'PENDING') return 'warning'
+  if (status === 'DUPLICATE') return 'danger'
+  if (status === 'REFUNDED') return 'info'
   if (status === 'CLOSED') return 'info'
   return 'info'
 }
@@ -212,10 +245,15 @@ async function loadAccount() {
 async function loadOrders() {
   if (!loggedIn.value) return
   try {
-    const data = await listPaymentOrders({ current: 1, size: 5 })
+    const data = await listPaymentOrders({
+      current: orderQuery.value.current,
+      size: orderQuery.value.size
+    })
     orders.value = data.records || []
+    orderTotal.value = data.total || 0
   } catch {
     orders.value = []
+    orderTotal.value = 0
   }
 }
 
@@ -226,20 +264,64 @@ function requireLogin() {
   return false
 }
 
+async function confirmPurchase() {
+  try {
+    await ElMessageBox.confirm(
+      '购买的是虚拟商品，支付成功后不支持七天无理由退款；买断版只发放权益、不赠送点数，点数包只发放点数。确认继续支付？',
+      '购买确认',
+      {
+        confirmButtonText: '确认购买',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function createOrder(itemType, itemCode) {
   if (!requireLogin()) return
   if (!paymentConfig.value.enabled) {
     ElMessage.warning(paymentConfig.value.reason || '支付宝沙箱支付未配置')
     return
   }
+  if (creating.value) return
+  if (!(await confirmPurchase())) return
   creating.value = itemCode
+  const slot = `${itemType}:${itemCode}`
+  if (!pendingKeys.has(slot)) pendingKeys.set(slot, makeIdempotencyKey())
   try {
-    const result = await createPaymentOrder(
-      { itemType, itemCode },
-      makeIdempotencyKey()
-    )
+    const result = await createPaymentOrder({ itemType, itemCode }, pendingKeys.get(slot))
+    pendingKeys.delete(slot)
     if (result.alreadyFulfilled) {
       ElMessage.success('该商品已支付并到账')
+      await Promise.all([loadAccount(), loadOrders()])
+      return
+    }
+    if (!result.payHtml) {
+      ElMessage.error('未获取到支付宝支付表单，请稍后重试')
+      return
+    }
+    submitPayHtml(result.payHtml)
+  } catch (error) {
+    // 网络中断或服务端 5xx 时保留同一个幂等键，用户重试不会重复下单；
+    // 明确的 4xx 业务错误则换新键，避免被旧订单状态卡住。
+    if (error?.response && error.response.status < 500) pendingKeys.delete(slot)
+    if (!error?.response && error?.message) ElMessage.error(error.message)
+  } finally {
+    creating.value = ''
+  }
+}
+
+async function resumeOrder(order) {
+  if (creating.value) return
+  creating.value = order.orderNo
+  try {
+    const result = await resumePaymentOrder(order.orderNo)
+    if (result.alreadyFulfilled) {
+      ElMessage.success('该订单已支付并到账')
       await Promise.all([loadAccount(), loadOrders()])
       return
     }
@@ -253,6 +335,10 @@ async function createOrder(itemType, itemCode) {
   } finally {
     creating.value = ''
   }
+}
+
+function viewOrder(order) {
+  router.push({ path: '/pricing/result', query: { orderNo: order.orderNo } })
 }
 
 function buyPlan(plan) {
@@ -308,13 +394,13 @@ onMounted(async () => {
 
 .head p {
   margin: 0;
-  color: #6b7280;
+  color: #77688c;
   font-size: 13px;
 }
 
 .plans {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(276px, 1fr));
   gap: 16px;
   min-height: 220px;
 }
@@ -336,14 +422,14 @@ onMounted(async () => {
 
 .plan-code {
   font-size: 11px;
-  color: #9ca3af;
+  color: #a99cb8;
   margin-top: 2px;
 }
 
 .price {
   font-size: 26px;
   font-weight: 800;
-  color: #6d28d9;
+  color: #8b76b8;
 }
 
 .features {
@@ -367,7 +453,7 @@ onMounted(async () => {
 
 .credit-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
 }
 
@@ -378,12 +464,12 @@ onMounted(async () => {
 .credit-price {
   font-size: 24px;
   font-weight: 800;
-  color: #6d28d9;
+  color: #8b76b8;
   margin-top: 6px;
 }
 
 .credit-points {
-  color: #6b7280;
+  color: #77688c;
   font-size: 13px;
   margin-bottom: 12px;
 }
@@ -398,6 +484,12 @@ onMounted(async () => {
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   overflow: hidden;
+}
+
+.order-pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 
 .notes {
