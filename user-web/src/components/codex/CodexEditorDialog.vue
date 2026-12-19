@@ -140,7 +140,7 @@ const parsedTags = computed(() => tagsText.value
 
 const coverStyle = computed(() => form.coverUrl
   ? {}
-  : { background: `linear-gradient(135deg, ${categoryMeta(form.category).color}, #111827)` })
+  : { background: `linear-gradient(135deg, ${categoryMeta(form.category).color}, #2b2338)` })
 
 watch(
   () => props.modelValue,
@@ -296,7 +296,7 @@ async function submit() {
 }
 
 .cover-hint {
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
 }
 
@@ -305,13 +305,13 @@ async function submit() {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 8px;
-  background: #fbfcfe;
+  background: #f6f1fa;
 }
 
 .editor-options span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
 }
 
@@ -321,13 +321,13 @@ async function submit() {
 
 .preview-label {
   margin-bottom: 7px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .preview-card {
   overflow: hidden;
-  border: 1px solid #e8edf4;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 11px;
   background: #fff;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
@@ -377,7 +377,7 @@ async function submit() {
 .preview-body b {
   display: block;
   overflow: hidden;
-  color: #334155;
+  color: #5b4b70;
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -388,7 +388,7 @@ async function submit() {
   min-height: 26px;
   margin: 4px 0;
   overflow: hidden;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
   line-height: 1.6;
   -webkit-box-orient: vertical;
@@ -402,13 +402,13 @@ async function submit() {
 }
 
 .preview-tags span {
-  color: #a78bfa;
+  color: #b7a6d6;
   font-size: 7px;
 }
 
 .preview-tip {
   margin: 8px 0 0;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
   line-height: 1.6;
 }

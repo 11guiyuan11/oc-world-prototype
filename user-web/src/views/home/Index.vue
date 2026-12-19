@@ -5,6 +5,15 @@
         <p class="eyebrow">DASHBOARD · 创作台</p>
         <h1>{{ auth.user?.nickname || '创作者' }}，欢迎回来</h1>
         <p class="sub">把角色、关系与时间轴，收进一个世界。最近的世界与创作入口都在这里。</p>
+        <LevelRing
+          v-if="account"
+          class="head-gamify"
+          :level="progress.level"
+          :title="progress.title"
+          :current="progress.current"
+          :need="progress.need"
+          :percent="progress.percent"
+        />
       </div>
       <div class="head-actions">
         <el-button type="primary" @click="$router.push('/worlds')">我的世界观</el-button>
@@ -109,6 +118,8 @@
         </section>
       </aside>
     </div>
+
+    <AchievementWall v-if="account" :items="achievements" />
   </div>
 </template>
 
@@ -118,12 +129,18 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { getAccount } from '@/api/account'
 import { pageWorlds } from '@/api/world'
+import LevelRing from '@/components/gamify/LevelRing.vue'
+import AchievementWall from '@/components/gamify/AchievementWall.vue'
+import { accountAchievements, accountProgress } from '@/utils/gamify'
 
 const auth = useAuthStore()
 const router = useRouter()
 const worlds = ref([])
 const account = ref(null)
 const loading = ref(true)
+
+const progress = computed(() => accountProgress(account.value))
+const achievements = computed(() => accountAchievements(account.value))
 
 const creditBalance = computed(() => {
   const value = account.value?.credits
@@ -180,6 +197,7 @@ onMounted(async () => {
 
 <style scoped>
 .dash {
+  container-type: inline-size;
   max-width: 1180px;
   margin: 0 auto;
   padding: 8px 4px 48px;
@@ -216,6 +234,10 @@ onMounted(async () => {
   color: var(--oc-text-2);
   font-size: 12px;
   line-height: 1.8;
+}
+
+.head-gamify {
+  margin-top: 16px;
 }
 
 .head-actions {
@@ -545,9 +567,10 @@ onMounted(async () => {
   cursor: pointer;
 }
 
-@media (max-width: 860px) {
+/* 断点跟随内容区实际宽度：ATLAS 外壳会吃掉约 490px，视口断点不再准确 */
+@container (max-width: 820px) {
   .dash-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .side {
@@ -561,7 +584,7 @@ onMounted(async () => {
   }
 }
 
-@media (max-width: 560px) {
+@container (max-width: 520px) {
   .dash-head h1 {
     font-size: 23px;
   }

@@ -20,7 +20,7 @@
             :class="{ active: editingId === era.id }"
             @click="startEdit(era)"
           >
-            <i :style="{ background: era.color || '#7c3aed' }" />
+            <i :style="{ background: era.color || '#9b86c8' }" />
             <span class="era-copy">
               <b>{{ era.name }}</b>
               <small>{{ era.startYear }}–{{ era.endYear }} · {{ era.description || '暂无说明' }}</small>
@@ -101,7 +101,7 @@ const form = reactive({
   name: '',
   startYear: 0,
   endYear: 0,
-  color: '#7c3aed',
+  color: '#9b86c8',
   sortOrder: 0,
   description: ''
 })
@@ -124,7 +124,7 @@ function startCreate() {
   form.name = ''
   form.startYear = props.defaultYear || 0
   form.endYear = (props.defaultYear || 0) + 9
-  form.color = '#7c3aed'
+  form.color = '#9b86c8'
   form.sortOrder = props.eras.length
   form.description = ''
   formRef.value?.clearValidate?.()
@@ -136,7 +136,7 @@ function startEdit(era) {
   form.name = era.name
   form.startYear = era.startYear
   form.endYear = era.endYear
-  form.color = era.color || '#7c3aed'
+  form.color = era.color || '#9b86c8'
   form.sortOrder = era.sortOrder || 0
   form.description = era.description || ''
   formRef.value?.clearValidate?.()
@@ -210,7 +210,7 @@ async function removeEra(era) {
 
 .era-list {
   padding-right: 16px;
-  border-right: 1px solid #f1f5f9;
+  border-right: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .list-head {
@@ -218,12 +218,12 @@ async function removeEra(era) {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 9px;
-  color: #334155;
+  color: #5b4b70;
   font-size: 11px;
 }
 
 .list-head span {
-  color: #94a3b8;
+  color: #a99cb8;
 }
 
 .rows {
@@ -239,9 +239,9 @@ async function removeEra(era) {
   gap: 8px;
   width: 100%;
   padding: 9px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(150, 126, 178, 0.12);
   border-radius: 9px;
-  color: #475569;
+  color: #77688c;
   background: #fff;
   text-align: left;
   cursor: pointer;
@@ -250,8 +250,8 @@ async function removeEra(era) {
 
 .era-row:hover,
 .era-row.active {
-  border-color: #ddd6fe;
-  background: #faf5ff;
+  border-color: #dcd3ec;
+  background: #f6f1fa;
 }
 
 .era-row > i {
@@ -272,14 +272,14 @@ async function removeEra(era) {
 }
 
 .era-copy b {
-  color: #334155;
+  color: #5b4b70;
   font-size: 12px;
 }
 
 .era-copy small {
   margin-top: 2px;
   overflow: hidden;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -310,13 +310,13 @@ async function removeEra(era) {
 }
 
 .form-title b {
-  color: #334155;
+  color: #5b4b70;
   font-size: 13px;
 }
 
 .form-title span {
   margin-top: 3px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -341,7 +341,7 @@ async function removeEra(era) {
     padding-right: 0;
     padding-bottom: 14px;
     border-right: none;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid rgba(150, 126, 178, 0.12);
   }
 }
 </style>

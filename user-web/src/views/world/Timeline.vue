@@ -91,7 +91,7 @@
 
     <div v-if="indexGroups.length" class="year-overview">
       <div v-for="group in indexGroups" :key="`overview-${group.key}`" class="overview-era">
-        <span class="overview-era-label" :style="{ color: group.era.color || '#7c3aed' }">{{ group.era.name }}</span>
+        <span class="overview-era-label" :style="{ color: group.era.color || '#9b86c8' }">{{ group.era.name }}</span>
         <button
           v-for="entry in group.years"
           :key="`overview-year-${entry.key}`"
@@ -99,7 +99,7 @@
           :class="{ active: activeKey === entry.key }"
           @click="scrollToYear(entry)"
         >
-          <i :style="{ background: group.era.color || '#7c3aed' }" />
+          <i :style="{ background: group.era.color || '#9b86c8' }" />
           {{ entry.year }}
         </button>
       </div>
@@ -112,8 +112,8 @@
           <span>{{ allYearEntries.length }} 年</span>
         </div>
         <div v-for="group in indexGroups" :key="group.key" class="index-era">
-          <div class="index-era-name" :style="{ color: group.era.color || '#7c3aed' }">
-            <i :style="{ background: group.era.color || '#7c3aed' }" />
+          <div class="index-era-name" :style="{ color: group.era.color || '#9b86c8' }">
+            <i :style="{ background: group.era.color || '#9b86c8' }" />
             <span>{{ group.era.name }}</span>
             <small v-if="group.era.id">{{ group.era.startYear }}–{{ group.era.endYear }}</small>
           </div>
@@ -124,7 +124,7 @@
             :class="{ active: activeKey === entry.key }"
             @click="scrollToYear(entry)"
           >
-            <span class="index-dot" :style="{ background: activeKey === entry.key ? (group.era.color || '#7c3aed') : '#cbd5e1' }" />
+            <span class="index-dot" :style="{ background: activeKey === entry.key ? (group.era.color || '#9b86c8') : '#c3b9d1' }" />
             <span class="index-year-label">{{ entry.year }}</span>
             <em>{{ entry.events.length }}</em>
           </button>
@@ -154,7 +154,7 @@
 
         <template v-else>
           <section v-for="group in timelineGroups" :key="group.key" class="era-section">
-            <div class="era-banner" :style="{ '--era-color': group.era.color || '#7c3aed' }">
+            <div class="era-banner" :style="{ '--era-color': group.era.color || '#9b86c8' }">
               <div class="era-banner-main">
                 <span class="era-kicker">ERA · 纪元</span>
                 <h3>{{ group.era.name }}</h3>
@@ -511,7 +511,7 @@ const timelineGroups = computed(() => {
     if (!groups.has(key)) {
       groups.set(key, {
         key,
-        era: era || { id: null, name: '未归入纪元', color: '#94a3b8', startYear: 0, endYear: 0, description: '' },
+        era: era || { id: null, name: '未归入纪元', color: '#a99cb8', startYear: 0, endYear: 0, description: '' },
         events: []
       })
     }
@@ -1161,7 +1161,7 @@ onBeforeUnmount(() => {
   max-width: 1240px;
   min-width: 0;
   margin: 0 auto;
-  color: #1e293b;
+  color: #4a3b5e;
 }
 
 .page-head {
@@ -1174,7 +1174,7 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   margin-bottom: 4px;
-  color: #8b5cf6;
+  color: #a996cf;
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.16em;
@@ -1182,14 +1182,14 @@ onBeforeUnmount(() => {
 
 .page-head h2 {
   margin: 0 0 4px;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 22px;
   letter-spacing: -0.02em;
 }
 
 .page-head p {
   margin: 0;
-  color: #64748b;
+  color: #77688c;
   font-size: 12px;
 }
 
@@ -1204,7 +1204,7 @@ onBeforeUnmount(() => {
 
 .stat-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(90px, 0.7fr);
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: 9px;
   margin-bottom: 12px;
 }
@@ -1212,14 +1212,14 @@ onBeforeUnmount(() => {
 .stat-card {
   min-height: 62px;
   padding: 10px 13px;
-  border: 1px solid #edf0f5;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 11px;
   background: #fff;
 }
 
 .stat-card b {
   display: block;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 19px;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -1228,7 +1228,7 @@ onBeforeUnmount(() => {
 .stat-card span {
   display: block;
   margin-top: 3px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -1263,7 +1263,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 7px;
   padding: 9px 10px;
-  border: 1px solid #edf0f5;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
@@ -1291,7 +1291,7 @@ onBeforeUnmount(() => {
 }
 
 .year-range > span {
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 10px;
 }
 
@@ -1302,7 +1302,7 @@ onBeforeUnmount(() => {
 .reset-button {
   padding-left: 4px;
   padding-right: 4px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
 }
 
@@ -1328,7 +1328,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   flex: none;
   padding-right: 12px;
-  border-right: 1px solid #e8edf4;
+  border-right: 1px solid rgba(150, 126, 178, 0.16);
 }
 
 .overview-era:last-child {
@@ -1350,7 +1350,7 @@ onBeforeUnmount(() => {
   padding: 3px 7px;
   border: 1px solid transparent;
   border-radius: 999px;
-  color: #94a3b8;
+  color: #a99cb8;
   background: transparent;
   font-size: 9px;
   font-variant-numeric: tabular-nums;
@@ -1366,9 +1366,9 @@ onBeforeUnmount(() => {
 
 .overview-year:hover,
 .overview-year.active {
-  border-color: #ddd6fe;
-  color: #6d28d9;
-  background: #faf5ff;
+  border-color: #dcd3ec;
+  color: #8b76b8;
+  background: #f6f1fa;
 }
 
 .mobile-year-bar button {
@@ -1376,16 +1376,16 @@ onBeforeUnmount(() => {
   padding: 3px 8px;
   border: 1px solid #e2e8f0;
   border-radius: 999px;
-  color: #64748b;
+  color: #77688c;
   background: #fff;
   font-size: 10px;
   cursor: pointer;
 }
 
 .mobile-year-bar button.active {
-  border-color: #c4b5fd;
-  color: #6d28d9;
-  background: #f5f3ff;
+  border-color: #cdc0e2;
+  color: #8b76b8;
+  background: #f6f1fa;
 }
 
 .timeline-layout {
@@ -1402,7 +1402,7 @@ onBeforeUnmount(() => {
   max-height: calc(100vh - 150px);
   padding: 12px 10px;
   overflow: auto;
-  border: 1px solid #edf0f5;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 12px;
   background: #fff;
 }
@@ -1412,16 +1412,16 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   padding: 0 5px 9px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .index-title b {
-  color: #334155;
+  color: #5b4b70;
   font-size: 11px;
 }
 
 .index-title span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -1447,7 +1447,7 @@ onBeforeUnmount(() => {
 
 .index-era-name small {
   margin-left: auto;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
   font-weight: 400;
 }
@@ -1460,7 +1460,7 @@ onBeforeUnmount(() => {
   padding: 5px 6px;
   border: 0;
   border-radius: 6px;
-  color: #64748b;
+  color: #77688c;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -1468,8 +1468,8 @@ onBeforeUnmount(() => {
 
 .index-year:hover,
 .index-year.active {
-  color: #6d28d9;
-  background: #faf5ff;
+  color: #8b76b8;
+  background: #f6f1fa;
 }
 
 .index-dot {
@@ -1486,7 +1486,7 @@ onBeforeUnmount(() => {
 
 .index-year em {
   margin-left: auto;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 9px;
   font-style: normal;
 }
@@ -1496,15 +1496,15 @@ onBeforeUnmount(() => {
   margin-top: 10px;
   padding: 6px;
   border: 0;
-  border-top: 1px solid #f1f5f9;
-  color: #94a3b8;
+  border-top: 1px solid rgba(150, 126, 178, 0.12);
+  color: #a99cb8;
   background: transparent;
   font-size: 10px;
   cursor: pointer;
 }
 
 .back-top:hover {
-  color: #7c3aed;
+  color: #9b86c8;
 }
 
 .chronicle {
@@ -1540,7 +1540,7 @@ onBeforeUnmount(() => {
 
 .era-banner h3 {
   margin: 2px 0 3px;
-  color: #1e293b;
+  color: #4a3b5e;
   font-size: 18px;
   font-weight: 800;
 }
@@ -1548,7 +1548,7 @@ onBeforeUnmount(() => {
 .era-banner p {
   max-width: 620px;
   margin: 0;
-  color: #64748b;
+  color: #77688c;
   font-size: 11px;
   line-height: 1.6;
 }
@@ -1571,7 +1571,7 @@ onBeforeUnmount(() => {
 
 .era-banner-meta span {
   margin-top: 3px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
@@ -1582,7 +1582,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   height: 34px;
   margin-left: 22px;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 9px;
 }
 
@@ -1600,7 +1600,7 @@ onBeforeUnmount(() => {
   padding: 2px 8px;
   border: 1px dashed #e2e8f0;
   border-radius: 999px;
-  background: #f8fafc;
+  background: #f6f1fa;
 }
 
 .year-section {
@@ -1629,26 +1629,26 @@ onBeforeUnmount(() => {
   width: 9px;
   height: 9px;
   margin-right: 2px;
-  border: 2px solid #c4b5fd;
+  border: 2px solid #cdc0e2;
   border-radius: 50%;
   content: "";
   background: #fff;
 }
 
 .year-number {
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
   font-weight: 850;
 }
 
 .year-caption {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .quick-add {
-  color: #8b5cf6;
+  color: #a996cf;
   font-size: 10px;
   opacity: 0;
   transition: opacity 0.16s ease;
@@ -1684,7 +1684,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 14px;
   padding: 18px;
-  border: 1px solid #edf0f5;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 14px;
   background: #fff;
 }
@@ -1693,7 +1693,7 @@ onBeforeUnmount(() => {
   width: 54px;
   height: 34px;
   border-radius: 6px;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
   animation: shimmer 1.4s infinite;
 }
 
@@ -1707,7 +1707,7 @@ onBeforeUnmount(() => {
   height: 10px;
   margin-bottom: 9px;
   border-radius: 4px;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
   animation: shimmer 1.4s infinite;
 }
 
@@ -1733,7 +1733,7 @@ onBeforeUnmount(() => {
 }
 
 .empty-hint {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
 }
 
@@ -1747,7 +1747,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .history-row b,
@@ -1756,13 +1756,13 @@ onBeforeUnmount(() => {
 }
 
 .history-row b {
-  color: #334155;
+  color: #5b4b70;
   font-size: 12px;
 }
 
 .history-row span {
   margin-top: 3px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 

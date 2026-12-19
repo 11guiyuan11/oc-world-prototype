@@ -19,7 +19,7 @@ const props = defineProps({
   selected: { type: Boolean, default: false }
 })
 
-const color = computed(() => props.data.color || '#7c3aed')
+const color = computed(() => props.data.color || '#9b86c8')
 
 const geometry = computed(() => {
   if (props.data.isSelfLoop) {

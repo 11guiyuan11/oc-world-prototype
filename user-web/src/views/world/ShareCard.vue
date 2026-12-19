@@ -182,8 +182,8 @@ const exporting = ref(false)
 const cardRef = ref()
 
 const themes = [
-  { value: 'violet', label: '紫雾', color: 'linear-gradient(135deg,#7c3aed,#4c1d95)' },
-  { value: 'ocean', label: '深海', color: 'linear-gradient(135deg,#0891b2,#0e7490)' },
+  { value: 'violet', label: '紫雾', color: 'linear-gradient(135deg,#9b86c8,#4c1d95)' },
+  { value: 'ocean', label: '深海', color: 'linear-gradient(135deg,#8fa8c4,#0e7490)' },
   { value: 'ink', label: '墨夜', color: 'linear-gradient(135deg,#374151,#030712)' },
   { value: 'rose', label: '绯红', color: 'linear-gradient(135deg,#e11d48,#4c0519)' },
   { value: 'ember', label: '余烬', color: 'linear-gradient(135deg,#ea580c,#431407)' },
@@ -339,7 +339,7 @@ onMounted(async () => {
 .share-page {
   max-width: 1180px;
   margin: 0 auto;
-  color: #1e293b;
+  color: #4a3b5e;
 }
 
 .share-hero {
@@ -349,7 +349,7 @@ onMounted(async () => {
   gap: 16px;
   margin-bottom: 14px;
   padding: 18px 20px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 14px;
   background:
     radial-gradient(circle at 88% 12%, rgba(124, 58, 237, 0.12), transparent 34%),
@@ -358,7 +358,7 @@ onMounted(async () => {
 
 .hero-kicker {
   margin: 0 0 4px;
-  color: #8b5cf6;
+  color: #a996cf;
   font-size: 8px;
   font-weight: 750;
   letter-spacing: 0.16em;
@@ -366,7 +366,7 @@ onMounted(async () => {
 
 .share-hero h2 {
   margin: 0;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 22px;
   font-weight: 850;
   letter-spacing: -0.03em;
@@ -375,7 +375,7 @@ onMounted(async () => {
 .share-hero p {
   max-width: 540px;
   margin: 4px 0 0;
-  color: #64748b;
+  color: #77688c;
   font-size: 12px;
   line-height: 1.7;
 }
@@ -407,7 +407,7 @@ onMounted(async () => {
 }
 
 .hero-count {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
 }
 
@@ -427,7 +427,7 @@ onMounted(async () => {
 .config {
   position: sticky;
   top: 80px;
-  border-color: #eef2f7;
+  border-color: rgba(150, 126, 178, 0.14);
   border-radius: 13px;
 }
 
@@ -438,12 +438,12 @@ onMounted(async () => {
 .config-section {
   padding-bottom: 13px;
   margin-bottom: 13px;
-  border-bottom: 1px solid #f6f8fb;
+  border-bottom: 1px solid rgba(150, 126, 178, 0.10);
 }
 
 .section-label {
   margin-bottom: 7px;
-  color: #64748b;
+  color: #77688c;
   font-size: 9px;
   font-weight: 700;
 }
@@ -456,13 +456,13 @@ onMounted(async () => {
 
 .character-option small {
   margin-left: auto;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
 }
 
 .selected-hint {
   margin: 5px 0 0;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
 }
 
@@ -477,9 +477,9 @@ onMounted(async () => {
   align-items: center;
   gap: 4px;
   padding: 5px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 6px;
-  color: #94a3b8;
+  color: #a99cb8;
   background: #fff;
   font-size: 8px;
   cursor: pointer;
@@ -487,9 +487,9 @@ onMounted(async () => {
 
 .theme-item:hover,
 .theme-item.active {
-  border-color: #c4b5fd;
-  color: #6d28d9;
-  background: #faf5ff;
+  border-color: #cdc0e2;
+  color: #8b76b8;
+  background: #f6f1fa;
 }
 
 .theme-dot {
@@ -511,9 +511,9 @@ onMounted(async () => {
   flex-direction: column;
   gap: 4px;
   padding: 5px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 6px;
-  color: #94a3b8;
+  color: #a99cb8;
   background: #fff;
   font-size: 8px;
   cursor: pointer;
@@ -521,9 +521,9 @@ onMounted(async () => {
 
 .layout-item:hover,
 .layout-item.active {
-  border-color: #c4b5fd;
-  color: #6d28d9;
-  background: #faf5ff;
+  border-color: #cdc0e2;
+  color: #8b76b8;
+  background: #f6f1fa;
 }
 
 .layout-preview {
@@ -535,21 +535,21 @@ onMounted(async () => {
   height: 27px;
   padding: 4px;
   border-radius: 3px;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
 }
 
 .layout-preview i {
   width: 60%;
   height: 2px;
   border-radius: 2px;
-  background: #cbd5e1;
+  background: #c3b9d1;
 }
 
 .layout-preview b {
   width: 80%;
   height: 3px;
   border-radius: 2px;
-  background: #cbd5e1;
+  background: #c3b9d1;
 }
 
 .layout-preview em {
@@ -594,7 +594,7 @@ onMounted(async () => {
 .link-box {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #f3f4f6;
+  border-top: 1px solid #f6f1fa;
 }
 
 .link-head {
@@ -602,7 +602,7 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 6px;
   margin-bottom: 6px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
 }
 
@@ -615,7 +615,7 @@ onMounted(async () => {
 }
 
 .link-actions span {
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 7px;
 }
 
@@ -633,7 +633,7 @@ onMounted(async () => {
   width: 100%;
   max-width: 470px;
   padding: 0 4px;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
 }
 
@@ -651,7 +651,7 @@ onMounted(async () => {
 
 .preview-note {
   margin: 0;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
 }
 

@@ -86,7 +86,7 @@ function onCommand(command) {
   gap: 13px;
   padding: 16px 15px 13px 18px;
   overflow: hidden;
-  border: 1px solid #e8edf4;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 14px;
   background: #fff;
   cursor: pointer;
@@ -97,18 +97,18 @@ function onCommand(command) {
 }
 
 .character-card:hover {
-  border-color: #c4b5fd;
-  box-shadow: 0 12px 30px rgba(76, 29, 149, 0.08);
+  border-color: #cdc0e2;
+  box-shadow: 0 12px 30px rgba(120, 100, 150, 0.12);
   transform: translateY(-2px);
 }
 
 .character-card:focus-visible {
-  outline: 2px solid #8b5cf6;
+  outline: 2px solid #a996cf;
   outline-offset: 2px;
 }
 
 .character-card.pinned {
-  border-color: #ddd6fe;
+  border-color: #dcd3ec;
   background: linear-gradient(140deg, #fbf9ff, #fff 56%);
 }
 
@@ -131,7 +131,7 @@ function onCommand(command) {
   color: #fff;
   font-size: 21px;
   font-weight: 800;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.13);
+  box-shadow: 0 6px 16px rgba(120, 100, 150, 0.16);
 }
 
 .avatar img {
@@ -161,7 +161,7 @@ function onCommand(command) {
 .name-line h3 {
   margin: 0;
   overflow: hidden;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 16px;
   font-weight: 800;
   text-overflow: ellipsis;
@@ -172,8 +172,8 @@ function onCommand(command) {
   flex: none;
   padding: 1px 5px;
   border-radius: 4px;
-  color: #7c3aed;
-  background: #f3e8ff;
+  color: #9b86c8;
+  background: #f6f1fa;
   font-size: 9px;
   font-weight: 650;
 }
@@ -182,13 +182,13 @@ function onCommand(command) {
   flex: none;
   width: 24px;
   height: 24px;
-  color: #94a3b8;
+  color: #a99cb8;
 }
 
 .identity {
   margin: 3px 0 0;
   overflow: hidden;
-  color: #64748b;
+  color: #77688c;
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -205,14 +205,14 @@ function onCommand(command) {
 .age {
   padding: 2px 6px;
   border-radius: 4px;
-  color: #64748b;
-  background: #f8fafc;
+  color: #77688c;
+  background: #f6f1fa;
   font-size: 9px;
 }
 
 .faction {
-  color: #6d28d9;
-  background: #f5f3ff;
+  color: #8b76b8;
+  background: #f6f1fa;
 }
 
 .intro {
@@ -220,7 +220,7 @@ function onCommand(command) {
   min-height: 34px;
   margin: 8px 0 7px;
   overflow: hidden;
-  color: #64748b;
+  color: #77688c;
   font-size: 11px;
   line-height: 1.6;
   -webkit-box-orient: vertical;
@@ -228,7 +228,7 @@ function onCommand(command) {
 }
 
 .empty-intro {
-  color: #cbd5e1;
+  color: #c3b9d1;
 }
 
 .tags {
@@ -241,13 +241,13 @@ function onCommand(command) {
 
 .tags :deep(.el-tag) {
   padding: 0 5px;
-  border-color: #eef2f7;
-  color: #94a3b8;
+  border-color: rgba(150, 126, 178, 0.14);
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .tag-more {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
@@ -257,8 +257,8 @@ function onCommand(command) {
   gap: 8px;
   margin-top: 9px;
   padding-top: 7px;
-  border-top: 1px solid #f6f8fb;
-  color: #a8b3c2;
+  border-top: 1px solid rgba(150, 126, 178, 0.10);
+  color: #b3a8c4;
   font-size: 9px;
 }
 

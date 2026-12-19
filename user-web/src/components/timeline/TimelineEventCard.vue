@@ -40,7 +40,7 @@
       <p v-if="event.description && density !== 'compact'" class="description">{{ event.description }}</p>
 
       <div class="card-meta">
-        <span v-if="era" class="era-chip" :style="{ color: era.color || '#7c3aed', background: `${era.color || '#7c3aed'}10` }">
+        <span v-if="era" class="era-chip" :style="{ color: era.color || '#9b86c8', background: `${era.color || '#9b86c8'}10` }">
           ◷ {{ era.name }}
         </span>
         <span v-for="character in visibleCharacters" :key="character.id" class="character-chip">
@@ -115,22 +115,22 @@ function onCommand(command) {
 }
 
 .event-card:hover {
-  border-color: #c4b5fd;
-  box-shadow: 0 10px 28px rgba(76, 29, 149, 0.08);
+  border-color: #cdc0e2;
+  box-shadow: 0 10px 28px rgba(120, 100, 150, 0.12);
   transform: translateY(-1px);
 }
 
 .event-card:focus-visible {
-  outline: 2px solid #8b5cf6;
+  outline: 2px solid #a996cf;
   outline-offset: 2px;
 }
 
 .event-card.importance-1 {
-  border-left: 3px solid #c4b5fd;
+  border-left: 3px solid #cdc0e2;
 }
 
 .event-card.importance-2 {
-  border-left: 3px solid #7c3aed;
+  border-left: 3px solid #9b86c8;
   background: linear-gradient(90deg, rgba(124, 58, 237, 0.035), #fff 38%);
 }
 
@@ -145,7 +145,7 @@ function onCommand(command) {
 }
 
 .date-column .year {
-  color: #334155;
+  color: #5b4b70;
   font-variant-numeric: tabular-nums;
   font-size: 20px;
   font-weight: 800;
@@ -154,7 +154,7 @@ function onCommand(command) {
 
 .date-column .date {
   max-width: 86px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   line-height: 1.4;
 }
@@ -191,7 +191,7 @@ function onCommand(command) {
 
 .title-line h3 {
   margin: 0;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 16px;
   font-weight: 750;
   line-height: 1.4;
@@ -221,29 +221,29 @@ function onCommand(command) {
 .importance-chip {
   padding: 2px 6px;
   border-radius: 999px;
-  color: #7c3aed;
-  background: #f5f3ff;
+  color: #9b86c8;
+  background: #f6f1fa;
   font-size: 10px;
   font-weight: 700;
 }
 
 .importance-chip.core {
   color: #fff;
-  background: #7c3aed;
+  background: #9b86c8;
 }
 
 .more-button {
   flex: none;
   width: 26px;
   height: 26px;
-  color: #94a3b8;
+  color: #a99cb8;
 }
 
 .description {
   display: -webkit-box;
   margin: 7px 0 9px;
   overflow: hidden;
-  color: #64748b;
+  color: #77688c;
   font-size: 12px;
   line-height: 1.7;
   -webkit-box-orient: vertical;
@@ -269,32 +269,32 @@ function onCommand(command) {
 .character-chip {
   gap: 4px;
   padding: 1px 6px 1px 2px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 999px;
-  color: #475569;
-  background: #f8fafc;
+  color: #77688c;
+  background: #f6f1fa;
   font-size: 10px;
 }
 
 .character-chip :deep(.el-avatar) {
   background: #ede9fe;
-  color: #6d28d9;
+  color: #8b76b8;
   font-size: 9px;
 }
 
 .tag {
   padding: 1px 5px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
 .meta-link {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
 .more-characters {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -304,7 +304,7 @@ function onCommand(command) {
   height: 72px;
   overflow: hidden;
   border-radius: 9px;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
 }
 
 .event-thumb img {

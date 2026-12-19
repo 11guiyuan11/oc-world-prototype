@@ -72,7 +72,7 @@ defineEmits(['update:modelValue', 'edit', 'delete', 'pin'])
 const meta = computed(() => categoryMeta(props.entry?.category))
 const headStyle = computed(() => props.entry?.coverUrl
   ? {}
-  : { background: `linear-gradient(135deg, ${meta.value.color}, #111827)` })
+  : { background: `linear-gradient(135deg, ${meta.value.color}, #2b2338)` })
 
 function formatDate(value) {
   return value ? String(value).replace('T', ' ').slice(0, 10) : '—'
@@ -82,7 +82,7 @@ function formatDate(value) {
 <style scoped>
 .codex-detail {
   min-height: 100%;
-  background: #f8fafc;
+  background: #f6f1fa;
 }
 
 .detail-head {
@@ -173,7 +173,7 @@ function formatDate(value) {
   display: flex;
   gap: 6px;
   padding: 9px 20px;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid rgba(150, 126, 178, 0.14);
   background: #fff;
 }
 
@@ -185,7 +185,7 @@ function formatDate(value) {
   margin-bottom: 13px;
   overflow: hidden;
   border-radius: 9px;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
 }
 
 .cover-preview img {
@@ -200,7 +200,7 @@ function formatDate(value) {
   grid-template-columns: repeat(3, 1fr);
   gap: 7px;
   padding: 9px 10px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 8px;
   background: #fff;
 }
@@ -211,13 +211,13 @@ function formatDate(value) {
 }
 
 .detail-meta span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
 }
 
 .detail-meta b {
   margin-top: 2px;
-  color: #475569;
+  color: #77688c;
   font-size: 10px;
   font-weight: 600;
 }
@@ -228,14 +228,14 @@ function formatDate(value) {
 
 .section-title {
   margin-bottom: 6px;
-  color: #334155;
+  color: #5b4b70;
   font-size: 10px;
   font-weight: 750;
 }
 
 .prose {
   margin: 0;
-  color: #475569;
+  color: #77688c;
   font-size: 11px;
   line-height: 1.95;
   white-space: pre-wrap;
@@ -243,7 +243,7 @@ function formatDate(value) {
 
 .empty-content {
   margin: 18px 0;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 10px;
 }
 
@@ -253,8 +253,8 @@ function formatDate(value) {
   gap: 8px;
   margin-top: 22px;
   padding-top: 10px;
-  border-top: 1px solid #eef2f7;
-  color: #cbd5e1;
+  border-top: 1px solid rgba(150, 126, 178, 0.14);
+  color: #c3b9d1;
   font-size: 8px;
 }
 

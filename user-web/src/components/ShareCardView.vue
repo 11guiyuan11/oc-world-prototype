@@ -10,7 +10,7 @@
     </div>
 
     <div class="card-head">
-      <div v-if="fields.avatar !== false" class="avatar" :style="{ background: data.themeColor || '#7c3aed' }">
+      <div v-if="fields.avatar !== false" class="avatar" :style="{ background: data.themeColor || '#9b86c8' }">
         <img v-if="data.avatarUrl" :src="data.avatarUrl" :alt="data.characterName" />
         <span v-else>{{ (data.characterName || 'OC').slice(0, 1) }}</span>
       </div>
@@ -73,8 +73,8 @@ function clamp(value) {
 
 <style scoped>
 .share-card {
-  --accent: #a78bfa;
-  --accent-strong: #7c3aed;
+  --accent: #b7a6d6;
+  --accent-strong: #9b86c8;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -99,33 +99,33 @@ function clamp(value) {
 }
 
 .theme-violet {
-  --accent: #c4b5fd;
-  --accent-strong: #7c3aed;
-  background: linear-gradient(145deg, #24104f, #4c1d95 45%, #111827);
+  --accent: #cdc0e2;
+  --accent-strong: #9b86c8;
+  background: linear-gradient(145deg, #24104f, #4c1d95 45%, #2b2338);
 }
 
 .theme-ocean {
   --accent: #67e8f9;
-  --accent-strong: #0891b2;
+  --accent-strong: #8fa8c4;
   background: linear-gradient(145deg, #062c3d, #0e7490 48%, #0b1120);
 }
 
 .theme-ink {
-  --accent: #cbd5e1;
-  --accent-strong: #64748b;
+  --accent: #c3b9d1;
+  --accent-strong: #77688c;
   background: linear-gradient(145deg, #0b1120, #1f2937 55%, #030712);
 }
 
 .theme-rose {
   --accent: #fda4af;
   --accent-strong: #e11d48;
-  background: linear-gradient(145deg, #3f0718, #9f1239 48%, #111827);
+  background: linear-gradient(145deg, #3f0718, #9f1239 48%, #2b2338);
 }
 
 .theme-ember {
   --accent: #fdba74;
   --accent-strong: #ea580c;
-  background: linear-gradient(145deg, #2c1206, #9a3412 48%, #111827);
+  background: linear-gradient(145deg, #2c1206, #9a3412 48%, #2b2338);
 }
 
 .theme-forest {

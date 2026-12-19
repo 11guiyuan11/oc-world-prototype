@@ -103,7 +103,7 @@ const coverPreview = computed(() => {
       backgroundPosition: 'center'
     }
   }
-  return { background: 'linear-gradient(135deg, #1f2937, #111827)' }
+  return { background: 'linear-gradient(135deg, #1f2937, #2b2338)' }
 })
 
 watch(
@@ -185,7 +185,7 @@ async function submit() {
   margin-bottom: 16px;
   overflow: hidden;
   border-radius: 11px;
-  background: #111827;
+  background: #2b2338;
 }
 
 .cover-overlay {

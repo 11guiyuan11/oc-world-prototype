@@ -295,7 +295,7 @@ onMounted(async () => {
 
 .head p {
   margin: 0;
-  color: #6b7280;
+  color: #77688c;
   font-size: 12px;
 }
 
@@ -312,7 +312,7 @@ onMounted(async () => {
 }
 
 .team-meta {
-  color: #9ca3af;
+  color: #a99cb8;
   font-size: 12px;
   margin-top: 2px;
 }

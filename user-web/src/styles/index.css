@@ -4,28 +4,57 @@
    =========================================================== */
 
 :root {
-  --oc-bg: #f3f5fa;
+  /* —— 低饱和中性层：柔紫灰（原型「游戏化低饱和版」基调） —— */
+  --oc-bg: #faf7fc;
   --oc-surface: #ffffff;
-  --oc-surface-soft: #f8fafc;
-  --oc-border: rgba(15, 23, 42, 0.08);
-  --oc-border-strong: rgba(15, 23, 42, 0.14);
-  --oc-text: #0f172a;
-  --oc-text-2: #475569;
-  --oc-text-3: #94a3b8;
-  --oc-radius: 16px;
-  --oc-radius-sm: 10px;
-  --oc-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --oc-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --oc-shadow: 0 10px 30px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --oc-shadow-lg: 0 28px 64px rgba(15, 23, 42, 0.16);
+  --oc-surface-soft: #f6f1fa;
+  --oc-border: rgba(150, 126, 178, 0.12);
+  --oc-border-strong: rgba(150, 126, 178, 0.22);
+  --oc-text: #4a3b5e;
+  --oc-text-2: #77688c;
+  --oc-text-3: #a99cb8;
 
-  --el-border-radius-base: 10px;
-  --el-font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  /* —— 强调色：由用户主题色自动降饱和得到，不覆盖用户自选色相 —— */
+  --oc-accent: color-mix(in oklch, var(--el-color-primary, #9b86c8) 58%, #d6cbe6);
+  --oc-accent-strong: color-mix(in oklch, var(--el-color-primary, #9b86c8) 80%, #b9a9d0);
+  --oc-accent-soft: color-mix(in srgb, var(--oc-accent) 15%, transparent);
+  --oc-teal: #8fa8c4;
+  --oc-teal-soft: rgba(143, 168, 196, 0.14);
+
+  --oc-radius: 18px;
+  --oc-radius-sm: 12px;
+  --oc-radius-lg: 24px;
+  --oc-shadow-xs: 0 2px 6px rgba(120, 100, 150, 0.09);
+  --oc-shadow-sm: 0 4px 14px rgba(120, 100, 150, 0.12);
+  --oc-shadow: 0 10px 30px rgba(120, 100, 150, 0.16);
+  --oc-shadow-lg: 0 26px 60px rgba(120, 100, 150, 0.24);
+
+  /* —— 稀有度：低饱和金银铜 —— */
+  --oc-rarity-legend: #c4a878;
+  --oc-rarity-epic: #a58dc6;
+  --oc-rarity-rare: #8ba4bf;
+  --oc-rarity-common: #a9a4b3;
+
+  /* 未登录页没有用户主题色，这里给低饱和紫兜底；登录后由 UserLayout 的 themeVars 覆盖 */
+  --el-color-primary: #9b86c8;
+  --el-color-primary-light-3: #b3a3d2;
+  --el-color-primary-light-5: #c6bade;
+  --el-color-primary-light-7: #d9d0e8;
+  --el-color-primary-light-8: #e3dcef;
+  --el-color-primary-light-9: #eeeaf5;
+  --el-color-primary-dark-2: #7d6bab;
+
+  --el-border-radius-base: 12px;
+  --el-font-family: "Nunito", "HarmonyOS Sans SC", "MiSans", "PingFang SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   --el-font-size-base: 14px;
   --el-border-color: var(--oc-border-strong);
   --el-border-color-light: var(--oc-border);
   --el-border-color-lighter: var(--oc-border);
   --el-fill-color-blank: #ffffff;
+  --el-text-color-primary: var(--oc-text);
+  --el-text-color-regular: var(--oc-text-2);
+  --el-text-color-secondary: var(--oc-text-3);
 }
 
 html,
@@ -44,9 +73,9 @@ body {
   color: var(--oc-text);
   background-color: var(--oc-bg);
   background-image:
-    radial-gradient(1100px 620px at 6% -14%, color-mix(in srgb, var(--el-color-primary, #7c3aed) 13%, transparent), transparent 62%),
-    radial-gradient(900px 520px at 98% -8%, rgba(8, 145, 178, 0.1), transparent 58%),
-    radial-gradient(820px 560px at 48% 112%, rgba(99, 102, 241, 0.09), transparent 62%);
+    radial-gradient(700px 480px at 4% 0%, color-mix(in srgb, var(--oc-accent) 20%, transparent), transparent 64%),
+    radial-gradient(620px 440px at 96% 6%, rgba(201, 155, 182, 0.14), transparent 62%),
+    radial-gradient(720px 520px at 50% 116%, rgba(143, 168, 196, 0.14), transparent 64%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -333,4 +362,245 @@ a {
   color: var(--oc-text-3);
   font-size: 12px;
   line-height: 1.75;
+}
+
+/* ===========================================================
+   游戏化徽章系统 · 低饱和
+   等级环 / 经验条 / 六边形勋章 / 稀有度 / 成就摘要条
+   =========================================================== */
+
+.gxp-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--oc-border);
+  border-radius: 999px;
+  background: var(--oc-surface);
+  box-shadow: var(--oc-shadow-xs);
+}
+
+.gxp-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--oc-accent) 0 calc(var(--gxp-percent, 0) * 1%),
+    var(--oc-surface-soft) calc(var(--gxp-percent, 0) * 1%) 100%
+  );
+}
+
+.gxp-ring::after {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--oc-surface);
+  content: '';
+}
+
+.gxp-ring span {
+  position: relative;
+  z-index: 1;
+  color: var(--oc-accent-strong);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.gxp-lv-txt {
+  line-height: 1.25;
+}
+
+.gxp-lv-txt b {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.gxp-lv-txt small {
+  color: var(--oc-text-3);
+  font-size: 10.5px;
+}
+
+.gxp-xp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gxp-xp .xp-track {
+  width: 84px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--oc-surface-soft);
+}
+
+.gxp-xp .xp-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--oc-accent), var(--oc-teal));
+}
+
+.gxp-xp small {
+  color: var(--oc-text-3);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— 六边形勋章 —— */
+.gxp-medal-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  cursor: default;
+}
+
+.gxp-medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 60px;
+  clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  filter: drop-shadow(0 4px 8px rgba(120, 100, 150, 0.2));
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.gxp-medal-wrap:hover .gxp-medal {
+  transform: translateY(-4px) scale(1.06);
+}
+
+.gxp-medal .core {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 52px;
+  clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  color: #fff;
+  font-size: 21px;
+}
+
+.gxp-medal.legend .core { background: linear-gradient(135deg, #d8bd88, #c4a878); }
+.gxp-medal.epic .core { background: linear-gradient(135deg, #b9a2dc, #a58dc6); }
+.gxp-medal.rare .core { background: linear-gradient(135deg, #a3bad0, #8ba4bf); }
+.gxp-medal.common .core { background: linear-gradient(135deg, #bdb8c6, #a9a4b3); }
+
+.gxp-medal.locked {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.gxp-medal.locked .core {
+  background: linear-gradient(135deg, #cbc7d0, #bdb8c6);
+}
+
+.gxp-medal-name {
+  color: var(--oc-text-2);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.gxp-medal-wrap.locked .gxp-medal-name {
+  color: var(--oc-text-3);
+}
+
+.gxp-rarity {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.gxp-rarity.legend { color: #a8894f; background: rgba(196, 168, 120, 0.16); }
+.gxp-rarity.epic { color: #8c6fb5; background: rgba(165, 141, 198, 0.16); }
+.gxp-rarity.rare { color: #6d8aa8; background: rgba(139, 164, 191, 0.16); }
+.gxp-rarity.common { color: #8a8596; background: rgba(169, 164, 179, 0.16); }
+
+/* —— 成就墙 —— */
+.gxp-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 16px 12px;
+}
+
+.gxp-wall-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.gxp-wall-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--oc-text);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.gxp-wall-head .gxp-count {
+  color: var(--oc-text-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— 成就摘要条 —— */
+.gxp-achv-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--oc-border);
+  border-radius: var(--oc-radius-sm);
+  background: var(--oc-surface);
+}
+
+.gxp-achv-strip .gxa-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--oc-text);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.gxp-achv-strip .gxa-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--oc-border);
+}
+
+.gxp-achv-strip .gxa-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--oc-text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gxp-achv-strip .gxa-item .em {
+  font-size: 14px;
+}
+
+.gxp-achv-strip .gxa-more {
+  margin-left: auto;
+  color: var(--oc-accent-strong);
+  font-size: 11px;
+  font-weight: 700;
 }

@@ -284,7 +284,7 @@ onMounted(async () => {
   max-width: 1180px;
   min-width: 0;
   margin: 0 auto;
-  color: #1e293b;
+  color: #4a3b5e;
 }
 
 .codex-hero {
@@ -300,7 +300,7 @@ onMounted(async () => {
   color: #fff;
   background:
     radial-gradient(circle at 84% 8%, rgba(124, 58, 237, 0.36), transparent 36%),
-    linear-gradient(120deg, #111827, #1f2937 60%, #312e81);
+    linear-gradient(120deg, #2b2338, #1f2937 60%, #312e81);
 }
 
 .hero-copy {
@@ -310,7 +310,7 @@ onMounted(async () => {
 
 .hero-kicker {
   margin: 0 0 4px;
-  color: #a78bfa;
+  color: #b7a6d6;
   font-size: 8px;
   font-weight: 750;
   letter-spacing: 0.18em;
@@ -340,7 +340,7 @@ onMounted(async () => {
 
 .hero-stats b {
   margin-right: 2px;
-  color: #ddd6fe;
+  color: #dcd3ec;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -381,9 +381,9 @@ onMounted(async () => {
   flex: none;
   gap: 5px;
   padding: 6px 10px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 8px;
-  color: #64748b;
+  color: #77688c;
   background: #fff;
   font-size: 11px;
   line-height: 1.4;
@@ -392,18 +392,18 @@ onMounted(async () => {
 }
 
 .category-pill:hover {
-  border-color: #ddd6fe;
-  background: #faf5ff;
+  border-color: #dcd3ec;
+  background: #f6f1fa;
 }
 
 .category-pill.active {
-  border-color: #c4b5fd;
-  color: #6d28d9;
-  background: #f5f3ff;
+  border-color: #cdc0e2;
+  color: #8b76b8;
+  background: #f6f1fa;
 }
 
 .category-pill b {
-  color: #a8b3c2;
+  color: #b3a8c4;
   font-size: 10px;
   font-weight: 600;
 }
@@ -419,9 +419,9 @@ onMounted(async () => {
   gap: 6px;
   margin: 5px 0 12px;
   padding: 8px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(150, 126, 178, 0.12);
   border-radius: 9px;
-  background: #fbfcfe;
+  background: #f6f1fa;
 }
 
 .search {
@@ -443,7 +443,7 @@ onMounted(async () => {
 .reset-button {
   padding-right: 2px;
   padding-left: 2px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
@@ -453,8 +453,8 @@ onMounted(async () => {
 
 .codex-grid.mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+  gap: 10px;
 }
 
 .codex-grid.mode-list {
@@ -468,7 +468,7 @@ onMounted(async () => {
 
 .list-meta {
   margin-top: 9px;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
   text-align: right;
 }

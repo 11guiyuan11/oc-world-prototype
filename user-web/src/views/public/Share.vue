@@ -97,12 +97,12 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  background: linear-gradient(135deg, #9b86c8, #4f46e5);
 }
 
 .home-link {
   font-size: 12px;
-  color: #c4b5fd;
+  color: #cdc0e2;
 }
 
 .main {
@@ -117,13 +117,13 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9ca3af;
+  color: #a99cb8;
 }
 
 .world-line {
   margin: 0 0 14px;
   font-size: 12px;
-  color: #9ca3af;
+  color: #a99cb8;
   letter-spacing: 0.04em;
 }
 
@@ -138,7 +138,7 @@ onMounted(async () => {
   gap: 8px;
   margin-top: 18px;
   font-size: 11px;
-  color: #6b7280;
+  color: #77688c;
 }
 
 @media (max-width: 600px) {

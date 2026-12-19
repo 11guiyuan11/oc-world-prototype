@@ -210,7 +210,7 @@ async function submit() {
   justify-content: center;
   font-weight: 800;
   color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  background: linear-gradient(135deg, #9b86c8, #4f46e5);
 }
 
 h1 {
@@ -220,7 +220,7 @@ h1 {
 
 .brand p {
   margin: 4px 0 0;
-  color: #6b7280;
+  color: #77688c;
   font-size: 12px;
 }
 
@@ -245,11 +245,11 @@ h1 {
   margin-top: 18px;
   text-align: center;
   font-size: 12px;
-  color: #9ca3af;
+  color: #a99cb8;
 }
 
 .footer a {
-  color: #7c3aed;
+  color: #9b86c8;
   font-weight: 600;
 }
 </style>

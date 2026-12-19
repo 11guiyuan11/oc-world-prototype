@@ -41,7 +41,7 @@ const props = defineProps({
 })
 
 const character = computed(() => props.data.character || {})
-const color = computed(() => character.value.themeColor || '#7c3aed')
+const color = computed(() => character.value.themeColor || '#9b86c8')
 const initials = computed(() => (character.value.name || '?').slice(0, 1))
 </script>
 
@@ -77,7 +77,7 @@ const initials = computed(() => (character.value.name || '?').slice(0, 1))
   border-color: color-mix(in srgb, var(--node-color) 65%, #fff);
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--node-color) 18%, transparent),
-    0 12px 28px rgba(15, 23, 42, 0.13);
+    0 12px 28px rgba(120, 100, 150, 0.16);
   transform: translateY(-1px);
 }
 
@@ -120,7 +120,7 @@ const initials = computed(() => (character.value.name || '?').slice(0, 1))
 
 .node-name {
   overflow: hidden;
-  color: #1e293b;
+  color: #4a3b5e;
   font-size: 13px;
   font-weight: 750;
   line-height: 1.3;
@@ -131,7 +131,7 @@ const initials = computed(() => (character.value.name || '?').slice(0, 1))
 .node-identity {
   overflow: hidden;
   margin-top: 3px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   line-height: 1.3;
   text-overflow: ellipsis;

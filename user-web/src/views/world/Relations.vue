@@ -1,11 +1,11 @@
 <template>
   <div class="relations-page">
-    <WorldTabs :world-id="worldId" :world-name="world?.name" active="relations" />
+    <WorldTabs class="tabs" :world-id="worldId" :world-name="world?.name" active="relations" />
 
     <div class="head">
-      <div>
+      <div class="head-title">
         <h2>人物关系图</h2>
-        <p>拖拽角色重排 · 从节点拖出连线 · 悬停关系查看详情</p>
+        <span class="head-sub">{{ characters.length }} 角色 · {{ relations.length }} 关系</span>
       </div>
       <div class="actions">
         <el-radio-group v-model="viewMode" size="small" class="view-switch">
@@ -13,6 +13,7 @@
           <el-radio-button value="3d">3D 星图</el-radio-button>
         </el-radio-group>
         <el-button :disabled="characters.length < 2" type="primary" @click="openCreate">添加关系</el-button>
+        <el-button @click="listVisible = true">关系列表（{{ tableData.length }}）</el-button>
         <el-button @click="reload">刷新</el-button>
       </div>
     </div>
@@ -80,6 +81,8 @@
           :world-id="worldId"
           :characters="characters"
           :relations="relations"
+          :fullscreen="isFullscreen"
+          @toggle-fullscreen="toggleFullscreen"
         />
         <VueFlow
           v-else
@@ -161,19 +164,16 @@
       </div>
     </div>
 
-    <el-card shadow="never" class="list-card">
-      <template #header>
-        <div class="list-head">
-          <div>
-            <b>关系列表</b>
-            <span>{{ tableData.length }} 条</span>
-            <el-tag v-if="focusedCharacter" size="small" closable @close="clearFocus">
-              仅看 {{ focusedCharacter.name }}
-            </el-tag>
-          </div>
-          <span v-if="hoveredRelationId || selectedRelationId" class="list-tip">图中已高亮</span>
+    <el-drawer v-model="listVisible" title="关系列表" size="min(920px, 94vw)">
+      <div class="list-head">
+        <div>
+          <span>{{ tableData.length }} 条关系</span>
+          <el-tag v-if="focusedCharacter" size="small" closable @close="clearFocus">
+            仅看 {{ focusedCharacter.name }}
+          </el-tag>
         </div>
-      </template>
+        <span v-if="hoveredRelationId || selectedRelationId" class="list-tip">图中已高亮</span>
+      </div>
       <el-table
         :data="tableData"
         border
@@ -204,7 +204,7 @@
           </template>
         </el-table-column>
       </el-table>
-    </el-card>
+    </el-drawer>
 
     <el-dialog
       v-model="dialogVisible"
@@ -425,7 +425,10 @@ const historyVisible = ref(false)
 const historyLoading = ref(false)
 const historyRows = ref([])
 const isFullscreen = ref(false)
+const listVisible = ref(false)
 const currentZoom = ref(1)
+// 低于该缩放才把节点收成紧凑头像；画布铺满后高度变小，阈值相应下调
+const COMPACT_ZOOM = 0.5
 
 let saveTimer = null
 let reconnectTimer = null
@@ -634,7 +637,7 @@ function buildGraph({ fit = true, useExisting = true } = {}) {
         degree,
         dimmed: false,
         searchHit: false,
-        compact: currentZoom.value < 0.62
+        compact: currentZoom.value < COMPACT_ZOOM
       }
     }
   })
@@ -754,7 +757,7 @@ function applyVisualState() {
         ...node.data,
         dimmed,
         searchHit,
-        compact: currentZoom.value < 0.62
+        compact: currentZoom.value < COMPACT_ZOOM
       }
     }
   })
@@ -814,9 +817,9 @@ function centerSearchHits() {
 
 function onViewportChange(viewport) {
   const nextZoom = viewport?.zoom || 1
-  const wasCompact = currentZoom.value < 0.62
+  const wasCompact = currentZoom.value < COMPACT_ZOOM
   currentZoom.value = nextZoom
-  const isCompact = nextZoom < 0.62
+  const isCompact = nextZoom < COMPACT_ZOOM
   if (wasCompact !== isCompact) {
     applyVisualState()
   }
@@ -1364,7 +1367,7 @@ async function exportGraph() {
 
 function onFullscreenChange() {
   isFullscreen.value = Boolean(document.fullscreenElement)
-  if (isFullscreen.value) nextTick(() => fitGraph())
+  if (isFullscreen.value && viewMode.value === '2d') nextTick(() => fitGraph())
 }
 
 function connectRealtime() {
@@ -1448,33 +1451,54 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .relations-page {
-  max-width: 1100px;
-  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: calc(100vh - 112px);
+  min-height: 520px;
+}
+
+.tabs {
+  flex: none;
 }
 
 .head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 14px;
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid rgba(150, 126, 178, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+.head-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
 }
 
 .head h2 {
-  margin: 0 0 4px;
-  font-size: 20px;
+  margin: 0;
+  font-size: 17px;
 }
 
-.head p {
-  margin: 0;
-  color: #6b7280;
+.head-sub {
+  color: #a99cb8;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
 }
 
 .view-switch {
@@ -1482,23 +1506,35 @@ onBeforeUnmount(() => {
 }
 
 .hint {
-  margin-bottom: 12px;
+  flex: none;
 }
 
 .graph-shell {
-  margin-bottom: 16px;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid rgba(150, 126, 178, 0.16);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
 }
 
 .graph-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 10px;
-  border: 1px solid #e5e7eb;
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
-  background: #fff;
+  padding: 8px 10px;
+  border: 1px solid rgba(150, 126, 178, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
 .toolbar-left,
@@ -1542,18 +1578,14 @@ onBeforeUnmount(() => {
 }
 
 .flow-wrap {
-  position: relative;
-  height: 560px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 0 0 14px 14px;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  background: #fff;
 }
 
 .flow-wrap-3d {
   background: #05070f;
-  border-radius: 14px;
-  border-top: 1px solid #e5e7eb;
 }
 
 .flow {
@@ -1572,7 +1604,7 @@ onBeforeUnmount(() => {
 .graph-legend {
   position: absolute;
   left: 14px;
-  top: 14px;
+  top: 64px;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -1587,7 +1619,7 @@ onBeforeUnmount(() => {
 
 .legend-title {
   margin-bottom: 2px;
-  color: #64748b;
+  color: #77688c;
   font-size: 10px;
   font-weight: 700;
 }
@@ -1596,7 +1628,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #475569;
+  color: #77688c;
   font-size: 10px;
 }
 
@@ -1626,7 +1658,7 @@ onBeforeUnmount(() => {
   right: 8px;
   border: 0;
   background: transparent;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 17px;
   cursor: pointer;
 }
@@ -1639,14 +1671,14 @@ onBeforeUnmount(() => {
 
 .preview-label {
   margin-top: 3px;
-  color: #1e293b;
+  color: #4a3b5e;
   font-size: 15px;
   font-weight: 800;
 }
 
 .relation-preview p {
   margin: 7px 0 0;
-  color: #64748b;
+  color: #77688c;
   font-size: 11px;
   line-height: 1.65;
 }
@@ -1654,14 +1686,14 @@ onBeforeUnmount(() => {
 .preview-route {
   margin-top: 8px;
   padding-top: 7px;
-  border-top: 1px solid #f1f5f9;
-  color: #94a3b8;
+  border-top: 1px solid rgba(150, 126, 178, 0.12);
+  color: #a99cb8;
   font-size: 10px;
 }
 
 .path-banner {
   position: absolute;
-  top: 14px;
+  top: 64px;
   left: 50%;
   display: flex;
   align-items: center;
@@ -1697,14 +1729,14 @@ onBeforeUnmount(() => {
 .graph-status {
   position: absolute;
   right: 16px;
-  top: 14px;
+  top: 64px;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 5px 9px;
   border: 1px solid #e2e8f0;
   border-radius: 999px;
-  color: #64748b;
+  color: #77688c;
   background: rgba(255, 255, 255, 0.9);
   font-size: 10px;
   z-index: 3;
@@ -1734,26 +1766,23 @@ onBeforeUnmount(() => {
   margin-left: 2px;
   padding-left: 6px;
   border-left: 1px solid #e2e8f0;
-  color: #7c3aed;
+  color: #9b86c8;
 }
 
 .focus-chip button {
   border: 0;
   background: transparent;
-  color: #94a3b8;
+  color: #a99cb8;
   cursor: pointer;
 }
 
-.list-card {
-  margin-top: 0;
-}
-
 .list-head {
+  margin-bottom: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: #6b7280;
+  color: #77688c;
   font-size: 12px;
 }
 
@@ -1764,12 +1793,12 @@ onBeforeUnmount(() => {
 }
 
 .list-tip {
-  color: #7c3aed;
+  color: #9b86c8;
 }
 
 :deep(.is-hovered-row > td),
 :deep(.is-selected-row > td) {
-  background: #f5f3ff !important;
+  background: #f6f1fa !important;
 }
 
 .form-row {
@@ -1779,7 +1808,7 @@ onBeforeUnmount(() => {
 }
 
 .drawer-character {
-  color: #1e293b;
+  color: #4a3b5e;
 }
 
 .drawer-head {
@@ -1813,20 +1842,20 @@ onBeforeUnmount(() => {
 
 .drawer-identity {
   margin: 2px 0 5px;
-  color: #64748b;
+  color: #77688c;
   font-size: 11px;
 }
 
 .drawer-intro {
   margin: 16px 0;
-  color: #64748b;
+  color: #77688c;
   font-size: 12px;
   line-height: 1.8;
 }
 
 .drawer-section-title {
   margin-bottom: 8px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
   font-weight: 700;
 }
@@ -1836,22 +1865,22 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 3px;
   padding: 8px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
   cursor: pointer;
 }
 
 .drawer-relation-item:hover .drawer-relation-label {
-  color: #7c3aed;
+  color: #9b86c8;
 }
 
 .drawer-relation-label {
-  color: #334155;
+  color: #5b4b70;
   font-size: 12px;
   font-weight: 700;
 }
 
 .drawer-relation-people {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -1879,11 +1908,11 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .history-title {
-  color: #334155;
+  color: #5b4b70;
   font-size: 13px;
   font-weight: 700;
 }
@@ -1892,7 +1921,7 @@ onBeforeUnmount(() => {
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  color: #0891b2;
+  color: #8fa8c4;
   background: #ecfeff;
   font-size: 10px;
   font-weight: 500;
@@ -1901,7 +1930,7 @@ onBeforeUnmount(() => {
 .history-meta,
 .history-count {
   margin-top: 3px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
 }
 
@@ -1930,14 +1959,8 @@ onBeforeUnmount(() => {
 }
 
 .graph-shell.is-fullscreen {
-  padding: 12px;
-  background: #fff;
-  overflow: auto;
-}
-
-.graph-shell.is-fullscreen .flow-wrap {
-  height: calc(100vh - 86px);
-  border-radius: 0 0 14px 14px;
+  border: 0;
+  border-radius: 0;
 }
 
 @media (max-width: 900px) {
@@ -1953,26 +1976,29 @@ onBeforeUnmount(() => {
   .type-filter {
     width: calc(50% - 4px);
   }
-  .flow-wrap {
-    height: 480px;
-  }
   .graph-legend {
     display: none;
   }
 }
 
 @media (max-width: 800px) {
+  .relations-page {
+    height: auto;
+    min-height: 0;
+  }
+  .graph-shell {
+    height: 520px;
+    flex: none;
+  }
   .head {
     flex-direction: column;
+    align-items: flex-start;
   }
   .actions {
     flex-wrap: wrap;
   }
   .form-row {
     grid-template-columns: 1fr;
-  }
-  .flow-wrap {
-    height: 440px;
   }
   .relation-preview {
     right: 10px;

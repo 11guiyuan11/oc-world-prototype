@@ -136,7 +136,7 @@ const form = reactive({
   faction: '',
   age: '',
   avatarUrl: '',
-  themeColor: '#7c3aed',
+  themeColor: '#9b86c8',
   intro: '',
   longBio: '',
   appearance: '',
@@ -279,9 +279,9 @@ async function submit() {
   gap: 13px;
   margin-bottom: 16px;
   padding: 12px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 10px;
-  background: #fbfcfe;
+  background: #f6f1fa;
 }
 
 .avatar-editor {
@@ -311,7 +311,7 @@ async function submit() {
 }
 
 .avatar-hint {
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 9px;
 }
 
@@ -320,7 +320,7 @@ async function submit() {
   align-items: center;
   gap: 7px;
   margin-left: auto;
-  color: #64748b;
+  color: #77688c;
   font-size: 10px;
 }
 
@@ -336,8 +336,8 @@ async function submit() {
 .writing-tip {
   padding: 8px 10px;
   border-radius: 7px;
-  color: #8b5cf6;
-  background: #faf5ff;
+  color: #a996cf;
+  background: #f6f1fa;
   font-size: 9px;
 }
 
@@ -348,19 +348,19 @@ async function submit() {
   gap: 10px;
   margin-bottom: 14px;
   padding: 10px 12px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 9px;
-  background: #fbfcfe;
+  background: #f6f1fa;
 }
 
 .panel-intro b {
-  color: #334155;
+  color: #5b4b70;
   font-size: 11px;
 }
 
 .panel-intro p {
   margin: 3px 0 0;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
   line-height: 1.6;
 }
@@ -386,7 +386,7 @@ async function submit() {
 }
 
 .attribute-value {
-  color: #64748b;
+  color: #77688c;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   text-align: right;

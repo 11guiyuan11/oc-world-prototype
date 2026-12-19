@@ -7,7 +7,7 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <div v-if="character" class="character-detail">
-      <div class="detail-cover" :style="{ background: `linear-gradient(135deg, ${color}, #111827)` }">
+      <div class="detail-cover" :style="{ background: `linear-gradient(135deg, ${color}, #2b2338)` }">
         <div class="cover-orb" />
         <div class="cover-top">
           <span class="cover-label">CHARACTER FILE</span>
@@ -166,7 +166,7 @@ function formatTime(value) {
 <style scoped>
 .character-detail {
   min-height: 100%;
-  background: #f8fafc;
+  background: #f6f1fa;
 }
 
 .detail-cover {
@@ -277,7 +277,7 @@ function formatTime(value) {
   display: flex;
   gap: 6px;
   padding: 10px 22px;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid rgba(150, 126, 178, 0.14);
   background: #fff;
 }
 
@@ -295,7 +295,7 @@ function formatTime(value) {
 
 .profile-stats > div {
   padding: 9px 10px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 9px;
   background: #fff;
 }
@@ -306,20 +306,20 @@ function formatTime(value) {
 }
 
 .profile-stats b {
-  color: #334155;
+  color: #5b4b70;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 
 .profile-stats span {
   margin-top: 2px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .intro {
   margin: 0;
-  color: #475569;
+  color: #77688c;
   font-size: 12px;
   line-height: 1.8;
   white-space: pre-wrap;
@@ -333,8 +333,8 @@ function formatTime(value) {
 }
 
 .tag-row :deep(.el-tag) {
-  border-color: #eef2f7;
-  color: #64748b;
+  border-color: rgba(150, 126, 178, 0.14);
+  color: #77688c;
   font-size: 9px;
 }
 
@@ -349,11 +349,11 @@ function formatTime(value) {
 .detail-section {
   margin-top: 17px;
   padding-top: 14px;
-  border-top: 1px solid #eef2f7;
+  border-top: 1px solid rgba(150, 126, 178, 0.14);
 }
 
 .section-title {
-  color: #334155;
+  color: #5b4b70;
   font-size: 11px;
   font-weight: 750;
 }
@@ -365,13 +365,13 @@ function formatTime(value) {
 }
 
 .section-count {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .prose {
   margin: 7px 0 0;
-  color: #64748b;
+  color: #77688c;
   font-size: 11px;
   line-height: 1.85;
   white-space: pre-wrap;
@@ -388,7 +388,7 @@ function formatTime(value) {
   grid-template-columns: 58px minmax(0, 1fr) 28px;
   align-items: center;
   gap: 7px;
-  color: #64748b;
+  color: #77688c;
   font-size: 10px;
 }
 
@@ -396,7 +396,7 @@ function formatTime(value) {
   height: 5px;
   overflow: hidden;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
 }
 
 .attribute-track i {
@@ -406,7 +406,7 @@ function formatTime(value) {
 }
 
 .attribute-row b {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
   font-weight: 500;
   text-align: right;
@@ -426,9 +426,9 @@ function formatTime(value) {
   gap: 8px;
   width: 100%;
   padding: 7px;
-  border: 1px solid #eef2f7;
+  border: 1px solid rgba(150, 126, 178, 0.14);
   border-radius: 8px;
-  color: #475569;
+  color: #77688c;
   background: #fff;
   text-align: left;
   cursor: pointer;
@@ -436,8 +436,8 @@ function formatTime(value) {
 
 .relation-row:hover,
 .event-row:hover {
-  border-color: #ddd6fe;
-  background: #faf5ff;
+  border-color: #dcd3ec;
+  background: #f6f1fa;
 }
 
 .relation-name,
@@ -456,7 +456,7 @@ function formatTime(value) {
 .relation-name b,
 .event-copy b {
   overflow: hidden;
-  color: #334155;
+  color: #5b4b70;
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -465,20 +465,20 @@ function formatTime(value) {
 .relation-name small,
 .event-copy small {
   margin-top: 2px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
 }
 
 .relation-direction,
 .event-arrow {
-  color: #c4b5fd;
+  color: #cdc0e2;
   font-size: 12px;
 }
 
 .event-year {
   flex: none;
   width: 30px;
-  color: #7c3aed;
+  color: #9b86c8;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
@@ -486,7 +486,7 @@ function formatTime(value) {
 
 .section-empty {
   margin: 8px 0 0;
-  color: #a8b3c2;
+  color: #b3a8c4;
   font-size: 10px;
 }
 
@@ -496,8 +496,8 @@ function formatTime(value) {
   gap: 8px;
   margin-top: 20px;
   padding-top: 10px;
-  border-top: 1px solid #eef2f7;
-  color: #cbd5e1;
+  border-top: 1px solid rgba(150, 126, 178, 0.14);
+  color: #c3b9d1;
   font-size: 8px;
 }
 

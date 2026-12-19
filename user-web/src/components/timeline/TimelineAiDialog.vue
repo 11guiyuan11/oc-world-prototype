@@ -209,7 +209,7 @@ async function generate() {
   padding: 12px 14px;
   border: 1px solid #ede9fe;
   border-radius: 10px;
-  background: #faf5ff;
+  background: #f6f1fa;
 }
 
 .ai-mark {
@@ -220,7 +220,7 @@ async function generate() {
   height: 30px;
   border-radius: 8px;
   color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  background: linear-gradient(135deg, #9b86c8, #4f46e5);
   font-size: 10px;
   font-weight: 800;
 }
@@ -232,7 +232,7 @@ async function generate() {
 
 .ai-intro p {
   margin: 4px 0 0;
-  color: #8b5cf6;
+  color: #a996cf;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -259,7 +259,7 @@ async function generate() {
 }
 
 .ai-actions span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
@@ -270,7 +270,7 @@ async function generate() {
 .draft-area {
   margin-top: 18px;
   padding-top: 15px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .draft-head {
@@ -278,12 +278,12 @@ async function generate() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  color: #334155;
+  color: #5b4b70;
   font-size: 12px;
 }
 
 .draft-head span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
@@ -304,12 +304,12 @@ async function generate() {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .draft-year {
-  color: #6d28d9;
+  color: #8b76b8;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
@@ -324,19 +324,19 @@ async function generate() {
 }
 
 .draft-importance {
-  color: #7c3aed;
-  background: #f5f3ff;
+  color: #9b86c8;
+  background: #f6f1fa;
 }
 
 .draft-card h4 {
   margin: 5px 0 4px;
-  color: #1e293b;
+  color: #4a3b5e;
   font-size: 14px;
 }
 
 .draft-desc {
   margin: 0;
-  color: #64748b;
+  color: #77688c;
   font-size: 11px;
   line-height: 1.75;
 }
@@ -353,21 +353,21 @@ async function generate() {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .draft-character {
   padding: 1px 5px;
   border-radius: 4px;
-  color: #6d28d9;
-  background: #f5f3ff;
+  color: #8b76b8;
+  background: #f6f1fa;
 }
 
 .draft-reason {
   margin: 7px 0 0;
   padding-top: 6px;
-  border-top: 1px dashed #f1f5f9;
+  border-top: 1px dashed rgba(150, 126, 178, 0.12);
   color: #a8a29e;
   font-size: 9px;
 }
@@ -376,7 +376,7 @@ async function generate() {
   display: grid;
   place-items: center;
   min-height: 110px;
-  color: #cbd5e1;
+  color: #c3b9d1;
   text-align: center;
 }
 
@@ -387,7 +387,7 @@ async function generate() {
 .ai-placeholder p {
   max-width: 300px;
   margin: 4px 0 0;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   line-height: 1.6;
 }

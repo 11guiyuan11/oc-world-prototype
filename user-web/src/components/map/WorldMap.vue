@@ -110,7 +110,7 @@
           >
             <defs>
               <marker id="map-route-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#77688c" />
               </marker>
             </defs>
             <template v-if="showShapes">
@@ -237,7 +237,7 @@
     <el-drawer v-model="drawerVisible" title="地点详情" size="390px">
       <div v-if="selectedMarker" class="place-detail">
         <div class="place-head">
-          <div class="place-icon" :style="{ background: selectedMarker.color || '#7c3aed' }">
+          <div class="place-icon" :style="{ background: selectedMarker.color || '#9b86c8' }">
             {{ markerIcon(selectedMarker) }}
           </div>
           <div>
@@ -508,7 +508,7 @@ const markerForm = reactive({
   x: 0.5,
   y: 0.5,
   name: '',
-  color: '#7c3aed',
+  color: '#9b86c8',
   icon: '',
   markerType: 'CITY',
   importance: 0,
@@ -530,7 +530,7 @@ const shapeDialog = ref(false)
 const editingShapeId = ref(null)
 const editingShapeVersion = ref(0)
 const savingShape = ref(false)
-const shapeForm = reactive({ label: '', color: '#0ea5e9', opacity: 0.22, points: [] })
+const shapeForm = reactive({ label: '', color: '#8fa8c4', opacity: 0.22, points: [] })
 const draftShape = ref([])
 
 const routeDialog = ref(false)
@@ -563,12 +563,12 @@ let reconnectTimer
 let closedByUser = false
 
 const markerTypeOptions = [
-  { value: 'CITY', label: '城市', icon: '▣', color: '#7c3aed' },
-  { value: 'PORT', label: '港口', icon: '⚓', color: '#0891b2' },
-  { value: 'RUINS', label: '遗迹', icon: '◈', color: '#64748b' },
+  { value: 'CITY', label: '城市', icon: '▣', color: '#9b86c8' },
+  { value: 'PORT', label: '港口', icon: '⚓', color: '#8fa8c4' },
+  { value: 'RUINS', label: '遗迹', icon: '◈', color: '#77688c' },
   { value: 'FACTION', label: '势力', icon: '⚔', color: '#dc2626' },
   { value: 'DANGER', label: '危险区', icon: '⚠', color: '#f59e0b' },
-  { value: 'CUSTOM', label: '自定义', icon: '•', color: '#0ea5e9' }
+  { value: 'CUSTOM', label: '自定义', icon: '•', color: '#8fa8c4' }
 ]
 
 const markerTypeMap = Object.fromEntries(markerTypeOptions.map((item) => [item.value, item]))
@@ -656,7 +656,7 @@ function markerWrapperStyle(marker) {
 
 function markerPinStyle(marker) {
   return {
-    background: marker.color || markerTypeMap[marker.markerType]?.color || '#7c3aed',
+    background: marker.color || markerTypeMap[marker.markerType]?.color || '#9b86c8',
     transform: `translate(-50%, -100%) scale(${1 / Math.max(scale.value, 0.25)})`
   }
 }
@@ -701,9 +701,9 @@ function routeLabelPosition(route) {
 function shapeStyle(shape) {
   const style = shape.style || {}
   return {
-    fill: style.fill || style.stroke || '#0ea5e9',
+    fill: style.fill || style.stroke || '#8fa8c4',
     fillOpacity: style.fillOpacity ?? 0.22,
-    stroke: style.stroke || '#0ea5e9',
+    stroke: style.stroke || '#8fa8c4',
     strokeWidth: style.strokeWidth || 2,
     cursor: mode.value === 'edit' ? 'pointer' : 'default'
   }
@@ -902,7 +902,7 @@ function onViewportDoubleClick(event) {
   if (mode.value === 'edit' && tool.value === 'shape' && draftShape.value.length >= 3) {
     shapeForm.points = [...draftShape.value]
     shapeForm.label = ''
-    shapeForm.color = '#0ea5e9'
+    shapeForm.color = '#8fa8c4'
     shapeForm.opacity = 0.22
     editingShapeId.value = null
     editingShapeVersion.value = 0
@@ -1045,7 +1045,7 @@ function openAddMarker(x, y) {
     x,
     y,
     name: '',
-    color: '#7c3aed',
+    color: '#9b86c8',
     icon: '',
     markerType: 'CITY',
     importance: 0,
@@ -1066,7 +1066,7 @@ function openEditMarker(marker) {
     x: marker.x,
     y: marker.y,
     name: marker.name,
-    color: marker.color || '#7c3aed',
+    color: marker.color || '#9b86c8',
     icon: marker.icon || '',
     markerType: marker.markerType || 'CITY',
     importance: marker.importance || 0,
@@ -1165,7 +1165,7 @@ function onShapeClick(shape) {
   editingShapeId.value = shape.id
   editingShapeVersion.value = shape.version
   shapeForm.label = shape.label || ''
-  shapeForm.color = shape.style?.stroke || '#0ea5e9'
+  shapeForm.color = shape.style?.stroke || '#8fa8c4'
   shapeForm.opacity = shape.style?.fillOpacity ?? 0.22
   shapeForm.points = shape.points || []
   shapeDialog.value = true
@@ -1370,7 +1370,7 @@ async function exportMap() {
   exporting.value = true
   try {
     const dataUrl = await toPng(viewportRef.value, {
-      backgroundColor: '#f8fafc',
+      backgroundColor: '#f6f1fa',
       pixelRatio: 2,
       filter: (node) => !(node instanceof HTMLElement && node.classList?.contains('no-export'))
     })
@@ -1503,7 +1503,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .world-map {
   position: relative;
-  color: #1e293b;
+  color: #4a3b5e;
 }
 
 .map-toolbar {
@@ -1545,7 +1545,7 @@ onBeforeUnmount(() => {
   padding: 8px 12px;
   border: 1px solid #e2e8f0;
   border-top: 0;
-  background: #f8fafc;
+  background: #f6f1fa;
   font-size: 11px;
 }
 
@@ -1553,11 +1553,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #94a3b8;
+  color: #a99cb8;
 }
 
 .zoom-label {
-  color: #475569;
+  color: #77688c;
   font-weight: 700;
 }
 
@@ -1575,7 +1575,7 @@ onBeforeUnmount(() => {
   border: 1px solid #e2e8f0;
   border-top: 0;
   border-radius: 0 0 14px 14px;
-  background: #f8fafc;
+  background: #f6f1fa;
   overflow: hidden;
 }
 
@@ -1588,7 +1588,7 @@ onBeforeUnmount(() => {
   touch-action: none;
   background:
     radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.06), transparent 30%),
-    #f8fafc;
+    #f6f1fa;
 }
 
 .map-viewport:active {
@@ -1609,7 +1609,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: fill;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
   user-select: none;
   pointer-events: none;
 }
@@ -1621,7 +1621,7 @@ onBeforeUnmount(() => {
   height: 100%;
   min-width: 520px;
   min-height: 360px;
-  background: #f8fafc;
+  background: #f6f1fa;
 }
 
 .map-vector-layer {
@@ -1651,7 +1651,7 @@ onBeforeUnmount(() => {
 .draft-shape,
 .draft-route {
   fill: none;
-  stroke: #0ea5e9;
+  stroke: #8fa8c4;
   stroke-width: 2;
   stroke-dasharray: 6 5;
   pointer-events: none;
@@ -1740,7 +1740,7 @@ onBeforeUnmount(() => {
   padding: 3px 7px;
   border: 1px solid rgba(226, 232, 240, 0.9);
   border-radius: 999px;
-  color: #334155;
+  color: #5b4b70;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
   font-size: 10px;
@@ -1763,7 +1763,7 @@ onBeforeUnmount(() => {
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
   z-index: 5;
-  color: #64748b;
+  color: #77688c;
   font-size: 10px;
 }
 
@@ -1791,7 +1791,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #475569;
+  color: #77688c;
   font-size: 10px;
 }
 
@@ -1830,7 +1830,7 @@ onBeforeUnmount(() => {
 
 .minimap-viewport {
   position: absolute;
-  border: 2px solid #7c3aed;
+  border: 2px solid #9b86c8;
   background: rgba(124, 58, 237, 0.08);
   pointer-events: none;
 }
@@ -1855,7 +1855,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 9px 2px 0;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
 }
 
@@ -1890,20 +1890,20 @@ onBeforeUnmount(() => {
 
 .place-description {
   margin: 16px 0 8px;
-  color: #475569;
+  color: #77688c;
   font-size: 12px;
   line-height: 1.8;
 }
 
 .place-coords {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
 }
 
 .place-links {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .place-link {
@@ -1911,14 +1911,14 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 8px 0;
-  border-bottom: 1px solid #f8fafc;
-  color: #64748b;
+  border-bottom: 1px solid #f6f1fa;
+  color: #77688c;
   font-size: 11px;
   cursor: pointer;
 }
 
 .place-link b {
-  color: #7c3aed;
+  color: #9b86c8;
 }
 
 .place-actions {
@@ -1935,7 +1935,7 @@ onBeforeUnmount(() => {
 }
 
 .coord {
-  color: #64748b;
+  color: #77688c;
   font-size: 12px;
 }
 
@@ -1949,25 +1949,25 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .history-title {
-  color: #334155;
+  color: #5b4b70;
   font-size: 13px;
   font-weight: 700;
 }
 
 .history-badge {
   margin-left: 6px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   font-weight: 400;
 }
 
 .history-meta {
   margin-top: 4px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
 }
 

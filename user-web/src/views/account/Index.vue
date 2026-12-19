@@ -166,10 +166,10 @@ const ledgerQuery = reactive({ current: 1, size: 10 })
 const profile = reactive({
   nickname: '',
   avatarUrl: '',
-  themeColor: '#7c3aed',
+  themeColor: '#9b86c8',
   homeBackground: ''
 })
-const presetColors = ['#7c3aed', '#0891b2', '#059669', '#ea580c', '#db2777', '#111827']
+const presetColors = ['#9b86c8', '#8fa8c4', '#059669', '#ea580c', '#db2777', '#2b2338']
 
 const storageText = computed(() => {
   if (!account.value) return '-'
@@ -297,13 +297,13 @@ onMounted(async () => {
 
 .head p {
   margin: 0;
-  color: #6b7280;
+  color: #77688c;
   font-size: 12px;
 }
 
 .label {
   font-size: 12px;
-  color: #6b7280;
+  color: #77688c;
 }
 
 .value {
@@ -314,7 +314,7 @@ onMounted(async () => {
 
 .sub {
   font-size: 12px;
-  color: #9ca3af;
+  color: #a99cb8;
 }
 
 .profile-form {
@@ -331,7 +331,7 @@ onMounted(async () => {
   width: 64px;
   height: 64px;
   border-radius: 14px;
-  background: var(--el-color-primary, #7c3aed);
+  background: var(--el-color-primary, #9b86c8);
   color: #fff;
   display: flex;
   align-items: center;
@@ -350,7 +350,7 @@ onMounted(async () => {
 
 .appearance-label {
   font-size: 12px;
-  color: #6b7280;
+  color: #77688c;
   margin: 2px 0 8px;
 }
 
@@ -370,7 +370,7 @@ onMounted(async () => {
 }
 
 .swatch.active {
-  border-color: #111827;
+  border-color: #2b2338;
   box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
 }
 
@@ -385,13 +385,13 @@ onMounted(async () => {
   width: 150px;
   height: 82px;
   border-radius: 10px;
-  background: #f3f4f6;
+  background: #f6f1fa;
   background-size: cover;
   background-position: center;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9ca3af;
+  color: #a99cb8;
   font-size: 11px;
   overflow: hidden;
 }
@@ -436,7 +436,7 @@ onMounted(async () => {
 .ledger-head {
   display: flex;
   justify-content: space-between;
-  color: #6b7280;
+  color: #77688c;
   font-size: 12px;
 }
 

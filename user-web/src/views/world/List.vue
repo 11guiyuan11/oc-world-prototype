@@ -230,9 +230,9 @@ function coverStyle(world) {
       backgroundPosition: 'center'
     }
   }
-  const colors = ['#7c3aed', '#2563eb', '#db2777', '#0891b2', '#ea580c']
+  const colors = ['#9b86c8', '#2563eb', '#db2777', '#8fa8c4', '#ea580c']
   const color = colors[Number(world.id || 0) % colors.length]
-  return { background: `linear-gradient(135deg, ${color}, #111827)` }
+  return { background: `linear-gradient(135deg, ${color}, #2b2338)` }
 }
 
 async function loadWorkspaces() {
@@ -414,7 +414,7 @@ h1 {
 
 .sub {
   margin: 0;
-  color: #6b7280;
+  color: #77688c;
   font-size: 13px;
 }
 
@@ -441,7 +441,7 @@ h1 {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
   gap: 16px;
   min-height: 240px;
 }
@@ -452,7 +452,7 @@ h1 {
 }
 
 .cover {
-  height: 130px;
+  height: 112px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -486,7 +486,7 @@ h3 {
 
 .tagline {
   margin: 0;
-  color: #6b7280;
+  color: #77688c;
   font-size: 13px;
   min-height: 20px;
   overflow: hidden;
@@ -502,12 +502,12 @@ h3 {
 }
 
 .meta {
-  color: #9ca3af;
+  color: #a99cb8;
   font-size: 11px;
 }
 
 .actions {
-  border-top: 1px solid #f3f4f6;
+  border-top: 1px solid #f6f1fa;
   padding-top: 8px;
   display: flex;
   justify-content: flex-end;
@@ -541,11 +541,11 @@ h3 {
   height: 72px;
   border-radius: 8px;
   object-fit: cover;
-  background: #f3f4f6;
+  background: #f6f1fa;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9ca3af;
+  color: #a99cb8;
   font-size: 12px;
 }
 

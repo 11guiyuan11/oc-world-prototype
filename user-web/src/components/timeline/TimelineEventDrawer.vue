@@ -24,7 +24,7 @@
             {{ typeMeta.icon }} {{ typeMeta.label }}
           </span>
           <span v-if="event.importance" class="importance-chip">{{ importanceText(event.importance) }}</span>
-          <span v-if="era" class="era-chip" :style="{ color: era.color || '#7c3aed', background: `${era.color || '#7c3aed'}12` }">
+          <span v-if="era" class="era-chip" :style="{ color: era.color || '#9b86c8', background: `${era.color || '#9b86c8'}12` }">
             {{ era.name }} · {{ era.startYear }}–{{ era.endYear }}
           </span>
         </div>
@@ -188,7 +188,7 @@ function formatTime(value) {
 }
 
 .detail-date b {
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 26px;
   font-variant-numeric: tabular-nums;
   font-weight: 850;
@@ -196,7 +196,7 @@ function formatTime(value) {
 }
 
 .detail-date span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
 }
 
@@ -222,8 +222,8 @@ function formatTime(value) {
 }
 
 .importance-chip {
-  color: #7c3aed;
-  background: #f5f3ff;
+  color: #9b86c8;
+  background: #f6f1fa;
 }
 
 .era-chip {
@@ -232,7 +232,7 @@ function formatTime(value) {
 
 .detail-body h2 {
   margin: 0 0 6px;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 22px;
   font-weight: 850;
   line-height: 1.35;
@@ -240,7 +240,7 @@ function formatTime(value) {
 
 .detail-meta-line {
   margin: 0 0 16px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -254,7 +254,7 @@ function formatTime(value) {
 }
 
 .description-block {
-  color: #475569;
+  color: #77688c;
   font-size: 13px;
   line-height: 1.9;
 }
@@ -265,7 +265,7 @@ function formatTime(value) {
 }
 
 .empty-description {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 12px;
 }
 
@@ -279,15 +279,15 @@ function formatTime(value) {
 .tag {
   padding: 2px 6px;
   border-radius: 4px;
-  color: #64748b;
-  background: #f8fafc;
+  color: #77688c;
+  background: #f6f1fa;
   font-size: 10px;
 }
 
 .detail-section {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .section-title {
@@ -295,13 +295,13 @@ function formatTime(value) {
   align-items: center;
   gap: 6px;
   margin-bottom: 9px;
-  color: #334155;
+  color: #5b4b70;
   font-size: 11px;
   font-weight: 750;
 }
 
 .section-title span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   font-weight: 400;
 }
@@ -316,12 +316,12 @@ function formatTime(value) {
   align-items: center;
   gap: 9px;
   padding: 7px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(150, 126, 178, 0.12);
   border-radius: 9px;
 }
 
 .character-card :deep(.el-avatar) {
-  color: #6d28d9;
+  color: #8b76b8;
   background: #ede9fe;
 }
 
@@ -331,13 +331,13 @@ function formatTime(value) {
 }
 
 .character-card b {
-  color: #334155;
+  color: #5b4b70;
   font-size: 12px;
 }
 
 .character-card span {
   margin-top: 2px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -352,17 +352,17 @@ function formatTime(value) {
   gap: 9px;
   width: 100%;
   padding: 8px 9px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(150, 126, 178, 0.12);
   border-radius: 8px;
-  color: #475569;
+  color: #77688c;
   background: #fff;
   text-align: left;
   cursor: pointer;
 }
 
 .link-item:hover {
-  border-color: #ddd6fe;
-  background: #faf5ff;
+  border-color: #dcd3ec;
+  background: #f6f1fa;
 }
 
 .link-icon {
@@ -371,8 +371,8 @@ function formatTime(value) {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  color: #7c3aed;
-  background: #f3e8ff;
+  color: #9b86c8;
+  background: #f6f1fa;
   font-size: 12px;
 }
 
@@ -392,12 +392,12 @@ function formatTime(value) {
 
 .link-text small {
   margin-top: 1px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
 .link-arrow {
-  color: #c4b5fd;
+  color: #cdc0e2;
   font-size: 12px;
 }
 
@@ -411,20 +411,20 @@ function formatTime(value) {
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(150, 126, 178, 0.12);
   border-radius: 7px;
-  color: #475569;
+  color: #77688c;
   background: #fff;
   text-align: left;
   cursor: pointer;
 }
 
 .related-item:hover {
-  border-color: #ddd6fe;
+  border-color: #dcd3ec;
 }
 
 .related-item span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -443,7 +443,7 @@ function formatTime(value) {
   gap: 8px;
   margin-top: 22px;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid rgba(150, 126, 178, 0.12);
 }
 
 .nav-actions {
@@ -452,7 +452,7 @@ function formatTime(value) {
 }
 
 .readonly-mark {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
   letter-spacing: 0.04em;
 }
@@ -464,7 +464,7 @@ function formatTime(value) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 22px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid rgba(150, 126, 178, 0.12);
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
 }

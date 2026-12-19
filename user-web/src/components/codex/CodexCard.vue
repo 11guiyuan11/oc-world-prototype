@@ -60,7 +60,7 @@ const emit = defineEmits(['open', 'edit', 'delete', 'pin'])
 const meta = computed(() => categoryMeta(props.entry.category))
 const coverStyle = computed(() => props.entry.coverUrl
   ? {}
-  : { background: `linear-gradient(135deg, ${meta.value.color}, #111827)` })
+  : { background: `linear-gradient(135deg, ${meta.value.color}, #2b2338)` })
 
 function formatDate(value) {
   return value ? String(value).replace('T', ' ').slice(0, 10) : '—'
@@ -78,7 +78,7 @@ function onCommand(command) {
 .codex-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid #e8edf4;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 13px;
   background: #fff;
   cursor: pointer;
@@ -86,18 +86,18 @@ function onCommand(command) {
 }
 
 .codex-card:hover {
-  border-color: #c4b5fd;
-  box-shadow: 0 12px 28px rgba(76, 29, 149, 0.08);
+  border-color: #cdc0e2;
+  box-shadow: 0 12px 28px rgba(120, 100, 150, 0.12);
   transform: translateY(-2px);
 }
 
 .codex-card:focus-visible {
-  outline: 2px solid #8b5cf6;
+  outline: 2px solid #a996cf;
   outline-offset: 2px;
 }
 
 .codex-card.pinned {
-  border-color: #ddd6fe;
+  border-color: #dcd3ec;
 }
 
 .card-cover {
@@ -118,7 +118,7 @@ function onCommand(command) {
 }
 
 .card-cover.has-image {
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
 }
 
 .card-cover img {
@@ -184,7 +184,7 @@ function onCommand(command) {
 .card-head h3 {
   margin: 0;
   overflow: hidden;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 14px;
   font-weight: 800;
   line-height: 1.35;
@@ -196,7 +196,7 @@ function onCommand(command) {
   flex: none;
   width: 22px;
   height: 22px;
-  color: #94a3b8;
+  color: #a99cb8;
 }
 
 .summary {
@@ -204,7 +204,7 @@ function onCommand(command) {
   min-height: 34px;
   margin: 5px 0 7px;
   overflow: hidden;
-  color: #64748b;
+  color: #77688c;
   font-size: 10px;
   line-height: 1.65;
   -webkit-box-orient: vertical;
@@ -221,12 +221,12 @@ function onCommand(command) {
 }
 
 .tags span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
 }
 
 .tag-more {
-  color: #cbd5e1;
+  color: #c3b9d1;
 }
 
 .card-foot {
@@ -235,8 +235,8 @@ function onCommand(command) {
   gap: 6px;
   margin-top: 8px;
   padding-top: 6px;
-  border-top: 1px solid #f6f8fb;
-  color: #cbd5e1;
+  border-top: 1px solid rgba(150, 126, 178, 0.10);
+  color: #c3b9d1;
   font-size: 8px;
 }
 

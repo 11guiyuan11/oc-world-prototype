@@ -65,6 +65,6 @@ onMounted(async () => {
 .state {
   padding: 40px;
   text-align: center;
-  color: #6b7280;
+  color: #77688c;
 }
 </style>

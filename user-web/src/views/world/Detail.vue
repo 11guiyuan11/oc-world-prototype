@@ -63,6 +63,8 @@
         </div>
       </div>
 
+      <AchievementStrip class="detail-achv" :items="worldMedals" />
+
       <div class="overview-grid">
         <section class="quick-panel">
           <div class="panel-head">
@@ -261,6 +263,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import WorldTabs from '@/components/WorldTabs.vue'
 import CharacterCard from '@/components/character/CharacterCard.vue'
+import AchievementStrip from '@/components/gamify/AchievementStrip.vue'
+import { worldAchievements } from '@/utils/gamify'
 import CharacterDetailDrawer from '@/components/character/CharacterDetailDrawer.vue'
 import CharacterEditorDialog from '@/components/character/CharacterEditorDialog.vue'
 import WorldEditorDialog from '@/components/character/WorldEditorDialog.vue'
@@ -316,9 +320,10 @@ const coverStyle = computed(() => {
       backgroundPosition: 'center'
     }
   }
-  return { background: 'linear-gradient(120deg, #111827, #1f2937 58%, #312e81)' }
+  return { background: 'linear-gradient(120deg, #2b2338, #1f2937 58%, #312e81)' }
 })
 
+const worldMedals = computed(() => worldAchievements({ facets: facets.value, overview }))
 const topFactions = computed(() => (facets.value?.factions || []).slice(0, 4))
 const recentCharacters = computed(() => characters.value.slice(0, 3))
 const maxFactionCount = computed(() => Math.max(1, ...topFactions.value.map((faction) => faction.count)))
@@ -332,7 +337,7 @@ const quickCards = computed(() => [
     title: '关系网络',
     hint: '梳理人物之间的连接',
     icon: '⌘',
-    color: '#7c3aed',
+    color: '#9b86c8',
     count: overview.relations,
     to: `/worlds/${worldId}/relations`
   },
@@ -341,7 +346,7 @@ const quickCards = computed(() => [
     title: '编年史',
     hint: '把世界大事写进时间轴',
     icon: '◷',
-    color: '#0ea5e9',
+    color: '#8fa8c4',
     count: overview.events,
     to: `/worlds/${worldId}/timeline`
   },
@@ -350,7 +355,7 @@ const quickCards = computed(() => [
     title: '图鉴与地图',
     hint: '沉淀地点、组织与设定',
     icon: '▤',
-    color: '#0891b2',
+    color: '#8fa8c4',
     count: overview.codex,
     to: `/worlds/${worldId}/codex`
   },
@@ -575,11 +580,12 @@ onMounted(async () => {
 
 <style scoped>
 .detail-page {
+  container-type: inline-size;
   width: 100%;
   max-width: 1240px;
   min-width: 0;
   margin: 0 auto;
-  color: #1e293b;
+  color: #4a3b5e;
 }
 
 .world-hero {
@@ -589,7 +595,7 @@ onMounted(async () => {
   overflow: hidden;
   border-radius: 20px;
   color: #fff;
-  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.13);
+  box-shadow: 0 18px 44px rgba(120, 100, 150, 0.16);
 }
 
 .hero-shade {
@@ -628,7 +634,7 @@ onMounted(async () => {
 }
 
 .hero-badge.soft {
-  color: #c4b5fd;
+  color: #cdc0e2;
 }
 
 .hero-actions {
@@ -645,7 +651,7 @@ onMounted(async () => {
 
 .hero-kicker {
   margin: 0 0 5px;
-  color: #a78bfa;
+  color: #b7a6d6;
   font-size: 8px;
   font-weight: 750;
   letter-spacing: 0.18em;
@@ -674,7 +680,7 @@ onMounted(async () => {
 
 .hero-tags :deep(.el-tag) {
   border: 1px solid rgba(196, 181, 253, 0.35);
-  color: #ddd6fe;
+  color: #dcd3ec;
   background: rgba(124, 58, 237, 0.22);
   font-size: 11px;
 }
@@ -713,28 +719,28 @@ onMounted(async () => {
 
 .stat-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
   gap: 8px;
   margin-bottom: 13px;
 }
 
 .stat-card {
   padding: 10px 13px;
-  border: 1px solid #edf0f5;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 11px;
   background: #fff;
 }
 
 .stat-card .stat-label {
   display: block;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .stat-card b {
   display: inline-block;
   margin-top: 1px;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 22px;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -744,13 +750,17 @@ onMounted(async () => {
   display: block;
   margin-top: 1px;
   margin-left: 0;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
+}
+
+.detail-achv {
+  margin-bottom: 13px;
 }
 
 .overview-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.8fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(268px, 0.8fr);
   gap: 12px;
   align-items: start;
   margin-bottom: 24px;
@@ -759,7 +769,7 @@ onMounted(async () => {
 .quick-panel,
 .world-side .side-card,
 .roster-section {
-  border: 1px solid #edf0f5;
+  border: 1px solid rgba(150, 126, 178, 0.16);
   border-radius: 13px;
   background: #fff;
 }
@@ -772,7 +782,7 @@ onMounted(async () => {
 .panel-head h2,
 .section-head h2 {
   margin: 0 0 3px;
-  color: #0f172a;
+  color: #4a3b5e;
   font-size: 16px;
   font-weight: 800;
 }
@@ -780,7 +790,7 @@ onMounted(async () => {
 .panel-head p,
 .section-head p {
   margin: 0;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -796,17 +806,17 @@ onMounted(async () => {
   align-items: center;
   gap: 8px;
   padding: 11px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(150, 126, 178, 0.12);
   border-radius: 9px;
-  background: #fcfdff;
+  background: #f6f1fa;
   text-align: left;
   cursor: pointer;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
 
 .quick-card:hover {
-  border-color: #ddd6fe;
-  background: #faf5ff;
+  border-color: #dcd3ec;
+  background: #f6f1fa;
 }
 
 .quick-icon {
@@ -830,28 +840,28 @@ onMounted(async () => {
 }
 
 .quick-copy b {
-  color: #334155;
+  color: #5b4b70;
   font-size: 11px;
 }
 
 .quick-copy small {
   margin-top: 2px;
   overflow: hidden;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .quick-count {
-  color: #334155;
+  color: #5b4b70;
   font-size: 17px;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
 }
 
 .quick-arrow {
-  color: #c4b5fd;
+  color: #cdc0e2;
   font-size: 11px;
 }
 
@@ -862,18 +872,18 @@ onMounted(async () => {
   gap: 5px;
   margin-top: 13px;
   padding-top: 11px;
-  border-top: 1px solid #f6f8fb;
+  border-top: 1px solid rgba(150, 126, 178, 0.10);
 }
 
 .panel-tags > span {
   margin-right: 3px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .panel-tags :deep(.el-tag) {
-  border-color: #eef2f7;
-  color: #64748b;
+  border-color: rgba(150, 126, 178, 0.14);
+  color: #77688c;
   font-size: 9px;
 }
 
@@ -886,21 +896,21 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 5px;
-  color: #64748b;
+  color: #77688c;
   font-size: 9px;
   font-weight: 700;
 }
 
 .panel-subhead small {
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 8px;
   font-weight: 400;
 }
 
 .recent-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 6px;
 }
 
 .recent-character {
@@ -909,17 +919,17 @@ onMounted(async () => {
   gap: 5px;
   min-width: 0;
   padding: 5px 6px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(150, 126, 178, 0.12);
   border-radius: 6px;
-  color: #475569;
+  color: #77688c;
   background: #fff;
   text-align: left;
   cursor: pointer;
 }
 
 .recent-character:hover {
-  border-color: #ddd6fe;
-  background: #faf5ff;
+  border-color: #dcd3ec;
+  background: #f6f1fa;
 }
 
 .recent-character > span {
@@ -930,9 +940,9 @@ onMounted(async () => {
 }
 
 .recent-character > small {
-  display: none;
+  margin-left: auto;
   overflow: hidden;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -949,7 +959,7 @@ onMounted(async () => {
 
 .side-title {
   margin-bottom: 8px;
-  color: #334155;
+  color: #5b4b70;
   font-size: 10px;
   font-weight: 750;
 }
@@ -963,12 +973,12 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 9px;
 }
 
 .fact-list b {
-  color: #475569;
+  color: #77688c;
   font-weight: 600;
 }
 
@@ -982,7 +992,7 @@ onMounted(async () => {
   grid-template-columns: 70px minmax(0, 1fr) 18px;
   align-items: center;
   gap: 6px;
-  color: #64748b;
+  color: #77688c;
   font-size: 9px;
 }
 
@@ -990,18 +1000,18 @@ onMounted(async () => {
   height: 5px;
   overflow: hidden;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
 }
 
 .faction-track i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #a78bfa, #7c3aed);
+  background: linear-gradient(90deg, #b7a6d6, #9b86c8);
 }
 
 .faction-row b {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 8px;
   font-weight: 500;
   text-align: right;
@@ -1009,7 +1019,7 @@ onMounted(async () => {
 
 .side-empty {
   margin: 0;
-  color: #cbd5e1;
+  color: #c3b9d1;
   font-size: 9px;
   line-height: 1.6;
 }
@@ -1017,7 +1027,7 @@ onMounted(async () => {
 .completion-row {
   display: flex;
   justify-content: space-between;
-  color: #64748b;
+  color: #77688c;
   font-size: 9px;
 }
 
@@ -1026,19 +1036,19 @@ onMounted(async () => {
   margin-top: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: rgba(150, 126, 178, 0.12);
 }
 
 .completion-track i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #67e8f9, #0891b2);
+  background: linear-gradient(90deg, #67e8f9, #8fa8c4);
 }
 
 .completion-card p {
   margin: 7px 0 0;
-  color: #a8b3c2;
+  color: #b3a8c4;
   font-size: 8px;
   line-height: 1.6;
 }
@@ -1056,7 +1066,7 @@ onMounted(async () => {
 
 .section-head h2 span {
   margin-left: 4px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 11px;
   font-weight: 400;
 }
@@ -1068,9 +1078,9 @@ onMounted(async () => {
   gap: 7px;
   margin: 13px 0;
   padding: 9px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(150, 126, 178, 0.12);
   border-radius: 9px;
-  background: #fbfcfe;
+  background: #f6f1fa;
 }
 
 .roster-search {
@@ -1092,7 +1102,7 @@ onMounted(async () => {
 .filter-reset {
   padding-left: 2px;
   padding-right: 2px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -1102,8 +1112,8 @@ onMounted(async () => {
 
 .character-grid.mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fill, minmax(296px, 1fr));
+  gap: 10px;
 }
 
 .character-grid.mode-list {
@@ -1125,23 +1135,10 @@ onMounted(async () => {
   min-height: 400px;
 }
 
-@media (max-width: 1100px) {
+/* 断点跟随内容区实际宽度：ATLAS 外壳会吃掉约 490px，视口断点不再准确 */
+@container (max-width: 780px) {
   .overview-grid {
-    grid-template-columns: minmax(0, 1.3fr) minmax(250px, 0.8fr);
-  }
-
-  .character-grid.mode-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stat-strip {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 900px) {
-  .overview-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .world-side {
@@ -1151,9 +1148,19 @@ onMounted(async () => {
   .completion-card {
     grid-column: 1 / -1;
   }
+}
 
-  .stat-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@container (max-width: 520px) {
+  .world-side {
+    grid-template-columns: 1fr;
+  }
+
+  .completion-card {
+    grid-column: auto;
+  }
+
+  .quick-grid {
+    grid-template-columns: 1fr;
   }
 }
 

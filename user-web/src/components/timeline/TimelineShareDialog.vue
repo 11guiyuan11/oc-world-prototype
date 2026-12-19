@@ -90,7 +90,7 @@ const form = reactive({
   slug: '',
   title: '',
   subtitle: '',
-  themeColor: '#7c3aed',
+  themeColor: '#9b86c8',
   showDescriptions: true,
   showCharacters: true,
   showImages: true,
@@ -119,7 +119,7 @@ async function load() {
     form.slug = data.slug || ''
     form.title = data.title || `${props.worldName || '我的世界'} · 编年史`
     form.subtitle = data.subtitle || ''
-    form.themeColor = data.themeColor || '#7c3aed'
+    form.themeColor = data.themeColor || '#9b86c8'
     form.showDescriptions = data.showDescriptions !== false
     form.showCharacters = data.showCharacters !== false
     form.showImages = data.showImages !== false
@@ -190,7 +190,7 @@ function openLink() {
   padding: 12px 14px;
   border: 1px solid #ede9fe;
   border-radius: 10px;
-  background: #faf5ff;
+  background: #f6f1fa;
 }
 
 .share-switch b {
@@ -201,7 +201,7 @@ function openLink() {
 .share-switch p {
   max-width: 430px;
   margin: 4px 0 0;
-  color: #8b5cf6;
+  color: #a996cf;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -215,7 +215,7 @@ function openLink() {
 .hint {
   display: inline-block;
   padding-top: 7px;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 
@@ -230,7 +230,7 @@ function openLink() {
   padding: 12px;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  background: #f8fafc;
+  background: #f6f1fa;
 }
 
 .link-head {
@@ -238,12 +238,12 @@ function openLink() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  color: #475569;
+  color: #77688c;
   font-size: 11px;
 }
 
 .link-head span {
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 10px;
 }
 

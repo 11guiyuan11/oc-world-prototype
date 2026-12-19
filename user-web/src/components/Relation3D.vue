@@ -27,6 +27,9 @@
           </template>
         </el-dropdown>
         <el-button size="small" @click="resetView">重置视角</el-button>
+        <el-button size="small" @click="emit('toggle-fullscreen')">
+          {{ fullscreen ? '退出全屏' : '全屏' }}
+        </el-button>
         <el-button size="small" @click="toggleBloom">{{ bloomEnabled ? '辉光' : '辉光关' }}</el-button>
         <el-button size="small" @click="toggleDof">{{ dofEnabled ? '景深' : '景深关' }}</el-button>
       </div>
@@ -92,6 +95,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import {
   forceCenter,
   forceCollide,
@@ -114,8 +118,11 @@ import { useAuthStore } from '@/stores/auth'
 const props = defineProps({
   characters: { type: Array, default: () => [] },
   relations: { type: Array, default: () => [] },
-  worldId: { type: [Number, String], default: 'default' }
+  worldId: { type: [Number, String], default: 'default' },
+  fullscreen: { type: Boolean, default: false }
 })
+
+const emit = defineEmits(['toggle-fullscreen'])
 
 const auth = useAuthStore()
 const container = ref()
@@ -199,6 +206,11 @@ const nodeLabels = []
 const tempQuat = new THREE.Quaternion()
 const tempSpin = new THREE.Quaternion()
 const Z_AXIS = new THREE.Vector3(0, 0, 1)
+const tempSpinB = new THREE.Quaternion()
+const wobbleEuler = new THREE.Euler()
+const BASE_EMISSIVE = 0.5
+const HOVER_EMISSIVE = 1.35
+const SELECT_EMISSIVE = 1.9
 
 function createGlowTexture() {
   const size = 128
@@ -298,6 +310,88 @@ function createDotTexture() {
   return texture
 }
 
+// 连线纹理：沿管长方向重复，实线 / 虚线 / 点线共用同一套 UV
+function createEdgeStripTexture(kind) {
+  const width = 64
+  const height = 4
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  ctx.clearRect(0, 0, width, height)
+  ctx.fillStyle = '#ffffff'
+  if (kind === 'dotted') ctx.fillRect(0, 0, width * 0.22, height)
+  else if (kind === 'dashed') ctx.fillRect(0, 0, width * 0.62, height)
+  else ctx.fillRect(0, 0, width, height)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.wrapS = THREE.RepeatWrapping
+  texture.wrapT = THREE.ClampToEdgeWrapping
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
+// 能量流纹理：一条带拖尾的亮带，配合 offset 动画沿连线奔跑
+function createEnergyBandTexture() {
+  const width = 128
+  const height = 4
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  const gradient = ctx.createLinearGradient(0, 0, width, 0)
+  gradient.addColorStop(0, 'rgba(255,255,255,0)')
+  gradient.addColorStop(0.7, 'rgba(255,255,255,0.08)')
+  gradient.addColorStop(0.9, 'rgba(255,255,255,0.95)')
+  gradient.addColorStop(0.97, 'rgba(255,255,255,0.45)')
+  gradient.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, width, height)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.wrapS = THREE.RepeatWrapping
+  texture.wrapT = THREE.ClampToEdgeWrapping
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
+// 轮廓辉光壳：背面渲染 + 菲涅尔，只在晶体外缘留一圈光边
+function createRimMaterial(color) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uPower: { value: 2.2 },
+      uIntensity: { value: 0.85 }
+    },
+    vertexShader: `
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - worldPos.xyz);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uPower;
+      uniform float uIntensity;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main() {
+        float facing = abs(dot(normalize(vNormalW), normalize(vViewDir)));
+        float fresnel = pow(1.0 - facing, uPower);
+        gl_FragColor = vec4(uColor * fresnel * uIntensity, fresnel);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.BackSide
+  })
+}
+
 // 关系名标签：悬停连线时浮现在曲线中点
 function createRelationLabelSprite(relation, color) {
   const text = relation.label || relation.type || '关系'
@@ -366,11 +460,11 @@ function createStarShape() {
 
 function createCrystalGeometry() {
   const geometry = new THREE.ExtrudeGeometry(createStarShape(), {
-    depth: 0.16,
+    depth: 0.42,
     bevelEnabled: true,
-    bevelThickness: 0.045,
-    bevelSize: 0.045,
-    bevelSegments: 2,
+    bevelThickness: 0.17,
+    bevelSize: 0.1,
+    bevelSegments: 3,
     curveSegments: 1
   })
   geometry.center()
@@ -454,6 +548,12 @@ function initScene() {
   renderer.setSize(width, height)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.0
+
+  // 环境反射：给晶体材质提供高光来源，否则金属度只会发灰
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environmentIntensity = 0.55
+  pmrem.dispose()
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'
   canvasHost.value.appendChild(renderer.domElement)
 
@@ -605,30 +705,55 @@ function createGalaxyTexture() {
   const bandY = height * 0.54
   const bandHalf = height * 0.22
 
-  const drawBlob = (x, y, rx, ry, color, alpha) => {
+  const drawBlob = (x, y, rx, ry, color, alpha, rotation = 0) => {
     const radius = Math.max(rx, ry)
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius)
+    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
     gradient.addColorStop(0, 'rgba(' + color + ',' + alpha.toFixed(3) + ')')
+    gradient.addColorStop(0.55, 'rgba(' + color + ',' + (alpha * 0.42).toFixed(3) + ')')
     gradient.addColorStop(1, 'rgba(' + color + ',0)')
     ctx.save()
     ctx.translate(x, y)
+    if (rotation) ctx.rotate(rotation)
     ctx.scale(1, ry / radius)
-    ctx.translate(-x, -y)
     ctx.fillStyle = gradient
     ctx.beginPath()
-    ctx.arc(x, y, radius, 0, Math.PI * 2)
+    ctx.arc(0, 0, radius, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
   }
 
   const cloudColors = ['76,88,180', '92,64,160', '46,120,168', '140,110,200', '60,150,175']
-  for (let i = 0; i < 28; i += 1) {
+  const warmColors = ['168,120,96', '150,104,140']
+
+  // 大尺度弥散层：极低透明度，铺出整体明暗
+  for (let i = 0; i < 16; i += 1) {
+    const x = Math.random() * width
+    const y = bandY + (Math.random() - 0.5) * bandHalf * 2.2
+    const rx = 320 + Math.random() * 420
+    const ry = 90 + Math.random() * 140
+    const color = cloudColors[Math.floor(Math.random() * cloudColors.length)]
+    drawBlob(x, y, rx, ry, color, 0.035 + Math.random() * 0.03)
+  }
+
+  // 中尺度团块：星云的主体层次
+  for (let i = 0; i < 34; i += 1) {
     const x = Math.random() * width
     const y = bandY + (Math.random() - 0.5) * bandHalf * 1.6
-    const rx = 180 + Math.random() * 430
-    const ry = 40 + Math.random() * 110
+    const rx = 150 + Math.random() * 240
+    const ry = 36 + Math.random() * 76
     const color = cloudColors[Math.floor(Math.random() * cloudColors.length)]
-    drawBlob(x, y, rx, ry, color, 0.07 + Math.random() * 0.085)
+    drawBlob(x, y, rx, ry, color, 0.06 + Math.random() * 0.065, (Math.random() - 0.5) * 0.5)
+  }
+
+  // 亮核：小而亮，掺一点暖色，像恒星形成区
+  for (let i = 0; i < 22; i += 1) {
+    const x = Math.random() * width
+    const y = bandY + (Math.random() - 0.5) * bandHalf * 1.1
+    const rx = 40 + Math.random() * 80
+    const ry = 24 + Math.random() * 46
+    const palette = Math.random() < 0.35 ? warmColors : cloudColors
+    const color = palette[Math.floor(Math.random() * palette.length)]
+    drawBlob(x, y, rx, ry, color, 0.1 + Math.random() * 0.1, (Math.random() - 0.5) * 0.8)
   }
 
   const band = ctx.createLinearGradient(0, bandY - bandHalf, 0, bandY + bandHalf)
@@ -640,15 +765,39 @@ function createGalaxyTexture() {
   ctx.fillStyle = band
   ctx.fillRect(0, bandY - bandHalf, width, bandHalf * 2)
 
-  // 暗尘通道，压出层次
-  for (let i = 0; i < 10; i += 1) {
+  // 暗尘通道：粗通道压出明暗，细丝拉出纤维感
+  for (let i = 0; i < 16; i += 1) {
     const x = Math.random() * width
     const y = bandY + (Math.random() - 0.5) * bandHalf * 0.8
-    drawBlob(x, y, 140 + Math.random() * 330, 12 + Math.random() * 32, '3,4,10', 0.38)
+    drawBlob(x, y, 140 + Math.random() * 220, 12 + Math.random() * 18, '3,4,10', 0.36, (Math.random() - 0.5) * 0.3)
+  }
+  for (let i = 0; i < 26; i += 1) {
+    const x = Math.random() * width
+    const y = bandY + (Math.random() - 0.5) * bandHalf * 0.9
+    drawBlob(x, y, 60 + Math.random() * 140, 3 + Math.random() * 6, '3,4,10', 0.3, (Math.random() - 0.5) * 0.9)
+  }
+
+  // 星团：中心密集、向外稀疏的星点群
+  for (let i = 0; i < 9; i += 1) {
+    const cx = Math.random() * width
+    const cy = bandY + (Math.random() - 0.5) * bandHalf * 1.3
+    const spread = 46 + Math.random() * 70
+    const count = 140 + Math.floor(Math.random() * 130)
+    for (let j = 0; j < count; j += 1) {
+      const angle = Math.random() * Math.PI * 2
+      const distance = Math.pow(Math.random(), 1.8) * spread
+      const sx = cx + Math.cos(angle) * distance
+      const sy = cy + Math.sin(angle) * distance * 0.55
+      const alpha = (1 - distance / spread) * (0.22 + Math.random() * 0.6)
+      ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')'
+      ctx.beginPath()
+      ctx.arc(sx, sy, Math.random() < 0.86 ? 0.55 : 1.15, 0, Math.PI * 2)
+      ctx.fill()
+    }
   }
 
   // 细密星尘：越靠近星带越密
-  for (let i = 0; i < 2600; i += 1) {
+  for (let i = 0; i < 4200; i += 1) {
     const x = Math.random() * width
     const y = Math.random() * height
     const inBand = 1 - Math.min(Math.abs(y - bandY) / bandHalf, 1)
@@ -698,7 +847,8 @@ function createStars() {
   )
   const layers = [
     { count: 340, near: 13, far: 34, size: 0.085, opacity: 0.95 },
-    { count: 240, near: 36, far: 66, size: 0.17, opacity: 0.42 }
+    { count: 240, near: 36, far: 66, size: 0.17, opacity: 0.42 },
+    { count: 620, near: 20, far: 62, size: 0.05, opacity: 0.6 }
   ]
 
   layers.forEach((layer, layerIndex) => {
@@ -739,6 +889,10 @@ function createStars() {
 
 function clearGraph() {
   if (!graphGroup) return
+  edgeFlows.forEach((flow) => {
+    flow.tube?.material?.map?.dispose()
+    flow.band?.material?.map?.dispose()
+  })
   while (graphGroup.children.length > 0) {
     const child = graphGroup.children.pop()
     child.traverse((object) => {
@@ -883,12 +1037,15 @@ function buildGraph() {
     const color = new THREE.Color(nodeColor(character))
     const lightColor = color.clone().lerp(new THREE.Color(0xffffff), 0.58)
     const geometry = createCrystalGeometry()
-    const material = new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshPhysicalMaterial({
       color,
       emissive: color,
-      emissiveIntensity: 0.72,
-      roughness: 0.2,
-      metalness: 0.38,
+      emissiveIntensity: BASE_EMISSIVE,
+      roughness: 0.18,
+      metalness: 0.6,
+      clearcoat: 1,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: 1.2,
       flatShading: true,
       transparent: true
     })
@@ -930,10 +1087,18 @@ function buildGraph() {
       })
     )
     core.scale.setScalar(0.6)
-    core.position.z = 0.05
+    core.position.z = 0.4
     core.renderOrder = 2
     mesh.add(core)
     registerOpacity(mesh, core.material, 0.76)
+
+    // 轮廓辉光壳：略大于晶体，只在剪影外缘透出一圈光边
+    const rim = new THREE.Mesh(geometry, createRimMaterial(color))
+    rim.scale.setScalar(1.09)
+    rim.renderOrder = 1
+    mesh.add(rim)
+    mesh.userData.rim = rim
+    mesh.userData.rimBase = 0.85
 
     const ray = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -947,7 +1112,7 @@ function buildGraph() {
       })
     )
     ray.scale.set(3.2, 3.2, 1)
-    ray.position.z = 0.16
+    ray.position.z = 0.44
     ray.renderOrder = 3
     mesh.add(ray)
     registerOpacity(mesh, ray.material, 0.82)
@@ -1068,20 +1233,21 @@ function buildGraph() {
 
   props.relations.forEach((relation, index) => {
     const color = new THREE.Color(relation.color || '#7c3aed')
+    const lightColor = color.clone().lerp(new THREE.Color(0xffffff), 0.55)
     const lineStyle = relation.lineStyle || 'solid'
     const lineMaterial =
       lineStyle === 'solid'
         ? new THREE.LineBasicMaterial({
             color,
             transparent: true,
-            opacity: 0.6,
+            opacity: 0.3,
             blending: THREE.AdditiveBlending,
             depthWrite: false
           })
         : new THREE.LineDashedMaterial({
             color,
             transparent: true,
-            opacity: 0.68,
+            opacity: 0.5,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             dashSize: lineStyle === 'dotted' ? 0.08 : 0.44,
@@ -1090,6 +1256,34 @@ function buildGraph() {
           })
     const line = new THREE.Line(new THREE.BufferGeometry(), lineMaterial)
     graphGroup.add(line)
+
+    // 发光管体：给连线真实粗细，线型改由沿管长重复的纹理表达
+    const tube = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({
+        color,
+        map: createEdgeStripTexture(lineStyle),
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    )
+    graphGroup.add(tube)
+
+    // 能量流：套在管体外的亮带，沿起点 → 终点持续奔跑
+    const band = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({
+        color: lightColor,
+        map: createEnergyBandTexture(),
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    )
+    graphGroup.add(band)
 
     const arrow = new THREE.Mesh(
       new THREE.ConeGeometry(0.1, 0.3, 10),
@@ -1102,7 +1296,7 @@ function buildGraph() {
     )
     graphGroup.add(arrow)
 
-    const particleCount = 10
+    const particleCount = 14
     const particlePositions = new Float32Array(particleCount * 3)
     const particleGeometry = new THREE.BufferGeometry()
     particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3))
@@ -1124,15 +1318,15 @@ function buildGraph() {
     // 彗星头：沿线奔跑的亮点，强化方向感
     const comet = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: dotTexture,
-        color,
+        map: glowTexture,
+        color: lightColor,
         transparent: true,
         opacity: 0.95,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     )
-    comet.scale.set(0.52, 0.52, 1)
+    comet.scale.set(0.62, 0.62, 1)
     comet.renderOrder = 6
     graphGroup.add(comet)
 
@@ -1142,6 +1336,8 @@ function buildGraph() {
     const flow = {
       relation,
       line,
+      tube,
+      band,
       arrow,
       particles,
       comet,
@@ -1149,6 +1345,9 @@ function buildGraph() {
       count: particleCount,
       offset: Math.random(),
       speed: 0.07 + Math.random() * 0.05,
+      bandOffset: Math.random(),
+      bandSpeed: 0.09 + Math.random() * 0.06,
+      period: lineStyle === 'solid' ? 0 : lineStyle === 'dotted' ? 0.42 : 0.74,
       index,
       curve: null
     }
@@ -1168,11 +1367,15 @@ function updateEdgeFlow(flow) {
     flow.line.visible = false
     flow.arrow.visible = false
     flow.particles.visible = false
+    flow.tube.visible = false
+    flow.band.visible = false
     return
   }
   flow.line.visible = true
   flow.arrow.visible = true
   flow.particles.visible = true
+  flow.tube.visible = true
+  flow.band.visible = true
   const mid = start.clone().add(end).multiplyScalar(0.5)
   const direction = end.clone().sub(start)
   const offset = new THREE.Vector3(
@@ -1187,6 +1390,16 @@ function updateEdgeFlow(flow) {
   flow.line.geometry.dispose()
   flow.line.geometry = new THREE.BufferGeometry().setFromPoints(flow.curve.getPoints(72))
   if (flow.line.material.isLineDashedMaterial) flow.line.computeLineDistances()
+
+  const length = flow.curve.getLength()
+  const repeat = flow.period > 0 ? Math.max(1, Math.round(length / flow.period)) : 1
+  flow.tube.geometry.dispose()
+  flow.tube.geometry = new THREE.TubeGeometry(flow.curve, 56, 0.03, 6, false)
+  flow.tube.material.map.repeat.set(repeat, 1)
+  flow.band.geometry.dispose()
+  flow.band.geometry = new THREE.TubeGeometry(flow.curve, 56, 0.055, 6, false)
+  flow.band.material.map.repeat.set(Math.max(1, Math.round(length / 3.6)), 1)
+
   const arrowPoint = flow.curve.getPoint(0.88)
   const tangent = flow.curve.getTangent(0.88).normalize()
   flow.arrow.position.copy(arrowPoint)
@@ -1417,7 +1630,10 @@ function declutterLabels() {
       lift += height + 4
     }
 
-    label.position.set(0, baseY + (lift * rect.height) / (visibleHeight * scale), 0)
+    // 避让只移动标签的屏幕位置，不能把 CSS2DObject 的世界坐标抬高：
+    // 否则很小的像素位移会被换算成巨大的世界坐标，标签会跑到相机后面消失。
+    label.position.set(0, baseY, 0)
+    label.element.style.marginTop = lift > 0 ? `-${lift}px` : ''
 
     const dim = mesh.userData.dimFactor ?? 1
     const fade = Math.max(0.4, Math.min(1, 1 - (distance - 18) / 28))
@@ -1443,12 +1659,20 @@ function animate() {
   introProgress = Math.min(1, introProgress + delta / 1.6)
 
   if (starField) {
-    starField.rotation.y = elapsed * 0.012
+    starField.children.forEach((points, layerIndex) => {
+      points.rotation.y = elapsed * (0.012 + layerIndex * 0.007)
+    })
     starField.rotation.x = Math.sin(elapsed * 0.06) * 0.05
   }
 
   nodeMeshes.forEach((mesh, index) => {
-    mesh.quaternion.copy(camera.quaternion)
+    // 晶体始终朝向相机，再叠一层缓慢摆动，让各个切面轮流接住高光
+    wobbleEuler.set(
+      Math.sin(elapsed * 0.7 + index * 1.7) * 0.15,
+      Math.cos(elapsed * 0.52 + index * 1.1) * 0.2,
+      Math.sin(elapsed * 0.33 + index * 0.9) * 0.07
+    )
+    mesh.quaternion.copy(camera.quaternion).multiply(tempSpinB.setFromEuler(wobbleEuler))
     const pulse = 1 + Math.sin(elapsed * 1.6 + index * 1.2) * 0.035
     mesh.scale.setScalar((mesh.userData.baseScale || 1) * pulse * introScale(mesh))
 
@@ -1456,7 +1680,7 @@ function animate() {
     if (orbit) {
       tempSpin.setFromAxisAngle(Z_AXIS, elapsed * 0.4 + index * 0.7)
       orbit.quaternion
-        .copy(tempQuat.copy(camera.quaternion).invert())
+        .copy(tempQuat.copy(mesh.quaternion).invert())
         .multiply(mesh.userData.orbitTilt)
         .multiply(tempSpin)
       const satellite = mesh.userData.satellite
@@ -1481,6 +1705,9 @@ function animate() {
       array[i * 3 + 2] = point.z
     }
     flow.particles.geometry.attributes.position.needsUpdate = true
+    if (flow.band) {
+      flow.band.material.map.offset.x = -((elapsed * flow.bandSpeed + flow.bandOffset) % 1)
+    }
     if (flow.comet) {
       const head = (elapsed * flow.speed * 1.35 + flow.offset) % 1
       flow.comet.position.copy(flow.curve.getPoint(head))
@@ -1543,6 +1770,10 @@ function setNodeOpacity(mesh, opacity) {
   if (mesh.userData.satellite) {
     mesh.userData.satellite.material.opacity = opacity < 1 ? opacity * 0.6 : 0.9
   }
+  if (mesh.userData.rim) {
+    const base = mesh.userData.rimBase ?? 0.85
+    mesh.userData.rim.material.uniforms.uIntensity.value = opacity < 1 ? base * opacity : base
+  }
 }
 
 function applyFocusStyles() {
@@ -1567,13 +1798,15 @@ function applyFocusStyles() {
       String(flow.relation.sourceId) === focusId ||
       String(flow.relation.targetId) === focusId
     const hovered = flow === hoveredFlow
-    flow.line.material.opacity = hovered ? 1 : connected ? (focusId ? 0.9 : 0.6) : 0.06
+    flow.line.material.opacity = hovered ? 0.95 : connected ? (focusId ? 0.5 : 0.3) : 0.03
+    flow.tube.material.opacity = hovered ? 0.9 : connected ? (focusId ? 0.8 : 0.42) : 0.04
+    flow.band.material.opacity = hovered ? 1 : connected ? 0.85 : 0.03
     flow.particles.material.opacity = hovered ? 1 : connected ? 0.95 : 0.05
     flow.particles.material.size = hovered ? 0.26 : 0.16
     flow.arrow.material.opacity = hovered ? 1 : connected ? 0.9 : 0.04
     if (flow.comet) {
       flow.comet.material.opacity = hovered ? 1 : connected ? 0.85 : 0.04
-      flow.comet.scale.setScalar(hovered ? 0.74 : 0.52)
+      flow.comet.scale.setScalar(hovered ? 0.88 : 0.62)
     }
     if (flow.labelSprite) flow.labelSprite.visible = hovered
   })
@@ -1583,7 +1816,7 @@ function clearSelection() {
   selected.value = null
   relationInfo.value = null
   if (selectedMesh) {
-    selectedMesh.material.emissiveIntensity = 0.85
+    selectedMesh.material.emissiveIntensity = BASE_EMISSIVE
     if (selectedMesh.userData.selectionRing) selectedMesh.userData.selectionRing.visible = false
   }
   selectedMesh = null
@@ -1593,13 +1826,13 @@ function clearSelection() {
 
 function selectMesh(mesh) {
   if (selectedMesh && selectedMesh !== mesh) {
-    selectedMesh.material.emissiveIntensity = 0.85
+    selectedMesh.material.emissiveIntensity = BASE_EMISSIVE
     if (selectedMesh.userData.selectionRing) selectedMesh.userData.selectionRing.visible = false
   }
   selectedMesh = mesh
   relationInfo.value = null
   if (mesh) {
-    mesh.material.emissiveIntensity = 2.1
+    mesh.material.emissiveIntensity = SELECT_EMISSIVE
     if (mesh.userData.selectionRing) mesh.userData.selectionRing.visible = true
     selected.value = mesh.userData.character
   } else {
@@ -1696,7 +1929,7 @@ function onPointerCancel(event) {
 function onPointerLeave() {
   if (dragging) return
   if (hoveredMesh && hoveredMesh !== selectedMesh) {
-    hoveredMesh.material.emissiveIntensity = 0.85
+    hoveredMesh.material.emissiveIntensity = BASE_EMISSIVE
   }
   hoveredMesh = null
   setHoveredFlow(null)
@@ -1726,11 +1959,11 @@ function onPointerMove(event) {
 
   const mesh = pickNode(event)
   if (hoveredMesh && hoveredMesh !== mesh) {
-    hoveredMesh.material.emissiveIntensity = hoveredMesh === selectedMesh ? 2.1 : 0.85
+    hoveredMesh.material.emissiveIntensity = hoveredMesh === selectedMesh ? SELECT_EMISSIVE : BASE_EMISSIVE
   }
   hoveredMesh = mesh
   if (mesh && mesh !== selectedMesh) {
-    mesh.material.emissiveIntensity = 1.5
+    mesh.material.emissiveIntensity = HOVER_EMISSIVE
   }
   if (!mesh) {
     const flow = pickEdge(event)
@@ -1842,6 +2075,7 @@ function disposeScene() {
     renderer.dispose()
   }
   if (controls) controls.dispose()
+  if (scene?.environment) scene.environment.dispose()
   if (graphGroup) {
     graphGroup.traverse((object) => {
       if (object.geometry) object.geometry.dispose()
@@ -1897,7 +2131,7 @@ onBeforeUnmount(disposeScene)
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 520px;
+  min-height: 420px;
   overflow: hidden;
   background:
     radial-gradient(circle at 50% 36%, rgba(14, 165, 233, 0.16), transparent 46%),

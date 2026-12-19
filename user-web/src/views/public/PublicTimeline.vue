@@ -1,5 +1,5 @@
 <template>
-  <div class="public-timeline" :style="{ '--public-theme': data?.themeColor || '#7c3aed' }">
+  <div class="public-timeline" :style="{ '--public-theme': data?.themeColor || '#9b86c8' }">
     <header class="public-top">
       <div class="brand" @click="$router.push('/')">
         <span class="logo">OC</span>
@@ -209,7 +209,7 @@ const timelineGroups = computed(() => {
       || (data.value?.eras || []).find(
         (item) => event.calendarYear >= item.startYear && event.calendarYear <= item.endYear
       )
-      || { id: null, name: '其他纪事', color: '#94a3b8', startYear: 0, endYear: 0, description: '' }
+      || { id: null, name: '其他纪事', color: '#a99cb8', startYear: 0, endYear: 0, description: '' }
     const key = era.id ? `era-${era.id}` : 'other'
     if (!groups.has(key)) groups.set(key, { key, era, events: [] })
     groups.get(key).events.push(event)
@@ -317,7 +317,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .public-timeline {
   min-height: 100vh;
-  color: #1e293b;
+  color: #4a3b5e;
   background:
     radial-gradient(circle at 12% 0%, rgba(124, 58, 237, 0.06), transparent 34%),
     #f5f2eb;
@@ -401,7 +401,7 @@ onBeforeUnmount(() => {
 
 .hero-kicker {
   margin-bottom: 14px;
-  color: color-mix(in srgb, var(--public-theme) 72%, #f8fafc);
+  color: color-mix(in srgb, var(--public-theme) 72%, #f6f1fa);
   font-size: 9px;
   font-weight: 750;
   letter-spacing: 0.2em;
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
 }
 
 .hero-world span {
-  color: #64748b;
+  color: #77688c;
 }
 
 .hero h1 {
@@ -429,7 +429,7 @@ onBeforeUnmount(() => {
 .hero-subtitle {
   max-width: 620px;
   margin: 14px 0 0;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 13px;
   line-height: 1.8;
 }
@@ -439,7 +439,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 14px;
   margin-top: 24px;
-  color: #64748b;
+  color: #77688c;
   font-size: 10px;
 }
 
@@ -468,15 +468,15 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   min-height: 70vh;
-  color: #94a3b8;
+  color: #a99cb8;
   font-size: 12px;
 }
 
 .loading-pulse {
   width: 46px;
   height: 46px;
-  border: 2px solid #ddd6fe;
-  border-top-color: #7c3aed;
+  border: 2px solid #dcd3ec;
+  border-top-color: #9b86c8;
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
 }
