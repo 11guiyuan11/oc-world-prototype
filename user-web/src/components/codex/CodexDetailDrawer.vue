@@ -11,14 +11,14 @@
         <img v-if="entry.coverUrl" class="head-cover" :src="entry.coverUrl" :alt="entry.title" />
         <div class="head-shade" />
         <div class="head-top">
-          <span class="head-category">{{ meta.icon }} {{ entry.category }}</span>
+          <span class="oc-chip head-category" :class="tone.chip">{{ meta.icon }} {{ entry.category }}</span>
           <el-button text circle class="close" @click="$emit('update:modelValue', false)">✕</el-button>
         </div>
         <div class="head-copy">
           <h2>{{ entry.title }}</h2>
           <p v-if="entry.summary">{{ entry.summary }}</p>
           <div class="head-tags">
-            <span v-for="tag in entry.tags || []" :key="tag">#{{ tag }}</span>
+            <span v-for="tag in entry.tags || []" :key="tag" class="oc-tag">#{{ tag }}</span>
           </div>
         </div>
       </div>
@@ -70,9 +70,19 @@ const props = defineProps({
 defineEmits(['update:modelValue', 'edit', 'delete', 'pin'])
 
 const meta = computed(() => categoryMeta(props.entry?.category))
-const headStyle = computed(() => props.entry?.coverUrl
+
+const TONES = {
+  角色: { color: '#d9b778', chip: 'gold' },
+  地点: { color: '#4fd1e8', chip: 'cyan' },
+  组织: { color: '#f472b6', chip: 'rose' },
+  物品: { color: '#f5b971', chip: 'amber' },
+  种族: { color: '#5eead4', chip: 'mint' },
+  术语: { color: '#8b6cf6', chip: '' }
+}
+const tone = computed(() => TONES[props.entry?.category] || { color: '#d9b778', chip: 'gold' })
+const headStyle = computed(() => (props.entry?.coverUrl
   ? {}
-  : { background: `linear-gradient(135deg, ${meta.value.color}, #2b2338)` })
+  : { background: `linear-gradient(160deg, ${tone.value.color}40, #0e0c20 72%)` }))
 
 function formatDate(value) {
   return value ? String(value).replace('T', ' ').slice(0, 10) : '—'
@@ -82,15 +92,19 @@ function formatDate(value) {
 <style scoped>
 .codex-detail {
   min-height: 100%;
-  background: #f6f1fa;
+  color: var(--tx-1);
+  background: transparent;
 }
 
 .detail-head {
   position: relative;
-  min-height: 190px;
+  min-height: 200px;
   overflow: hidden;
   padding: 18px 20px 20px;
-  color: #fff;
+  color: var(--tx-1);
+  background:
+    radial-gradient(circle at 50% 20%, rgba(124, 92, 246, 0.24), transparent 60%),
+    linear-gradient(170deg, rgba(40, 32, 80, 0.9), rgba(14, 12, 32, 0.96));
 }
 
 .head-cover {
@@ -104,7 +118,7 @@ function formatDate(value) {
 .head-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(4, 8, 18, 0.18), rgba(4, 8, 18, 0.8));
+  background: linear-gradient(180deg, rgba(5, 4, 12, 0.2), rgba(5, 4, 12, 0.88));
 }
 
 .head-top {
@@ -116,17 +130,17 @@ function formatDate(value) {
 }
 
 .head-category {
-  padding: 3px 7px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  color: rgba(255, 255, 255, 0.78);
-  background: rgba(255, 255, 255, 0.1);
   font-size: 9px;
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .close {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--tx-2);
+}
+
+.close:hover {
+  color: var(--gold-2);
 }
 
 .head-copy {
@@ -139,19 +153,20 @@ function formatDate(value) {
 
 .head-copy h2 {
   margin: 0;
-  color: #fff;
-  font-size: 25px;
-  font-weight: 850;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
 }
 
 .head-copy p {
   display: -webkit-box;
-  margin: 5px 0 0;
+  margin: 6px 0 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 10px;
+  color: var(--tx-2);
+  font-size: 11px;
   line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -161,31 +176,33 @@ function formatDate(value) {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-top: 7px;
+  margin-top: 8px;
 }
 
-.head-tags span {
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 8px;
+.head-tags .oc-tag {
+  padding: 2px 6px;
+  font-size: 8.5px;
+  font-weight: 500;
 }
 
 .detail-actions {
   display: flex;
   gap: 6px;
-  padding: 9px 20px;
-  border-bottom: 1px solid rgba(150, 126, 178, 0.14);
-  background: #fff;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(10, 8, 26, 0.55);
 }
 
 .detail-body {
-  padding: 14px 20px 24px;
+  padding: 16px 20px 24px;
 }
 
 .cover-preview {
-  margin-bottom: 13px;
+  margin-bottom: 14px;
   overflow: hidden;
-  border-radius: 9px;
-  background: rgba(150, 126, 178, 0.12);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-raised);
 }
 
 .cover-preview img {
@@ -198,11 +215,11 @@ function formatDate(value) {
 .detail-meta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-  padding: 9px 10px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 8px;
-  background: #fff;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .detail-meta span,
@@ -211,40 +228,44 @@ function formatDate(value) {
 }
 
 .detail-meta span {
-  color: #a99cb8;
-  font-size: 8px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
 }
 
 .detail-meta b {
-  margin-top: 2px;
-  color: #77688c;
-  font-size: 10px;
+  margin-top: 3px;
+  color: var(--tx-1);
+  font-size: 11px;
   font-weight: 600;
 }
 
 .content-block {
-  margin-top: 15px;
+  margin-top: 16px;
 }
 
 .section-title {
-  margin-bottom: 6px;
-  color: #5b4b70;
-  font-size: 10px;
-  font-weight: 750;
+  margin-bottom: 8px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .prose {
   margin: 0;
-  color: #77688c;
-  font-size: 11px;
+  color: var(--tx-2);
+  font-size: 12px;
   line-height: 1.95;
   white-space: pre-wrap;
 }
 
 .empty-content {
   margin: 18px 0;
-  color: #c3b9d1;
-  font-size: 10px;
+  color: var(--tx-3);
+  font-size: 11px;
 }
 
 .detail-footer {
@@ -253,9 +274,11 @@ function formatDate(value) {
   gap: 8px;
   margin-top: 22px;
   padding-top: 10px;
-  border-top: 1px solid rgba(150, 126, 178, 0.14);
-  color: #c3b9d1;
-  font-size: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
 }
 
 @media (max-width: 600px) {

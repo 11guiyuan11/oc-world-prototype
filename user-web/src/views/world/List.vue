@@ -1,71 +1,93 @@
 <template>
   <div class="worlds">
-    <div class="head">
+    <div class="oc-page-head">
       <div>
-        <h1>我的世界观</h1>
-        <div class="workspace-row">
-          <el-select v-model="workspaceId" size="small" class="workspace-select" @change="onWorkspaceChange">
-            <el-option
-              v-for="ws in workspaces"
-              :key="ws.id"
-              :label="`${ws.name} · ${ws.type === 'TEAM' ? '团队' : '个人'}`"
-              :value="ws.id"
-            />
-          </el-select>
-          <el-tag v-if="workspace?.type === 'TEAM'" size="small" type="warning">
-            {{ roleLabel(workspace.role) }}
-          </el-tag>
-        </div>
-        <p class="sub">
-          {{ workspace?.name || '个人工作区' }} ·
-          {{ workspace?.planCode === 'LIFETIME' ? '买断版' : '免费版' }} ·
-          存储 {{ storageText }}
-        </p>
+        <div class="oc-mini-label">WORLD CONSTELLATIONS</div>
+        <h2>世界星域</h2>
+        <p>每一片星域，都是一整套尚未展开的命运牌阵。</p>
       </div>
-      <el-button type="primary" :disabled="!workspace || !canEdit" @click="openCreate">新建世界观</el-button>
+      <div class="oc-filters">
+        <el-select v-model="workspaceId" size="small" class="workspace-select" @change="onWorkspaceChange">
+          <el-option
+            v-for="ws in workspaces"
+            :key="ws.id"
+            :label="`${ws.name} · ${ws.type === 'TEAM' ? '团队' : '个人'}`"
+            :value="ws.id"
+          />
+        </el-select>
+        <el-input
+          v-model="query.keyword"
+          placeholder="搜索星域…"
+          clearable
+          class="search"
+          @keyup.enter="search"
+          @clear="search"
+        />
+        <el-button @click="search">搜索</el-button>
+        <el-button type="primary" :disabled="!workspace || !canEdit" @click="openCreate">新世界</el-button>
+      </div>
     </div>
 
-    <div class="toolbar">
-      <el-input
-        v-model="query.keyword"
-        placeholder="搜索名称或一句话简介"
-        clearable
-        class="search"
-        @keyup.enter="search"
-      />
-      <el-button @click="search">搜索</el-button>
-      <el-button @click="reset">重置</el-button>
+    <div class="sub-line">
+      <span>{{ workspace?.name || '个人工作区' }}</span>
+      <span class="dot">·</span>
+      <span>{{ workspace?.planCode === 'LIFETIME' ? '买断版' : '免费版' }}</span>
+      <span class="dot">·</span>
+      <span>存储 {{ storageText }}</span>
+      <el-tag v-if="workspace?.type === 'TEAM'" size="small" type="warning">
+        {{ roleLabel(workspace.role) }}
+      </el-tag>
     </div>
 
-    <div v-loading="loading" class="grid">
-      <el-card
-        v-for="world in worlds"
+    <div v-loading="loading" class="oc-world-grid">
+      <article
+        v-for="(world, index) in worlds"
         :key="world.id"
-        shadow="hover"
-        class="card"
+        class="oc-world-card"
+        :class="`wc${(index % 5) + 1}`"
         @click="openDetail(world)"
       >
-        <div class="cover" :style="coverStyle(world)">
-          <span v-if="!world.coverUrl">{{ world.name.slice(0, 1) }}</span>
+        <div class="cover-art" :style="coverStyle(world)" />
+        <div class="wcorners">
+          <span class="oc-corner tl"></span>
+          <span class="oc-corner tr"></span>
+          <span class="oc-corner bl"></span>
+          <span class="oc-corner br"></span>
         </div>
-        <div class="body">
-          <div class="title-row">
-            <h3>{{ world.name }}</h3>
-            <el-tag size="small" type="info">{{ visibilityLabel(world.visibility) }}</el-tag>
-          </div>
-          <p class="tagline">{{ world.tagline || '还没有一句话简介' }}</p>
-          <div class="tags">
-            <el-tag v-for="tag in world.genreTags || []" :key="tag" size="small">{{ tag }}</el-tag>
-          </div>
-          <div class="meta">
-            {{ world.era || '未设定时代' }} · 更新于 {{ formatDate(world.updateTime) }}
-          </div>
-          <div class="actions" v-if="canEdit" @click.stop>
-            <el-button link type="primary" @click="openEdit(world)">编辑</el-button>
-            <el-button link type="danger" @click="remove(world)">删除</el-button>
+        <svg class="pin" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+        </svg>
+
+        <div v-if="canEdit" class="card-actions" @click.stop>
+          <button class="card-btn" @click="openEdit(world)">编辑</button>
+          <button class="card-btn is-danger" @click="remove(world)">删除</button>
+        </div>
+
+        <div class="info">
+          <div class="roman">ARCANA · {{ toRoman(index + 1) }}</div>
+          <h3>{{ world.name }}</h3>
+          <p>{{ world.era || '未设定时代' }} · {{ world.tagline || '还没有一句话简介' }}</p>
+          <div class="metas">
+            <span>◈ {{ visibilityLabel(world.visibility) }}</span>
+            <span v-if="world.genreTags?.length">✧ {{ world.genreTags.slice(0, 2).join(' / ') }}</span>
+            <span>⌁ {{ formatDate(world.updateTime) }}</span>
           </div>
         </div>
-      </el-card>
+      </article>
+
+      <div
+        v-if="!loading && canEdit"
+        class="oc-world-card is-new"
+        @click="openCreate"
+      >
+        <div class="new-inner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <div class="new-title">抽出新世界</div>
+          <div class="new-sub">Create a new constellation</div>
+        </div>
+      </div>
 
       <el-empty
         v-if="!loading && worlds.length === 0"
@@ -170,7 +192,7 @@ const query = reactive({
   size: 12
 })
 
-// 指挥条全局搜索会把关键词带进地址栏，这里保持列表页与地址栏同步
+// 顶栏全局搜索会把关键词带进地址栏，这里保持列表页与地址栏同步
 watch(
   () => route.query.keyword,
   (value) => {
@@ -211,7 +233,22 @@ const storageText = computed(() => {
 })
 
 function formatDate(value) {
-  return value ? String(value).replace('T', ' ').slice(0, 16) : '-'
+  return value ? String(value).replace('T', ' ').slice(0, 10) : '-'
+}
+
+function toRoman(num) {
+  const table = [
+    [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+  ]
+  let rest = Math.max(1, Math.floor(num))
+  let out = ''
+  for (const [value, symbol] of table) {
+    while (rest >= value) {
+      out += symbol
+      rest -= value
+    }
+  }
+  return out
 }
 
 function visibilityLabel(value) {
@@ -223,16 +260,12 @@ function roleLabel(role) {
 }
 
 function coverStyle(world) {
-  if (world.coverUrl) {
-    return {
-      backgroundImage: `url(${world.coverUrl})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center'
-    }
+  if (!world.coverUrl) return undefined
+  return {
+    backgroundImage: `url(${world.coverUrl})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center'
   }
-  const colors = ['#9b86c8', '#2563eb', '#db2777', '#8fa8c4', '#ea580c']
-  const color = colors[Number(world.id || 0) % colors.length]
-  return { background: `linear-gradient(135deg, ${color}, #2b2338)` }
 }
 
 async function loadWorkspaces() {
@@ -266,12 +299,6 @@ async function load() {
 }
 
 function search() {
-  query.current = 1
-  load()
-}
-
-function reset() {
-  query.keyword = ''
   query.current = 1
   load()
 }
@@ -395,122 +422,96 @@ onMounted(async () => {
 
 <style scoped>
 .worlds {
-  max-width: 1100px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 18px;
-}
-
-h1 {
-  margin: 0 0 6px;
-  font-size: 24px;
-}
-
-.sub {
-  margin: 0;
-  color: #77688c;
-  font-size: 13px;
-}
-
-.workspace-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
 .workspace-select {
-  width: 280px;
-}
-
-.toolbar {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+  width: 200px;
 }
 
 .search {
-  max-width: 300px;
+  width: 220px;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
-  gap: 16px;
-  min-height: 240px;
-}
-
-.card {
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.cover {
-  height: 112px;
-  border-radius: 10px;
+.sub-line {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 34px;
-  font-weight: 800;
-  margin: -20px -20px 14px;
-}
-
-.body {
-  display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 8px;
+  margin: -8px 0 18px;
+  color: var(--tx-3);
+  font-family: var(--mono);
+  font-size: 10.5px;
 }
 
-.title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.sub-line .dot {
+  color: var(--tx-4);
 }
 
-h3 {
-  margin: 0;
-  font-size: 17px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.oc-world-grid {
+  min-height: 260px;
 }
 
-.tagline {
-  margin: 0;
-  color: #77688c;
-  font-size: 13px;
-  min-height: 20px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.oc-world-card .pin {
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 0 8px rgba(217, 183, 120, 0.5));
 }
 
-.tags {
+.card-actions {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
-  min-height: 24px;
 }
 
-.meta {
-  color: #a99cb8;
-  font-size: 11px;
+.card-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: rgba(10, 8, 26, 0.78);
+  color: var(--tx-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all 0.2s var(--ease);
 }
 
-.actions {
-  border-top: 1px solid #f6f1fa;
-  padding-top: 8px;
-  display: flex;
-  justify-content: flex-end;
+.card-btn:hover {
+  border-color: var(--gold-line);
+  color: var(--gold-2);
+}
+
+.card-btn.is-danger:hover {
+  border-color: rgba(244, 114, 182, 0.4);
+  color: var(--rose);
+}
+
+.oc-world-card.is-new .new-inner {
+  color: var(--tx-3);
+  text-align: center;
+}
+
+.oc-world-card.is-new svg {
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 10px;
+}
+
+.oc-world-card.is-new .new-title {
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 15px;
+}
+
+.oc-world-card.is-new .new-sub {
+  margin-top: 4px;
+  font-size: 10px;
 }
 
 .empty {
@@ -520,7 +521,7 @@ h3 {
 .pager {
   display: flex;
   justify-content: center;
-  margin-top: 18px;
+  margin-top: 22px;
 }
 
 .form-row {
@@ -537,24 +538,27 @@ h3 {
 
 .cover-upload img,
 .cover-placeholder {
-  width: 120px;
-  height: 72px;
-  border-radius: 8px;
-  object-fit: cover;
-  background: #f6f1fa;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #a99cb8;
+  width: 120px;
+  height: 72px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--tx-4);
   font-size: 12px;
+  object-fit: cover;
 }
 
 @media (max-width: 900px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
   .form-row {
     grid-template-columns: 1fr;
+  }
+
+  .workspace-select,
+  .search {
+    width: 100%;
   }
 }
 </style>

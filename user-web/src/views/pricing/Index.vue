@@ -1,13 +1,16 @@
 <template>
   <div class="pricing">
-    <header class="head">
-      <h1>免费打底，按次付费，68 元买断</h1>
-      <p v-if="paymentConfig.enabled">
-        支付宝沙箱支付已启用。支付成功后，买断权益或点数会自动到账。
-      </p>
-      <p v-else>
-        支付宝沙箱支付尚未配置。价格与权益来自数据库，配置凭证后即可在线支付。
-      </p>
+    <header class="oc-page-head">
+      <div class="head-copy">
+        <div class="oc-mini-label">PRICING · 定价与点数</div>
+        <h2>免费打底，按次付费，68 元买断</h2>
+        <p v-if="paymentConfig.enabled">
+          支付宝沙箱支付已启用。支付成功后，买断权益或点数会自动到账。
+        </p>
+        <p v-else>
+          支付宝沙箱支付尚未配置。价格与权益来自数据库，配置凭证后即可在线支付。
+        </p>
+      </div>
     </header>
 
     <div v-loading="loading" class="plans">
@@ -387,15 +390,8 @@ onMounted(async () => {
   gap: 22px;
 }
 
-.head h1 {
-  margin: 0 0 8px;
-  font-size: 26px;
-}
-
-.head p {
-  margin: 0;
-  color: #77688c;
-  font-size: 13px;
+.head-copy {
+  min-width: 0;
 }
 
 .plans {
@@ -406,7 +402,7 @@ onMounted(async () => {
 }
 
 .plan {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line);
 }
 
 .plan-head {
@@ -416,27 +412,33 @@ onMounted(async () => {
 }
 
 .plan-name {
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .plan-code {
-  font-size: 11px;
-  color: #a99cb8;
   margin-top: 2px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
 }
 
 .price {
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 26px;
-  font-weight: 800;
-  color: #8b76b8;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .features {
   min-height: 150px;
   margin: 16px 0;
   padding-left: 16px;
-  color: #374151;
+  color: var(--tx-2);
   font-size: 13px;
   line-height: 1.9;
 }
@@ -447,8 +449,11 @@ onMounted(async () => {
 
 .credits h2,
 .section-head h2 {
-  font-size: 18px;
   margin: 0 0 12px;
+  color: var(--tx-1);
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .credit-grid {
@@ -458,20 +463,23 @@ onMounted(async () => {
 }
 
 .credit-name {
-  font-weight: 700;
+  color: var(--tx-1);
+  font-weight: 600;
 }
 
 .credit-price {
-  font-size: 24px;
-  font-weight: 800;
-  color: #8b76b8;
   margin-top: 6px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .credit-points {
-  color: #77688c;
-  font-size: 13px;
   margin-bottom: 12px;
+  color: var(--tx-3);
+  font-size: 13px;
 }
 
 .section-head {
@@ -481,8 +489,8 @@ onMounted(async () => {
 }
 
 .order-table {
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
   overflow: hidden;
 }
 

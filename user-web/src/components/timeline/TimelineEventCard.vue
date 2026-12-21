@@ -1,25 +1,23 @@
 <template>
   <article
-    class="event-card"
+    class="event-card oc-tevent"
     :class="[`density-${density}`, `importance-${event.importance || 0}`]"
     tabindex="0"
     @click="$emit('open', event)"
     @keydown.enter="$emit('open', event)"
   >
-    <div class="date-column">
-      <span class="year">{{ event.calendarYear }}</span>
-      <span class="date">{{ event.displayDate || '时间未记' }}</span>
-      <span class="node" :style="{ background: typeMeta.color }" />
-    </div>
+    <span class="yr">{{ yearLabel }}</span>
 
     <div class="card-content">
       <div class="card-head">
-        <div class="title-line">
+        <div class="th title-line">
+          <span class="type-chip oc-chip" :class="typeTone">{{ typeMeta.icon }} {{ typeMeta.label }}</span>
           <h3>{{ event.title }}</h3>
-          <span class="type-chip" :style="{ color: typeMeta.color, borderColor: `${typeMeta.color}55`, background: `${typeMeta.color}10` }">
-            {{ typeMeta.icon }} {{ typeMeta.label }}
-          </span>
-          <span v-if="event.importance" class="importance-chip" :class="{ core: event.importance === 2 }">
+          <span
+            v-if="event.importance"
+            class="importance-chip"
+            :class="event.importance === 2 ? 'oc-chip gold' : 'oc-tag'"
+          >
             {{ importanceText(event.importance) }}
           </span>
         </div>
@@ -40,7 +38,9 @@
       <p v-if="event.description && density !== 'compact'" class="description">{{ event.description }}</p>
 
       <div class="card-meta">
-        <span v-if="era" class="era-chip" :style="{ color: era.color || '#9b86c8', background: `${era.color || '#9b86c8'}10` }">
+        <span class="date-meta">{{ event.displayDate || '时间未记' }}</span>
+        <span v-if="era" class="era-chip">
+          <i :style="{ background: era.color || '#d9b778' }" />
           ◷ {{ era.name }}
         </span>
         <span v-for="character in visibleCharacters" :key="character.id" class="character-chip">
@@ -74,12 +74,29 @@ const props = defineProps({
   density: { type: String, default: 'comfortable' },
   canMoveUp: { type: Boolean, default: false },
   canMoveDown: { type: Boolean, default: false },
-  readonly: { type: Boolean, default: false }
+  readonly: { type: Boolean, default: false },
+  calendarName: { type: String, default: '' }
 })
 
 const emit = defineEmits(['open', 'edit', 'delete', 'move-up', 'move-down'])
 
+// 原型命运编年史的类型 chip 配色：金 / 玫红 / 青 / 紫（默认）/ 琥珀 / 薄荷
+const TYPE_TONES = {
+  POLITICS: 'gold',
+  WAR: 'rose',
+  DISASTER: 'amber',
+  CHARACTER: 'cyan',
+  MYSTERY: '',
+  DAILY: 'mint',
+  OTHER: ''
+}
+
 const typeMeta = computed(() => eventTypeMeta(props.event.eventType))
+const typeTone = computed(() => TYPE_TONES[props.event.eventType] || '')
+const yearLabel = computed(() => {
+  const year = props.event.calendarYear ?? ''
+  return props.calendarName ? `${props.calendarName} ${year}` : String(year)
+})
 const eventCharacters = computed(() => {
   const ids = props.event.characterIds || []
   return ids.map((id) => props.characters.find((item) => item.id === id)).filter(Boolean)
@@ -99,78 +116,34 @@ function onCommand(command) {
 
 <style scoped>
 .event-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) auto;
-  gap: 14px;
-  padding: 16px 16px 14px 0;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  background: #fff;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
   cursor: pointer;
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease,
-    transform 0.18s ease;
 }
 
 .event-card:hover {
-  border-color: #cdc0e2;
-  box-shadow: 0 10px 28px rgba(120, 100, 150, 0.12);
-  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
 .event-card:focus-visible {
-  outline: 2px solid #a996cf;
+  outline: 2px solid var(--gold-line);
   outline-offset: 2px;
 }
 
 .event-card.importance-1 {
-  border-left: 3px solid #cdc0e2;
+  border-left: 3px solid var(--gold-3);
 }
 
 .event-card.importance-2 {
-  border-left: 3px solid #9b86c8;
-  background: linear-gradient(90deg, rgba(124, 58, 237, 0.035), #fff 38%);
-}
-
-.date-column {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  padding-right: 20px;
-  text-align: right;
-}
-
-.date-column .year {
-  color: #5b4b70;
-  font-variant-numeric: tabular-nums;
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.date-column .date {
-  max-width: 86px;
-  color: #a99cb8;
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.date-column .node {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 8px;
-  height: 8px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.2);
+  border-left: 3px solid var(--gold);
+  background:
+    linear-gradient(90deg, rgba(217, 183, 120, 0.08), transparent 46%),
+    var(--bg-panel);
 }
 
 .card-content {
+  flex: 1;
   min-width: 0;
 }
 
@@ -182,19 +155,17 @@ function onCommand(command) {
 }
 
 .title-line {
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
   min-width: 0;
 }
 
 .title-line h3 {
   margin: 0;
-  color: #4a3b5e;
-  font-size: 16px;
-  font-weight: 750;
-  line-height: 1.4;
+  color: var(--tx-1);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 .type-chip,
@@ -210,42 +181,33 @@ function onCommand(command) {
 }
 
 .type-chip {
-  gap: 2px;
-  padding: 2px 6px;
-  border: 1px solid;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 650;
+  flex: none;
 }
 
 .importance-chip {
-  padding: 2px 6px;
-  border-radius: 999px;
-  color: #9b86c8;
-  background: #f6f1fa;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.importance-chip.core {
-  color: #fff;
-  background: #9b86c8;
+  flex: none;
+  padding: 2px 8px;
+  font-size: 9.5px;
 }
 
 .more-button {
   flex: none;
   width: 26px;
   height: 26px;
-  color: #a99cb8;
+  color: var(--tx-3);
+}
+
+.more-button:hover {
+  color: var(--gold-2);
 }
 
 .description {
   display: -webkit-box;
   margin: 7px 0 9px;
   overflow: hidden;
-  color: #77688c;
-  font-size: 12px;
-  line-height: 1.7;
+  color: var(--tx-3);
+  font-size: 11px;
+  line-height: 1.75;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -258,60 +220,77 @@ function onCommand(command) {
   min-height: 22px;
 }
 
+.date-meta {
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
 .era-chip {
-  gap: 3px;
+  gap: 4px;
   padding: 2px 7px;
-  border-radius: 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--tx-2);
+  background: rgba(0, 0, 0, 0.18);
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
+}
+
+.era-chip i {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
 }
 
 .character-chip {
   gap: 4px;
-  padding: 1px 6px 1px 2px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
+  padding: 1px 7px 1px 2px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: #77688c;
-  background: #f6f1fa;
+  color: var(--tx-2);
+  background: rgba(0, 0, 0, 0.18);
   font-size: 10px;
 }
 
 .character-chip :deep(.el-avatar) {
-  background: #ede9fe;
-  color: #8b76b8;
+  border: 1px solid var(--line-2);
+  background: linear-gradient(135deg, var(--nebula), var(--cyan));
+  color: var(--tx-1);
   font-size: 9px;
 }
 
 .tag {
   padding: 1px 5px;
-  color: #a99cb8;
-  font-size: 10px;
+  color: var(--tx-3);
+  font-family: var(--mono);
+  font-size: 9.5px;
 }
 
-.meta-link {
-  color: #a99cb8;
-  font-size: 10px;
-}
-
+.meta-link,
 .more-characters {
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 10px;
 }
 
 .event-thumb {
+  flex: none;
   align-self: center;
   width: 104px;
   height: 72px;
   overflow: hidden;
+  border: 1px solid var(--line);
   border-radius: 9px;
-  background: rgba(150, 126, 178, 0.12);
+  background: var(--bg-input);
 }
 
 .event-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.25s ease;
+  transition: transform 0.25s var(--ease);
 }
 
 .event-card:hover .event-thumb img {
@@ -319,13 +298,13 @@ function onCommand(command) {
 }
 
 .event-card.density-compact {
-  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 12px;
   padding-top: 10px;
   padding-bottom: 10px;
 }
 
-.event-card.density-compact .date-column .year {
-  font-size: 16px;
+.event-card.density-compact .title-line h3 {
+  font-size: 14px;
 }
 
 .event-card.density-compact .description {
@@ -341,33 +320,43 @@ function onCommand(command) {
   margin-top: 5px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 700px) {
   .event-card {
-    grid-template-columns: 66px minmax(0, 1fr);
-    gap: 8px;
-    padding-right: 12px;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 14px 16px;
   }
 
-  .date-column {
-    padding-right: 14px;
+  .event-card::before {
+    top: 20px;
+    left: -30px;
   }
 
-  .date-column .year {
-    font-size: 16px;
+  .event-card .yr {
+    position: static;
+    display: block;
+    width: 100%;
+    margin-bottom: -2px;
+    transform: none;
   }
 
-  .date-column .node {
-    right: 5px;
+  .card-content {
+    flex: 1 1 100%;
   }
 
   .event-thumb {
-    grid-column: 2;
+    order: 3;
     width: 100%;
     height: 140px;
   }
 
+  .event-card.density-compact .event-thumb {
+    width: 100%;
+    height: 100px;
+  }
+
   .title-line h3 {
-    font-size: 15px;
+    font-size: 14px;
   }
 }
 </style>

@@ -1,216 +1,145 @@
 <template>
-  <el-container class="atlas" :style="themeStyle">
-    <!-- ========== 指挥条 ========== -->
-    <el-header class="cmdbar" height="54px">
-      <div class="cmd-left">
-        <div class="brand" @click="$router.push('/')">
-          <span class="logo">OC</span>
-          <span class="brand-text">
-            <span class="name">OCREATE</span>
-            <span class="tagline">OC 世界观创作平台</span>
-          </span>
-        </div>
-
-        <div v-if="auth.user" class="ws-switch">
-          <span class="ws-avatar">
-            <img v-if="auth.user.avatarUrl" :src="auth.user.avatarUrl" :alt="auth.user.nickname || 'avatar'" />
-            <template v-else>{{ initial }}</template>
-          </span>
-          <span class="ws-text">
-            <b>{{ auth.user.nickname || '创作者' }}</b>
-            <i>{{ planLabel }} · 个人空间</i>
-          </span>
-          <span class="chev" v-html="ICON_CHEV" />
-        </div>
+  <div class="workbench">
+    <!-- ========== 顶栏 ========== -->
+    <header class="topbar">
+      <div class="brand" @click="$router.push('/')">
+        <img class="brand-logo" src="/logo-mark.png" alt="OCREATE" />
+        <span class="brand-name">OCREATE</span>
       </div>
 
-      <div class="cmd-center">
-        <div class="search" :class="{ focus: searchFocused }" @click="focusSearch">
-          <span class="s-ico" v-html="ICON_SEARCH" />
-          <input
-            ref="searchInput"
-            v-model="keyword"
-            class="search-input"
-            placeholder="搜索角色、关系、事件、世界…"
-            @focus="searchFocused = true"
-            @blur="searchFocused = false"
-            @keyup.enter="doSearch"
-          />
-          <kbd>⌘ K</kbd>
-        </div>
+      <div v-if="auth.user" class="world-switch" @click="$router.push('/account')">
+        <span class="ws-avatar">
+          <img v-if="auth.user.avatarUrl" :src="auth.user.avatarUrl" :alt="auth.user.nickname || 'avatar'" />
+          <template v-else>{{ initial }}</template>
+        </span>
+        <span class="ws-name">{{ auth.user.nickname || '创作者' }}</span>
+        <span class="ws-plan">{{ planLabel }}</span>
       </div>
 
-      <div class="cmd-right">
-        <router-link to="/pricing" class="cmd-link">定价与点数</router-link>
-        <router-link to="/team" class="cmd-link">团队</router-link>
-        <template v-if="auth.user">
-          <span class="credit-badge">
-            <span class="credit-dot" />
-            点数 {{ creditBalance }}
-          </span>
-          <span class="user-chip">
-            <span class="avatar">
-              <img v-if="auth.user.avatarUrl" :src="auth.user.avatarUrl" :alt="auth.user.nickname || 'avatar'" />
-              <template v-else>{{ initial }}</template>
-            </span>
-            <span class="nickname">{{ auth.user.nickname }}</span>
-          </span>
-          <el-button link class="logout" @click="logout">退出</el-button>
-        </template>
-        <template v-else>
-          <router-link to="/login"><el-button link type="primary">登录</el-button></router-link>
-          <router-link to="/register"><el-button type="primary" size="small">注册</el-button></router-link>
-        </template>
+      <div class="searchbox" :class="{ focus: searchFocused }" @click="focusSearch">
+        <span class="s-ico" v-html="ICON_SEARCH" />
+        <input
+          ref="searchInput"
+          v-model="keyword"
+          class="search-input"
+          placeholder="搜索星域中的一切"
+          @focus="searchFocused = true"
+          @blur="searchFocused = false"
+          @keyup.enter="doSearch"
+        />
+        <kbd>⌘ K</kbd>
       </div>
-    </el-header>
 
-    <el-container class="body">
-      <!-- ========== 上下文导航 ========== -->
-      <el-aside width="210px" class="ctx">
-        <div class="ctx-scroll">
-          <p class="ctx-label">工作区</p>
+      <nav class="top-links">
+        <router-link to="/pricing" class="top-link">定价与点数</router-link>
+        <router-link to="/team" class="top-link">团队</router-link>
+      </nav>
+
+      <template v-if="auth.user">
+        <span class="credit">
+          <span class="credit-ico" v-html="ICON_SPARK" />
+          {{ creditBalance }} ✦
+        </span>
+        <span class="avatar">
+          <img v-if="auth.user.avatarUrl" :src="auth.user.avatarUrl" :alt="auth.user.nickname || 'avatar'" />
+          <template v-else>{{ initial }}</template>
+        </span>
+        <button class="logout" @click="logout">退出</button>
+      </template>
+      <template v-else>
+        <router-link to="/login"><el-button link>登录</el-button></router-link>
+        <router-link to="/register"><el-button type="primary" size="small">注册</el-button></router-link>
+      </template>
+    </header>
+
+    <div class="wb-grid">
+      <!-- ========== 导航栏 ========== -->
+      <aside class="navrail">
+        <div class="nav-scroll">
+          <div class="grp">观测台</div>
           <a
             v-for="item in workspaceItems"
             :key="item.path"
-            class="ctx-item"
-            :class="{ active: isActive(item.path) }"
+            class="navitem"
+            :class="{ on: isActive(item.path) }"
             @click="go(item.path)"
           >
-            <span class="ctx-icon" v-html="item.icon" />
-            <span class="ctx-text">{{ item.label }}</span>
-            <span v-if="item.badge" class="ctx-badge">{{ item.badge }}</span>
+            <span class="nav-ico" v-html="item.icon" />
+            <span class="nav-text">{{ item.label }}</span>
+            <span v-if="item.badge" class="cnt">{{ item.badge }}</span>
           </a>
 
-          <p class="ctx-label ctx-label-mt">资产树</p>
+          <div class="grp grp-mt">创作台 · 星域</div>
           <div v-if="worlds.length" class="world-tree">
             <div v-for="world in worlds" :key="world.id" class="world-node">
               <button
                 class="tree-world"
-                :class="{ active: String(world.id) === worldId }"
+                :class="{ on: String(world.id) === worldId }"
                 @click="openWorld(world)"
               >
                 <span class="tree-caret">{{ String(world.id) === worldId ? '▾' : '▸' }}</span>
                 <span class="tree-name">{{ world.name }}</span>
-                <span class="tree-dot" :style="{ background: world.themeColor || 'var(--el-color-primary)' }" />
+                <span class="tree-dot" />
               </button>
-              <div v-if="String(world.id) === worldId" class="ctx-sub">
+              <div v-if="String(world.id) === worldId" class="nav-sub">
                 <a
                   v-for="sec in worldSections"
                   :key="sec.name"
-                  class="ctx-item ctx-sub-item"
-                  :class="{ active: activeSection === sec.name }"
+                  class="navitem nav-sub-item"
+                  :class="{ on: activeSection === sec.name }"
                   @click="go(sec.path)"
                 >
-                  <span class="ctx-icon" v-html="sec.icon" />
-                  <span class="ctx-text">{{ sec.label }}</span>
-                  <span v-if="sec.badge !== null" class="ctx-badge">{{ sec.badge }}</span>
+                  <span class="nav-ico" v-html="sec.icon" />
+                  <span class="nav-text">{{ sec.label }}</span>
+                  <span v-if="sec.badge !== null" class="cnt">{{ sec.badge }}</span>
                 </a>
               </div>
             </div>
           </div>
           <template v-else-if="currentWorld">
-            <div class="tree-world active">
+            <div class="tree-world on">
               <span class="tree-caret">▾</span>
               <span class="tree-name">{{ currentWorld.name }}</span>
             </div>
-            <div class="ctx-sub">
+            <div class="nav-sub">
               <a
                 v-for="sec in worldSections"
                 :key="sec.name"
-                class="ctx-item ctx-sub-item"
-                :class="{ active: activeSection === sec.name }"
+                class="navitem nav-sub-item"
+                :class="{ on: activeSection === sec.name }"
                 @click="go(sec.path)"
               >
-                <span class="ctx-icon" v-html="sec.icon" />
-                <span class="ctx-text">{{ sec.label }}</span>
-                <span v-if="sec.badge !== null" class="ctx-badge">{{ sec.badge }}</span>
+                <span class="nav-ico" v-html="sec.icon" />
+                <span class="nav-text">{{ sec.label }}</span>
+                <span v-if="sec.badge !== null" class="cnt">{{ sec.badge }}</span>
               </a>
             </div>
           </template>
+          <div v-else class="nav-empty">还没有星域，去世界星域抽一张</div>
         </div>
 
-        <div class="ctx-foot">
-          <a class="ctx-item" :class="{ active: isActive('/account') }" @click="go('/account')">
-            <span class="ctx-icon" v-html="ICON_ACCOUNT" />
-            <span class="ctx-text">账户中心</span>
+        <div class="nav-foot">
+          <a class="navitem" :class="{ on: isActive('/account') }" @click="go('/account')">
+            <span class="nav-ico" v-html="ICON_ACCOUNT" />
+            <span class="nav-text">账户中心</span>
           </a>
           <div class="plan">
             <b>{{ planLabel }} · {{ planCode || 'FREE' }}</b>
-            <i>点用于 AI 检查与灵感追问</i>
+            <i>点数用于 AI 占卜与灵感追问</i>
           </div>
         </div>
-      </el-aside>
+      </aside>
 
       <!-- ========== 画布 ========== -->
-      <el-main class="main">
+      <main class="canvas">
         <router-view />
-      </el-main>
-
-      <!-- ========== 检查器 ========== -->
-      <el-aside v-if="showInspector" width="280px" class="inspector">
-        <div class="insp-head">
-          <b>检查器</b>
-          <span class="insp-sub">{{ currentWorld.name }}</span>
-        </div>
-        <div class="insp-body">
-          <section class="insp-card">
-            <div class="insp-hero">
-              <div class="insp-avatar">{{ initial2 }}</div>
-              <div class="insp-hero-t">
-                <b>{{ currentWorld.name }}</b>
-                <i>{{ currentWorld.tagline || '还没有一句话简介' }}</i>
-              </div>
-            </div>
-            <div class="insp-kv">
-              <div class="kv"><span>时代</span><b>{{ currentWorld.calendarName || '—' }}</b></div>
-              <div class="kv"><span>纪元</span><b>{{ currentWorld.era || '—' }}</b></div>
-              <div class="kv"><span>可见性</span><b>{{ visibilityLabel }}</b></div>
-            </div>
-          </section>
-
-          <section class="insp-card">
-            <div class="insp-card-h"><b>创作统计</b></div>
-            <div class="insp-stats">
-              <div class="st"><b>{{ countOf('characters') }}</b><i>角色</i></div>
-              <div class="st"><b>{{ countOf('relations') }}</b><i>关系</i></div>
-              <div class="st"><b>{{ countOf('events') }}</b><i>事件</i></div>
-              <div class="st"><b>{{ countOf('codex') }}</b><i>图鉴</i></div>
-            </div>
-          </section>
-
-          <section v-if="recentCharacters.length" class="insp-card">
-            <div class="insp-card-h"><b>最近角色</b><span>{{ recentCharacters.length }} 人</span></div>
-            <div class="insp-list">
-              <button
-                v-for="c in recentCharacters"
-                :key="c.id"
-                class="insp-row"
-                @click="go('/worlds/' + worldId)"
-              >
-                <span class="row-dot" :style="{ background: c.themeColor || 'var(--el-color-primary)' }" />
-                <span class="row-name">{{ c.name }}</span>
-                <span class="row-meta">{{ c.identity || '—' }}</span>
-              </button>
-            </div>
-          </section>
-
-          <section class="insp-card">
-            <div class="insp-card-h"><b>快速入口</b></div>
-            <div class="insp-links">
-              <button class="quick" @click="go('/worlds/' + worldId)">概览与角色</button>
-              <button class="quick" @click="go('/worlds/' + worldId + '/relations')">关系图</button>
-              <button class="quick" @click="go('/worlds/' + worldId + '/timeline')">时间轴</button>
-              <button class="quick" @click="go('/worlds/' + worldId + '/ai')">AI 检查</button>
-            </div>
-          </section>
-        </div>
-      </el-aside>
-    </el-container>
-  </el-container>
+      </main>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { getAccount, getCredits } from '@/api/account'
@@ -220,7 +149,6 @@ import { listRelations } from '@/api/relation'
 import { listTimeline } from '@/api/timeline'
 import { listCodex } from '@/api/codex'
 import { getToken } from '@/utils/auth'
-import { themeVars } from '@/utils/theme'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -233,25 +161,22 @@ const searchFocused = ref(false)
 const searchInput = ref(null)
 const currentWorld = ref(null)
 const worlds = ref([])
-const recentCharacters = ref([])
 const counts = ref({})
 const loadingCounts = new Set()
 
-const themeStyle = computed(() => themeVars(auth.user?.themeColor || '#7c3aed'))
 const initial = computed(() => (auth.user?.nickname || 'OC').slice(0, 1))
-const initial2 = computed(() => (currentWorld.value?.name || 'OC').slice(0, 1))
 
 const icon = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
 
 // 模板里直接内联引号会打断属性解析，这里统一走常量
-const ICON_CHEV = icon('<path d="m6 9.5 6 6 6-6"/>')
 const ICON_SEARCH = icon('<circle cx="11" cy="11" r="6.8"/><path d="m16.2 16.2 4 4"/>')
 const ICON_ACCOUNT = icon('<circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c0-3.6 3.2-6 7.5-6s7.5 2.4 7.5 6"/>')
+const ICON_SPARK = icon('<path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>')
 
 const workspaceItems = computed(() => [
-  { path: '/', label: '项目首页', icon: icon('<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/>') },
-  { path: '/worlds', label: '我的世界观', icon: icon('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5S14.4 18.1 12 20.5c-2.4-2.4-3.6-5.3-3.6-8.5S9.6 5.9 12 3.5Z"/>') },
+  { path: '/', label: '星图首页', icon: icon('<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/>') },
+  { path: '/worlds', label: '世界星域', icon: icon('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5S14.4 18.1 12 20.5c-2.4-2.4-3.6-5.3-3.6-8.5S9.6 5.9 12 3.5Z"/>'), badge: worlds.value.length || '' },
   { path: '/team', label: '团队协作', icon: icon('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 6.2a3 3 0 0 1 0 5.8"/><path d="M17.5 14.9c2 .7 3 2.2 3 4.6"/>') },
   { path: '/pricing', label: '定价与点数', icon: icon('<path d="M12 3.5 14.3 9l5.9.4-4.6 3.9 1.5 5.8L12 15.8 7 19.1l1.5-5.8L3.9 9.4 9.8 9Z"/>') }
 ])
@@ -278,12 +203,12 @@ const worldSections = computed(() => {
   const c = counts.value[id] || {}
   const mk = (name, label, path, badge, ico) => ({ name, label, path, badge, icon: icon(ico) })
   return [
-    mk('overview', '概览与角色', `/worlds/${id}`, c.characters ?? null, '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 6.2a3 3 0 0 1 0 5.8"/><path d="M17.5 14.9c2 .7 3 2.2 3 4.6"/>'),
-    mk('relations', '关系图', `/worlds/${id}/relations`, c.relations ?? null, '<circle cx="6" cy="6.5" r="2.4"/><circle cx="18" cy="6.5" r="2.4"/><circle cx="12" cy="17.5" r="2.4"/><path d="M7.7 8.3 10.6 15.4"/><path d="M16.3 8.3 13.4 15.4"/><path d="M8.4 6.5h7.2"/>'),
-    mk('timeline', '时间轴', `/worlds/${id}/timeline`, c.events ?? null, '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.4 2"/>'),
+    mk('overview', '角色牌库', `/worlds/${id}`, c.characters ?? null, '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 6.2a3 3 0 0 1 0 5.8"/><path d="M17.5 14.9c2 .7 3 2.2 3 4.6"/>'),
+    mk('relations', '关系星图', `/worlds/${id}/relations`, c.relations ?? null, '<circle cx="6" cy="6.5" r="2.4"/><circle cx="18" cy="6.5" r="2.4"/><circle cx="12" cy="17.5" r="2.4"/><path d="M7.7 8.3 10.6 15.4"/><path d="M16.3 8.3 13.4 15.4"/><path d="M8.4 6.5h7.2"/>'),
+    mk('timeline', '命运编年史', `/worlds/${id}/timeline`, c.events ?? null, '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.4 2"/>'),
     mk('codex', '图鉴地图', `/worlds/${id}/codex`, c.codex ?? null, '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2 2 2 0 0 1 2-2h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 0 0-2 2 2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 18.5Z"/><path d="M12 6v14"/>'),
-    mk('share', '展示卡', `/worlds/${id}/share-card`, null, '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4.5 17.5 10 12l3.5 3.5L16 13l3.5 4"/>'),
-    mk('ai', 'AI 检查', `/worlds/${id}/ai`, null, '<path d="M12 3.5 14.3 9l5.9.4-4.6 3.9 1.5 5.8L12 15.8 7 19.1l1.5-5.8L3.9 9.4 9.8 9Z"/>')
+    mk('share', '塔罗展示卡', `/worlds/${id}/share-card`, null, '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4.5 17.5 10 12l3.5 3.5L16 13l3.5 4"/>'),
+    mk('ai', 'AI 占卜', `/worlds/${id}/ai`, null, '<path d="M12 3.5 14.3 9l5.9.4-4.6 3.9 1.5 5.8L12 15.8 7 19.1l1.5-5.8L3.9 9.4 9.8 9Z"/>')
   ]
 })
 
@@ -291,17 +216,6 @@ const planLabel = computed(() => {
   const plan = planCode.value || auth.user?.planCode
   return plan === 'LIFETIME' ? '买断版' : '免费版'
 })
-
-const visibilityLabel = computed(() => {
-  const v = currentWorld.value?.visibility
-  return v === 'PUBLIC' ? '公开' : v === 'TEAM' ? '团队可见' : '私密'
-})// 关系图页保持整幅画布，不挂右侧检查器
-const showInspector = computed(() => !!currentWorld.value && activeSection.value !== 'relations')
-
-function countOf(key) {
-  const c = counts.value[worldId.value]
-  return c ? c[key] : 0
-}
 
 function isActive(path) {
   if (path === '/') return route.path === '/'
@@ -355,16 +269,10 @@ function pickTotal(res) {
 async function loadWorld(id) {
   if (!id) {
     currentWorld.value = null
-    recentCharacters.value = []
     return
   }
   try {
-    const [world, chars] = await Promise.all([
-      getWorld(id),
-      pageCharacters(id, { page: 1, size: 5 }).catch(() => null)
-    ])
-    currentWorld.value = world
-    recentCharacters.value = Array.isArray(chars?.records) ? chars.records : []
+    currentWorld.value = await getWorld(id)
   } catch {
     currentWorld.value = null
   }
@@ -406,13 +314,6 @@ watch(
   { immediate: true }
 )
 
-watchEffect(() => {
-  const vars = themeVars(auth.user?.themeColor || '#7c3aed')
-  Object.entries(vars).forEach(([key, value]) => {
-    document.documentElement.style.setProperty(key, value)
-  })
-})
-
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   if (!auth.user && getToken()) {
@@ -444,174 +345,159 @@ function logout() {
 </script>
 
 <style scoped>
-.atlas {
+.workbench {
   width: 100%;
   max-width: 100vw;
   min-height: 100vh;
+  padding: 14px 22px 40px;
   overflow-x: clip;
-  background: transparent;
 }
 
-/* ---------- 指挥条 ---------- */
-.cmdbar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0 14px 0 16px;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: saturate(180%) blur(16px);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  border-bottom: 1px solid var(--oc-border);
+/* ---------- 顶栏 ---------- */
+.topbar {
   position: sticky;
   top: 0;
   z-index: 30;
-}
-
-.cmd-left {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex: none;
+  gap: 14px;
+  height: 54px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  flex: none;
   cursor: pointer;
 }
 
-.logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  background: linear-gradient(140deg, var(--el-color-primary, #7c3aed), #0891b2);
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--el-color-primary, #7c3aed) 30%, transparent);
+.brand-logo {
+  display: block;
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 0 8px rgba(254, 235, 102, 0.35));
 }
 
-.brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
-.name {
-  font-weight: 800;
-  font-size: 14px;
+.brand-name {
+  color: var(--tx-1);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: 0.1em;
-  color: var(--oc-text);
+  white-space: nowrap;
 }
 
-.tagline {
-  font-size: 10px;
-  color: var(--oc-text-3);
-  letter-spacing: 0.04em;
-}
-
-.ws-switch {
+.world-switch {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 4px 8px 4px 5px;
-  border: 1px solid var(--oc-border);
-  border-radius: 11px;
-  background: #fff;
-  box-shadow: var(--oc-shadow-xs);
+  gap: 8px;
+  flex: none;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--tx-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
+}
+
+.world-switch:hover {
+  border-color: var(--gold-line);
+  color: var(--gold-2);
+}
+
+.ws-avatar,
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-2), var(--nebula));
+  color: #0a0818;
+  font-weight: 700;
+  overflow: hidden;
 }
 
 .ws-avatar {
   width: 24px;
   height: 24px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  background: linear-gradient(140deg, #5975b1, #43608f);
-  overflow: hidden;
-  flex: none;
+  font-size: 10.5px;
 }
 
-.ws-avatar img {
+.avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11.5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.ws-avatar img,
+.avatar img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
 
-.ws-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-  text-align: left;
+.ws-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.ws-text b {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--oc-text);
+.ws-plan {
+  padding: 2px 7px;
+  border: 1px solid var(--gold-line);
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-2);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  white-space: nowrap;
 }
 
-.ws-text i {
-  font-style: normal;
-  font-size: 10px;
-  color: var(--oc-text-3);
-}
-
-.chev {
-  width: 13px;
-  height: 13px;
-  color: var(--oc-text-3);
-}
-
-.chev :deep(svg) {
-  width: 100%;
-  height: 100%;
-}
-
-.cmd-center {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  min-width: 0;
-}
-
-.search {
-  width: min(420px, 100%);
-  height: 34px;
+.searchbox {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
-  border: 1px solid var(--oc-border-strong);
-  border-radius: 11px;
-  background: var(--oc-surface-soft);
-  transition: box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  width: 260px;
+  margin-left: auto;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--tx-4);
+  font-size: 11.5px;
+  cursor: text;
+  transition: all 0.2s var(--ease);
 }
 
-.search.focus {
-  border-color: color-mix(in srgb, var(--el-color-primary) 45%, transparent);
-  background: #fff;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+.searchbox.focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
 }
 
 .s-ico {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex: none;
-  color: var(--oc-text-3);
+  color: var(--tx-3);
 }
 
-.s-ico :deep(svg) {
+.s-ico :deep(svg),
+.nav-ico :deep(svg),
+.credit-ico :deep(svg) {
+  display: block;
   width: 100%;
   height: 100%;
 }
@@ -622,215 +508,163 @@ function logout() {
   border: 0;
   outline: none;
   background: transparent;
+  color: var(--tx-1);
   font-family: inherit;
-  font-size: 12.5px;
-  color: var(--oc-text);
+  font-size: 11.5px;
 }
 
 .search-input::placeholder {
-  color: var(--oc-text-3);
+  color: var(--tx-4);
 }
 
-.search kbd {
-  font-family: inherit;
-  font-size: 10px;
+.searchbox kbd {
   padding: 2px 6px;
-  border: 1px solid var(--oc-border-strong);
-  border-bottom-width: 2px;
-  border-radius: 6px;
-  background: #fff;
-  color: var(--oc-text-3);
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  color: var(--tx-3);
+  font-family: var(--mono);
+  font-size: 9px;
   white-space: nowrap;
 }
 
-.cmd-right {
+.top-links {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 2px;
   flex: none;
-  white-space: nowrap;
 }
 
-.cmd-link {
-  font-size: 12.5px;
+.top-link {
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--tx-2);
+  font-size: 12px;
   font-weight: 600;
-  color: var(--oc-text-2);
-  padding: 6px 10px;
-  border-radius: 999px;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  white-space: nowrap;
+  transition: all 0.2s var(--ease);
 }
 
-.cmd-link:hover {
-  background: color-mix(in srgb, var(--el-color-primary) 8%, transparent);
-  color: var(--el-color-primary);
+.top-link:hover,
+.top-link.router-link-active {
+  background: rgba(217, 183, 120, 0.07);
+  color: var(--gold-2);
 }
 
-.credit-badge {
-  display: inline-flex;
+.credit {
+  display: flex;
   align-items: center;
   gap: 6px;
-  white-space: nowrap;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: color-mix(in srgb, var(--el-color-primary, #7c3aed) 82%, #1e1b4b);
-  background: color-mix(in srgb, var(--el-color-primary, #7c3aed) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--el-color-primary, #7c3aed) 22%, transparent);
-  border-radius: 999px;
-  padding: 4px 11px;
-}
-
-.credit-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--el-color-primary, #7c3aed);
-  box-shadow: 0 0 8px var(--el-color-primary, #7c3aed);
-}
-
-.user-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(140deg, #5975b1, #43608f);
-  overflow: hidden;
   flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-2);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.nickname {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--oc-text-2);
+.credit-ico {
+  width: 13px;
+  height: 13px;
+  flex: none;
 }
 
 .logout {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx-3);
+  font-size: 12px;
   font-weight: 600;
-  color: var(--oc-text-3);
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
 }
 
 .logout:hover {
-  color: #ef4444;
+  background: rgba(244, 114, 182, 0.08);
+  color: var(--rose);
 }
 
-/* ---------- 主体 ---------- */
-.body {
-  align-items: stretch;
-  width: 100%;
-  min-width: 0;
+/* ---------- 主体网格 ---------- */
+.wb-grid {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 18px;
 }
 
-/* ---------- 上下文导航 ---------- */
-.ctx {
-  flex: none;
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: saturate(180%) blur(12px);
-  -webkit-backdrop-filter: saturate(180%) blur(12px);
-  border-right: 1px solid var(--oc-border);
+/* ---------- 导航栏 ---------- */
+.navrail {
+  position: sticky;
+  top: 72px;
   display: flex;
   flex-direction: column;
-  position: sticky;
-  top: 54px;
-  height: calc(100vh - 54px);
-  overflow: hidden;
+  max-height: calc(100vh - 90px);
+  padding: 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
 }
 
-.ctx-scroll {
+.nav-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 14px 12px 8px;
 }
 
-.ctx-label {
-  margin: 2px 8px 7px;
-  font-size: 10px;
-  font-weight: 750;
+.grp {
+  margin: 14px 0 8px;
+  padding: 0 10px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
   letter-spacing: 0.14em;
-  color: var(--oc-text-3);
   text-transform: uppercase;
 }
 
-.ctx-label-mt {
-  margin-top: 16px;
+.nav-scroll > .grp:first-child {
+  margin-top: 0;
 }
 
-.ctx-item {
+.navitem {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 33px;
-  padding: 0 9px;
-  border-radius: 9px;
-  font-size: 12.5px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--tx-2);
+  font-size: 12px;
   font-weight: 600;
-  color: var(--oc-text-2);
   cursor: pointer;
-  position: relative;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: all 0.2s var(--ease);
 }
 
-.ctx-item + .ctx-item {
-  margin-top: 1px;
+.navitem:hover {
+  background: rgba(124, 92, 246, 0.1);
+  color: var(--tx-1);
 }
 
-.ctx-item:hover {
-  background: color-mix(in srgb, var(--el-color-primary) 7%, transparent);
-  color: var(--oc-text);
+.navitem.on {
+  background: linear-gradient(90deg, var(--gold-soft), transparent);
+  color: var(--gold-2);
+  box-shadow: inset 2px 0 0 var(--gold);
 }
 
-.ctx-item.active {
-  background: color-mix(in srgb, var(--el-color-primary) 11%, transparent);
-  color: var(--el-color-primary);
-  font-weight: 750;
-}
-
-.ctx-item.active::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 8px;
-  width: 3px;
-  height: 17px;
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(180deg, var(--el-color-primary), #0891b2);
-  box-shadow: 0 0 10px var(--el-color-primary);
-}
-
-.ctx-icon {
+.nav-ico {
   width: 16px;
   height: 16px;
   flex: none;
-  color: var(--oc-text-3);
 }
 
-.ctx-icon :deep(svg) {
-  width: 100%;
-  height: 100%;
-}
-
-.ctx-item.active .ctx-icon {
-  color: var(--el-color-primary);
-}
-
-.ctx-text {
+.nav-text {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -838,67 +672,15 @@ function logout() {
   white-space: nowrap;
 }
 
-.ctx-badge {
+.cnt {
+  margin-left: auto;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 10px;
-  font-weight: 700;
-  color: var(--oc-text-3);
-  background: var(--oc-surface-soft);
-  border: 1px solid var(--oc-border);
-  border-radius: 6px;
-  padding: 1px 6px;
 }
 
-.ctx-item.active .ctx-badge {
-  background: #fff;
-  border-color: color-mix(in srgb, var(--el-color-primary) 22%, transparent);
-  color: var(--el-color-primary);
-}
-
-.world-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px;
-  border: 1px solid var(--oc-border);
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: var(--oc-shadow-xs);
-}
-
-.world-thumb {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  flex: none;
-  background: linear-gradient(150deg, #0b1c33, #1e3a5f 55%, #0891b2);
-}
-
-.world-meta {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.35;
-  min-width: 0;
-}
-
-.world-meta b {
-  font-size: 12.5px;
-  font-weight: 750;
-  color: var(--oc-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.world-meta i {
-  font-style: normal;
-  font-size: 10px;
-  color: var(--oc-text-3);
-}
-
-.ctx-sub {
-  margin: 4px 0 0 14px;
-  padding-left: 8px;
-  border-left: 1px dashed var(--oc-border-strong);
+.navitem.on .cnt {
+  color: var(--gold-2);
 }
 
 .world-tree {
@@ -907,38 +689,37 @@ function logout() {
 }
 
 .tree-world {
-  width: 100%;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 8px;
+  width: 100%;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--oc-text-2);
+  color: var(--tx-2);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   text-align: left;
   cursor: pointer;
-  transition: all 0.18s var(--ease);
+  transition: all 0.2s var(--ease);
 }
 
 .tree-world:hover {
-  background: color-mix(in srgb, var(--el-color-primary) 7%, transparent);
-  color: var(--oc-text);
+  background: rgba(124, 92, 246, 0.1);
+  color: var(--tx-1);
 }
 
-.tree-world.active {
-  color: var(--el-color-primary);
-  background: color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+.tree-world.on {
+  color: var(--gold-2);
 }
 
 .tree-caret {
   width: 10px;
   flex: none;
+  color: var(--tx-4);
   font-size: 9px;
-  color: var(--oc-text-3);
 }
 
 .tree-name {
@@ -952,344 +733,146 @@ function logout() {
 .tree-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
   flex: none;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
   opacity: 0.7;
 }
 
-.ctx-sub-item {
-  height: 31px;
-  font-size: 12px;
+.tree-world.on .tree-dot {
+  opacity: 1;
 }
 
-.ctx-foot {
+.nav-sub {
+  margin: 2px 0 6px 14px;
+  padding-left: 8px;
+  border-left: 1px dashed var(--line-2);
+}
+
+.nav-sub-item {
+  padding: 8px 10px;
+  font-size: 11.5px;
+}
+
+.nav-empty {
+  padding: 8px 10px;
+  color: var(--tx-4);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.nav-foot {
   flex: none;
-  padding: 8px 12px 12px;
-  border-top: 1px solid var(--oc-border);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .plan {
-  margin-top: 8px;
-  padding: 10px 11px;
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--gold-line);
   border-radius: 12px;
-  background: linear-gradient(145deg, #1e1b4b, #312e81);
-  color: #e0e7ff;
-  box-shadow: 0 8px 20px rgba(49, 46, 129, 0.26);
+  background:
+    radial-gradient(120px 80px at 100% 0%, rgba(124, 92, 246, 0.25), transparent 70%),
+    rgba(0, 0, 0, 0.25);
 }
 
 .plan b {
   display: block;
+  color: var(--gold-2);
   font-size: 11.5px;
   font-weight: 750;
 }
 
 .plan i {
   display: block;
-  font-style: normal;
+  margin-top: 3px;
+  color: var(--tx-3);
   font-size: 10px;
-  opacity: 0.66;
-  margin-top: 2px;
+  font-style: normal;
 }
 
 /* ---------- 画布 ---------- */
-.main {
-  background: transparent;
-  flex: 1 1 auto;
-  width: auto;
-  max-width: none;
-  padding: 22px 26px 36px;
+.canvas {
   min-width: 0;
-  min-height: calc(100vh - 54px);
-  overflow-x: clip;
-  overflow-y: visible;
-}
-
-/* ---------- 检查器 ---------- */
-.inspector {
-  flex: none;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: saturate(180%) blur(12px);
-  -webkit-backdrop-filter: saturate(180%) blur(12px);
-  border-left: 1px solid var(--oc-border);
-  display: flex;
-  flex-direction: column;
-  position: sticky;
-  top: 54px;
-  height: calc(100vh - 54px);
-  overflow: hidden;
-}
-
-.insp-head {
-  flex: none;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--oc-border);
-}
-
-.insp-head b {
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.12em;
-  color: var(--oc-text-3);
-  text-transform: uppercase;
-}
-
-.insp-sub {
-  font-size: 11px;
-  color: var(--oc-text-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 130px;
-}
-
-.insp-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 14px;
-}
-
-.insp-card {
-  border: 1px solid var(--oc-border);
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: var(--oc-shadow-xs);
-  margin-bottom: 11px;
-  overflow: hidden;
-}
-
-.insp-hero {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 12px;
-}
-
-.insp-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 17px;
-  font-weight: 800;
-  background: linear-gradient(145deg, var(--el-color-primary, #7c3aed), #0891b2);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--el-color-primary, #7c3aed) 28%, transparent);
-  flex: none;
-}
-
-.insp-hero-t {
-  min-width: 0;
-}
-
-.insp-hero-t b {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 780;
-  color: var(--oc-text);
-}
-
-.insp-hero-t i {
-  display: block;
-  font-style: normal;
-  font-size: 11px;
-  color: var(--oc-text-3);
-  margin-top: 2px;
-  line-height: 1.5;
-}
-
-.insp-kv {
-  padding: 0 12px 10px;
-}
-
-.kv {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 5px 0;
-  font-size: 11.5px;
-}
-
-.kv + .kv {
-  border-top: 1px dashed var(--oc-border);
-}
-
-.kv span {
-  color: var(--oc-text-3);
-  flex: none;
-}
-
-.kv b {
-  font-weight: 650;
-  color: var(--oc-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.insp-card-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--oc-border);
-  background: var(--oc-surface-soft);
-}
-
-.insp-card-h b {
-  font-size: 11.5px;
-  font-weight: 750;
-  color: var(--oc-text);
-}
-
-.insp-card-h span {
-  font-size: 10px;
-  color: var(--oc-text-3);
-}
-
-.insp-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 11px 8px;
-}
-
-.st {
-  text-align: center;
-}
-
-.st b {
-  display: block;
-  font-size: 17px;
-  font-weight: 820;
-  color: var(--oc-text);
-}
-
-.st i {
-  display: block;
-  font-style: normal;
-  font-size: 10px;
-  color: var(--oc-text-3);
-  margin-top: 1px;
-}
-
-.insp-list {
-  padding: 4px 0;
-}
-
-.insp-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 12px;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.insp-row:hover {
-  background: var(--oc-surface-soft);
-}
-
-.row-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-}
-
-.row-name {
-  font-size: 12px;
-  font-weight: 650;
-  color: var(--oc-text);
-  flex: none;
-}
-
-.row-meta {
-  margin-left: auto;
-  font-size: 10px;
-  color: var(--oc-text-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 120px;
-}
-
-.insp-links {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 10px;
-}
-
-.quick {
-  padding: 8px 6px;
-  border: 1px solid var(--oc-border);
-  border-radius: 9px;
-  background: var(--oc-surface-soft);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 650;
-  color: var(--oc-text-2);
-  cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
-}
-
-.quick:hover {
-  border-color: color-mix(in srgb, var(--el-color-primary) 32%, transparent);
-  color: var(--el-color-primary);
-  background: color-mix(in srgb, var(--el-color-primary) 6%, transparent);
+  min-height: calc(100vh - 130px);
+  padding: 6px 8px 24px;
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 1279px) {
-  .inspector {
-    display: none;
-  }
-}
-
-@media (max-width: 1080px) {
-  .tagline,
-  .ws-text,
-  .cmd-link {
+@media (max-width: 1180px) {
+  .top-links,
+  .ws-plan {
     display: none;
   }
 }
 
 @media (max-width: 900px) {
-  .ctx {
-    display: none;
+  .workbench {
+    padding: 10px 12px 32px;
   }
 
-  .main {
-    padding: 18px 16px 32px;
-  }
-
-  .cmdbar {
+  .topbar {
     gap: 10px;
     padding: 0 12px;
   }
-}
 
-@media (max-width: 700px) {
-  .nickname {
+  .brand-name,
+  .ws-name,
+  .searchbox kbd {
     display: none;
   }
 
-  .search kbd {
+  .searchbox {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .wb-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .navrail {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    max-height: none;
+    padding: 8px;
+    overflow-x: auto;
+  }
+
+  .nav-scroll {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: visible;
+  }
+
+  .grp,
+  .world-tree,
+  .nav-foot,
+  .nav-empty {
     display: none;
+  }
+
+  .navitem {
+    padding: 8px 10px;
+    white-space: nowrap;
+  }
+
+  .canvas {
+    padding: 2px 0 16px;
   }
 }
 
-@media (max-width: 430px) {
-  .credit-badge {
+@media (max-width: 560px) {
+  .credit,
+  .logout {
     display: none;
   }
 }

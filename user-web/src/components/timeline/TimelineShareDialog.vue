@@ -8,7 +8,7 @@
   >
     <div v-loading="loading" class="share-dialog">
       <el-form label-position="top">
-        <div class="share-switch">
+        <div class="share-switch oc-panel-soft">
           <div>
             <b>开启公开只读页面</b>
             <p>任何人拿到链接都可以阅读，不会暴露编辑、角色全文或未选择展示的字段。</p>
@@ -43,7 +43,7 @@
         </el-form-item>
       </el-form>
 
-      <div v-if="form.slug" class="share-link-box">
+      <div v-if="form.slug" class="share-link-box oc-panel-soft">
         <div class="link-head">
           <b>{{ form.enabled ? '公开链接已生成' : '链接已保留，但当前未公开' }}</b>
           <span>{{ form.viewCount || 0 }} 次浏览</span>
@@ -90,7 +90,7 @@ const form = reactive({
   slug: '',
   title: '',
   subtitle: '',
-  themeColor: '#9b86c8',
+  themeColor: '#d9b778',
   showDescriptions: true,
   showCharacters: true,
   showImages: true,
@@ -119,7 +119,7 @@ async function load() {
     form.slug = data.slug || ''
     form.title = data.title || `${props.worldName || '我的世界'} · 编年史`
     form.subtitle = data.subtitle || ''
-    form.themeColor = data.themeColor || '#9b86c8'
+    form.themeColor = data.themeColor || '#d9b778'
     form.showDescriptions = data.showDescriptions !== false
     form.showCharacters = data.showCharacters !== false
     form.showImages = data.showImages !== false
@@ -188,22 +188,21 @@ function openLink() {
   gap: 16px;
   margin-bottom: 16px;
   padding: 12px 14px;
-  border: 1px solid #ede9fe;
-  border-radius: 10px;
-  background: #f6f1fa;
 }
 
 .share-switch b {
-  color: #4c1d95;
-  font-size: 12px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .share-switch p {
   max-width: 430px;
   margin: 4px 0 0;
-  color: #a996cf;
-  font-size: 10px;
-  line-height: 1.6;
+  color: var(--tx-3);
+  font-size: 10.5px;
+  line-height: 1.7;
 }
 
 .form-row {
@@ -215,7 +214,7 @@ function openLink() {
 .hint {
   display: inline-block;
   padding-top: 7px;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 10px;
 }
 
@@ -227,10 +226,7 @@ function openLink() {
 }
 
 .share-link-box {
-  padding: 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f6f1fa;
+  padding: 12px 14px;
 }
 
 .link-head {
@@ -238,13 +234,14 @@ function openLink() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  color: #77688c;
+  color: var(--tx-2);
   font-size: 11px;
 }
 
 .link-head span {
-  color: #a99cb8;
-  font-size: 10px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
 }
 
 .link-row {
@@ -254,7 +251,7 @@ function openLink() {
 
 .disabled-hint {
   margin: 7px 0 0;
-  color: #f59e0b;
+  color: var(--amber);
   font-size: 10px;
 }
 

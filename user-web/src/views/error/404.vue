@@ -14,6 +14,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f6f7fb;
+  background: transparent;
 }
 </style>

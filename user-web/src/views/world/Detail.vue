@@ -3,28 +3,81 @@
     <WorldTabs :world-id="worldId" :world-name="world?.name" active="overview" />
 
     <template v-if="world">
-      <section class="world-hero" :style="coverStyle">
-        <div class="hero-shade" />
+      <div class="oc-page-head">
+        <div>
+          <div class="oc-mini-label">CHARACTER ARCANA · {{ world.name }}</div>
+          <h2>角色牌库</h2>
+          <p>每位角色，都是一张大阿卡纳。悬停牌面，窥见命运。</p>
+        </div>
+        <div class="oc-filters">
+          <el-input
+            v-model="query.keyword"
+            class="filter-search"
+            clearable
+            placeholder="搜寻角色…"
+            @keyup.enter="search"
+            @clear="search"
+          />
+          <el-select v-model="query.faction" clearable placeholder="全部阵营" class="filter-select">
+            <el-option
+              v-for="faction in facets?.factions || []"
+              :key="faction.name"
+              :label="`${faction.name} ${faction.count}`"
+              :value="faction.name"
+            />
+          </el-select>
+          <el-select v-model="query.tag" clearable placeholder="性格标签" class="filter-select">
+            <el-option
+              v-for="tag in facets?.tags || []"
+              :key="tag.name"
+              :label="`${tag.name} ${tag.count}`"
+              :value="tag.name"
+            />
+          </el-select>
+          <el-select v-model="query.sort" class="filter-select sort-select">
+            <el-option label="置顶优先" value="pinned" />
+            <el-option label="最近更新" value="updated" />
+            <el-option label="按名称" value="name" />
+            <el-option label="创建时间" value="created" />
+          </el-select>
+          <el-switch v-model="query.hasAvatar" active-text="有头像" />
+          <el-switch v-model="query.pinned" active-text="只看置顶" />
+          <div class="oc-seg-small view-seg">
+            <button type="button" :class="{ on: viewMode === 'grid' }" @click="viewMode = 'grid'">牌阵</button>
+            <button type="button" :class="{ on: viewMode === 'list' }" @click="viewMode = 'list'">列表</button>
+          </div>
+          <el-button text class="filter-reset" @click="resetFilters">重置</el-button>
+          <el-button type="primary" @click="openCreate">＋ 新增角色</el-button>
+        </div>
+      </div>
+
+      <section class="oc-hero world-hero" :style="coverStyle">
+        <span class="oc-corner tl"></span>
+        <span class="oc-corner tr"></span>
+        <span class="oc-corner bl"></span>
+        <span class="oc-corner br"></span>
+        <div class="hero-mark">{{ world.name?.slice(0, 1) }}</div>
+
         <div class="hero-top">
           <div class="hero-badges">
-            <span class="hero-badge">{{ visibilityLabel(world.visibility) }}</span>
-            <span v-if="world.era" class="hero-badge soft">{{ world.era }}</span>
-            <span v-if="world.calendarName" class="hero-badge soft">{{ world.calendarName }}</span>
+            <span class="oc-chip gold">{{ visibilityLabel(world.visibility) }}</span>
+            <span v-if="world.era" class="oc-chip">{{ world.era }}</span>
+            <span v-if="world.calendarName" class="oc-chip cyan">{{ world.calendarName }}</span>
           </div>
           <div class="hero-actions">
             <el-button size="small" @click="worldEditVisible = true">编辑世界观</el-button>
-            <el-button size="small" type="primary" plain @click="$router.push(`/worlds/${worldId}/relations`)">
+            <el-button size="small" type="primary" @click="$router.push(`/worlds/${worldId}/relations`)">
               进入关系图 →
             </el-button>
           </div>
         </div>
 
         <div class="hero-content">
-          <p class="hero-kicker">WORLD OVERVIEW · 世界概览</p>
+          <p class="hero-kicker oc-mini-label">WORLD OVERVIEW · 世界概览</p>
           <h1>{{ world.name }}</h1>
           <p class="hero-tagline">{{ world.tagline || '还没有一句话简介' }}</p>
-          <div class="hero-tags">
-            <el-tag v-for="tag in world.genreTags || []" :key="tag" size="small" effect="dark">{{ tag }}</el-tag>
+          <div v-if="world.genreTags?.length" class="hero-tags">
+            <span v-for="tag in world.genreTags" :key="tag" class="oc-tag">{{ tag }}</span>
           </div>
           <p class="hero-description">{{ world.description || '还没有填写世界观简介。' }}</p>
           <div class="hero-meta">
@@ -32,99 +85,90 @@
             <span>最近更新 {{ formatDate(world.updateTime) }}</span>
           </div>
         </div>
-        <div class="hero-mark">{{ world.name?.slice(0, 1) }}</div>
-      </section>
 
-      <div class="stat-strip">
-        <div class="stat-card">
-          <span class="stat-label">角色</span>
-          <b>{{ facets?.total ?? 0 }}</b>
-          <small>{{ facets?.pinned || 0 }} 个置顶</small>
+        <div class="stat-row">
+          <div class="stat">
+            <b>{{ facets?.total ?? 0 }}</b>
+            <span>角色 · 置顶 {{ facets?.pinned || 0 }}</span>
+          </div>
+          <div class="stat">
+            <b>{{ overview.relations }}</b>
+            <span>人物关系</span>
+          </div>
+          <div class="stat">
+            <b>{{ overview.events }}</b>
+            <span>时间轴事件</span>
+          </div>
+          <div class="stat">
+            <b>{{ overview.codex }}</b>
+            <span>图鉴条目</span>
+          </div>
+          <div class="stat">
+            <b>{{ overview.markers }}</b>
+            <span>地图地点</span>
+          </div>
         </div>
-        <div class="stat-card">
-          <span class="stat-label">人物关系</span>
-          <b>{{ overview.relations }}</b>
-          <small>关系网络</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">时间轴事件</span>
-          <b>{{ overview.events }}</b>
-          <small>编年史</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">图鉴条目</span>
-          <b>{{ overview.codex }}</b>
-          <small>设定沉淀</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">地图地点</span>
-          <b>{{ overview.markers }}</b>
-          <small>地图标记</small>
-        </div>
-      </div>
+      </section>
 
       <AchievementStrip class="detail-achv" :items="worldMedals" />
 
-      <div class="overview-grid">
-        <section class="quick-panel">
-          <div class="panel-head">
-            <div>
-              <h2>创作入口</h2>
-              <p>继续搭建这个世界最容易上手的方向。</p>
+      <div class="codex-layout">
+        <section class="roster-section">
+          <div class="section-head">
+            <div class="oc-section-title">
+              角色牌库
+              <small>共 {{ total }} 位 · 点击牌面查看完整档案</small>
             </div>
           </div>
-          <div class="quick-grid">
-            <button
-              v-for="card in quickCards"
-              :key="card.key"
-              class="quick-card"
-              @click="$router.push(card.to)"
+
+          <div v-loading="loading" class="character-grid" :class="`mode-${viewMode}`">
+            <CharacterCard
+              v-for="(character, index) in characters"
+              :key="character.id"
+              :character="character"
+              :view-mode="viewMode"
+              :index="(query.current - 1) * query.size + index"
+              @open="openCharacter"
+              @edit="openEdit"
+              @delete="removeCharacter"
+              @pin="togglePin"
+            />
+            <el-empty
+              v-if="!loading && !characters.length"
+              class="empty-roster"
+              description="当前条件下没有角色"
             >
-              <span class="quick-icon" :style="{ color: card.color, background: `${card.color}12` }">{{ card.icon }}</span>
-              <span class="quick-copy">
-                <b>{{ card.title }}</b>
-                <small>{{ card.hint }}</small>
-              </span>
-              <span class="quick-count">{{ card.count }}</span>
-              <span class="quick-arrow">→</span>
-            </button>
+              <template #description>
+                <p>{{ query.keyword || query.faction || query.tag ? '没有匹配的角色，试试放宽筛选。' : '还没有角色，先创建第一个角色。' }}</p>
+              </template>
+              <el-button type="primary" @click="openCreate">新增角色</el-button>
+            </el-empty>
           </div>
 
-          <div v-if="world.genreTags?.length" class="panel-tags">
-            <span>世界标签</span>
-            <el-tag v-for="tag in world.genreTags" :key="tag" size="small" effect="plain">{{ tag }}</el-tag>
-          </div>
-
-          <div v-if="recentCharacters.length" class="panel-recent">
-            <div class="panel-subhead">
-              <span>最近档案</span>
-              <small>点击进入角色</small>
-            </div>
-            <div class="recent-list">
-              <button v-for="character in recentCharacters" :key="character.id" class="recent-character" @click="openCharacter(character)">
-                <el-avatar :size="24" :src="character.avatarUrl || undefined" :style="{ background: character.themeColor || '#7c3aed' }">
-                  {{ character.name?.slice(0, 1) }}
-                </el-avatar>
-                <span>{{ character.name }}</span>
-                <small>{{ character.identity || '身份未设定' }}</small>
-              </button>
-            </div>
+          <div v-if="total > 0" class="pager">
+            <el-pagination
+              v-model:current-page="query.current"
+              v-model:page-size="query.size"
+              :total="total"
+              :page-sizes="[6, 12, 24]"
+              layout="total, sizes, prev, pager, next"
+              @current-change="loadCharacters"
+              @size-change="onPageSizeChange"
+            />
           </div>
         </section>
 
-        <aside class="world-side">
-          <div class="side-card">
-            <div class="side-title">世界速览</div>
-            <div class="fact-list">
-              <div><span>时代</span><b>{{ world.era || '未设定' }}</b></div>
-              <div><span>纪年</span><b>{{ world.calendarName || '未设定' }}</b></div>
-              <div><span>起始年</span><b>{{ world.calendarStart ?? '—' }}</b></div>
-              <div><span>可见性</span><b>{{ visibilityLabel(world.visibility) }}</b></div>
-            </div>
-          </div>
+        <aside class="inspector">
+          <section class="oc-panel insp-panel">
+            <div class="insp-title">世界速览</div>
+            <div class="oc-kv"><span>时代</span><b>{{ world.era || '未设定' }}</b></div>
+            <div class="oc-kv"><span>纪年</span><b>{{ world.calendarName || '未设定' }}</b></div>
+            <div class="oc-kv"><span>起始年</span><b>{{ world.calendarStart ?? '—' }}</b></div>
+            <div class="oc-kv"><span>可见性</span><b>{{ visibilityLabel(world.visibility) }}</b></div>
+          </section>
 
-          <div class="side-card">
-            <div class="side-title">阵营分布</div>
+          <section class="oc-panel insp-panel">
+            <div class="insp-title">阵营分布</div>
             <div v-if="topFactions.length" class="faction-list">
               <div v-for="faction in topFactions" :key="faction.name" class="faction-row">
                 <span>{{ faction.name }}</span>
@@ -133,10 +177,10 @@
               </div>
             </div>
             <p v-else class="side-empty">还没有阵营信息，可以在角色档案里补充。</p>
-          </div>
+          </section>
 
-          <div class="side-card completion-card">
-            <div class="side-title">档案完整度</div>
+          <section class="oc-panel insp-panel completion-card">
+            <div class="insp-title">档案完整度</div>
             <div class="completion-row">
               <span>有头像</span><b>{{ facets?.withAvatar || 0 }} / {{ facets?.total || 0 }}</b>
             </div>
@@ -144,86 +188,55 @@
               <i :style="{ width: `${avatarCompletion}%` }" />
             </div>
             <p>完善头像、身份和人物关系，会让关系图与展示卡更完整。</p>
-          </div>
+          </section>
+
+          <section class="oc-panel insp-panel">
+            <div class="insp-title">创作入口</div>
+            <div class="quick-list">
+              <button
+                v-for="card in quickCards"
+                :key="card.key"
+                class="quick-card"
+                @click="$router.push(card.to)"
+              >
+                <span class="quick-icon">{{ card.icon }}</span>
+                <span class="quick-copy">
+                  <b>{{ card.title }}</b>
+                  <small>{{ card.hint }}</small>
+                </span>
+                <span class="quick-count">{{ card.count }}</span>
+                <span class="quick-arrow">→</span>
+              </button>
+            </div>
+
+            <div v-if="world.genreTags?.length" class="panel-tags">
+              <span class="oc-mini-label">世界标签</span>
+              <span v-for="tag in world.genreTags" :key="tag" class="oc-tag">{{ tag }}</span>
+            </div>
+
+            <div v-if="recentCharacters.length" class="panel-recent">
+              <div class="panel-subhead">
+                <span class="oc-mini-label">最近档案</span>
+                <small>点击进入角色</small>
+              </div>
+              <div class="recent-list">
+                <button
+                  v-for="character in recentCharacters"
+                  :key="character.id"
+                  class="recent-character"
+                  @click="openCharacter(character)"
+                >
+                  <el-avatar :size="24" :src="character.avatarUrl || undefined" :style="{ background: character.themeColor || '#7c3aed' }">
+                    {{ character.name?.slice(0, 1) }}
+                  </el-avatar>
+                  <span>{{ character.name }}</span>
+                  <small>{{ character.identity || '身份未设定' }}</small>
+                </button>
+              </div>
+            </div>
+          </section>
         </aside>
       </div>
-
-      <section class="roster-section">
-        <div class="section-head">
-          <div>
-            <h2>角色档案 <span>{{ total }}</span></h2>
-            <p>点击角色查看完整档案，包括人物关系与编年史足迹。</p>
-          </div>
-          <el-button type="primary" @click="openCreate">＋ 新增角色</el-button>
-        </div>
-
-        <div class="roster-toolbar">
-          <el-input
-            v-model="query.keyword"
-            class="roster-search"
-            clearable
-            placeholder="搜索角色名、身份、别名"
-            @keyup.enter="search"
-            @clear="search"
-          />
-          <el-select v-model="query.faction" clearable placeholder="全部阵营" class="toolbar-select">
-            <el-option v-for="faction in facets?.factions || []" :key="faction.name" :label="`${faction.name} ${faction.count}`" :value="faction.name" />
-          </el-select>
-          <el-select v-model="query.tag" clearable placeholder="性格标签" class="toolbar-select">
-            <el-option v-for="tag in facets?.tags || []" :key="tag.name" :label="`${tag.name} ${tag.count}`" :value="tag.name" />
-          </el-select>
-          <el-select v-model="query.sort" class="toolbar-select sort-select">
-            <el-option label="置顶优先" value="pinned" />
-            <el-option label="最近更新" value="updated" />
-            <el-option label="按名称" value="name" />
-            <el-option label="创建时间" value="created" />
-          </el-select>
-          <el-switch v-model="query.hasAvatar" active-text="有头像" />
-          <el-switch v-model="query.pinned" active-text="只看置顶" />
-          <div class="view-toggle">
-            <el-radio-group v-model="viewMode" size="small">
-              <el-radio-button value="grid">▦</el-radio-button>
-              <el-radio-button value="list">☷</el-radio-button>
-            </el-radio-group>
-          </div>
-          <el-button text class="filter-reset" @click="resetFilters">重置</el-button>
-        </div>
-
-        <div v-loading="loading" class="character-grid" :class="`mode-${viewMode}`">
-          <CharacterCard
-            v-for="character in characters"
-            :key="character.id"
-            :character="character"
-            :view-mode="viewMode"
-            @open="openCharacter"
-            @edit="openEdit"
-            @delete="removeCharacter"
-            @pin="togglePin"
-          />
-          <el-empty
-            v-if="!loading && !characters.length"
-            class="empty-roster"
-            description="当前条件下没有角色"
-          >
-            <template #description>
-              <p>{{ query.keyword || query.faction || query.tag ? '没有匹配的角色，试试放宽筛选。' : '还没有角色，先创建第一个角色。' }}</p>
-            </template>
-            <el-button type="primary" @click="openCreate">新增角色</el-button>
-          </el-empty>
-        </div>
-
-        <div v-if="total > 0" class="pager">
-          <el-pagination
-            v-model:current-page="query.current"
-            v-model:page-size="query.size"
-            :total="total"
-            :page-sizes="[6, 12, 24]"
-            layout="total, sizes, prev, pager, next"
-            @current-change="loadCharacters"
-            @size-change="onPageSizeChange"
-          />
-        </div>
-      </section>
     </template>
 
     <div v-else v-loading="true" class="page-loading" />
@@ -315,12 +328,12 @@ const query = reactive({
 const coverStyle = computed(() => {
   if (world.value?.coverUrl) {
     return {
-      backgroundImage: `linear-gradient(100deg, rgba(8,12,26,.9), rgba(8,12,26,.35) 72%), url(${world.value.coverUrl})`,
+      backgroundImage: `linear-gradient(135deg, rgba(10,8,26,.92), rgba(10,8,26,.62) 62%, rgba(20,16,48,.55)), url(${world.value.coverUrl})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center'
     }
   }
-  return { background: 'linear-gradient(120deg, #2b2338, #1f2937 58%, #312e81)' }
+  return {}
 })
 
 const worldMedals = computed(() => worldAchievements({ facets: facets.value, overview }))
@@ -585,25 +598,53 @@ onMounted(async () => {
   max-width: 1240px;
   min-width: 0;
   margin: 0 auto;
-  color: #4a3b5e;
+  color: var(--tx-2);
 }
 
+/* ---------- 页头筛选 ---------- */
+.detail-page .oc-filters {
+  justify-content: flex-end;
+  max-width: 860px;
+}
+
+.filter-search {
+  width: 190px;
+}
+
+.filter-select {
+  width: 122px;
+}
+
+.sort-select {
+  width: 116px;
+}
+
+.view-seg {
+  flex: none;
+}
+
+.filter-reset {
+  padding-left: 4px;
+  padding-right: 4px;
+  color: var(--tx-3);
+  font-size: 11px;
+}
+
+.filter-reset:hover {
+  color: var(--gold-2);
+}
+
+/* ---------- 世界概览英雄区 ---------- */
 .world-hero {
-  position: relative;
-  min-height: 285px;
-  margin-bottom: 12px;
-  overflow: hidden;
-  border-radius: 20px;
-  color: #fff;
-  box-shadow: 0 18px 44px rgba(120, 100, 150, 0.16);
-}
-
-.hero-shade {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 80% 20%, rgba(124, 58, 237, 0.32), transparent 40%),
-    linear-gradient(90deg, rgba(8, 12, 26, 0.72), transparent 75%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  min-height: 0;
+  margin-bottom: 18px;
+  padding: 26px 30px 24px;
+  color: var(--tx-1);
 }
 
 .hero-top {
@@ -612,8 +653,8 @@ onMounted(async () => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 20px 22px 0;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .hero-badges {
@@ -622,76 +663,55 @@ onMounted(async () => {
   gap: 6px;
 }
 
-.hero-badge {
-  padding: 3px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  color: rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.07);
-  font-size: 11px;
-  white-space: nowrap;
-  backdrop-filter: blur(5px);
-}
-
-.hero-badge.soft {
-  color: #cdc0e2;
-}
-
 .hero-actions {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .hero-content {
   position: relative;
   z-index: 2;
   max-width: 760px;
-  padding: 24px 26px 22px;
+  margin-top: 20px;
 }
 
 .hero-kicker {
-  margin: 0 0 5px;
-  color: #b7a6d6;
-  font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 0.18em;
+  margin: 0;
+  color: var(--gold-3);
+  letter-spacing: 0.16em;
 }
 
 .world-hero h1 {
-  margin: 0;
-  color: #fff;
-  font-size: clamp(30px, 3.5vw, 44px);
-  font-weight: 850;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
+  margin: 8px 0 0;
+  color: var(--tx-1);
+  font-family: var(--serif);
+  font-size: clamp(26px, 3.4vw, 36px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 
 .hero-tagline {
-  margin: 6px 0 9px;
-  color: rgba(255, 255, 255, 0.72);
+  margin: 8px 0 0;
+  color: var(--tx-2);
   font-size: 13px;
 }
 
 .hero-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-}
-
-.hero-tags :deep(.el-tag) {
-  border: 1px solid rgba(196, 181, 253, 0.35);
-  color: #dcd3ec;
-  background: rgba(124, 58, 237, 0.22);
-  font-size: 11px;
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .hero-description {
   display: -webkit-box;
   max-width: 700px;
-  margin: 13px 0 0;
+  margin: 12px 0 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 11px;
+  color: var(--tx-3);
+  font-size: 12px;
   line-height: 1.8;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -700,133 +720,240 @@ onMounted(async () => {
 .hero-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
   margin-top: 14px;
-  color: rgba(255, 255, 255, 0.3);
-  font-size: 8px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
 .hero-mark {
   position: absolute;
-  right: 4%;
-  bottom: -38px;
-  color: rgba(255, 255, 255, 0.035);
-  font-size: 210px;
-  font-weight: 900;
+  right: 3%;
+  bottom: -46px;
+  color: rgba(217, 183, 120, 0.05);
+  font-family: var(--serif);
+  font-size: 200px;
+  font-weight: 600;
   line-height: 1;
+  pointer-events: none;
   user-select: none;
 }
 
-.stat-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-  gap: 8px;
-  margin-bottom: 13px;
-}
-
-.stat-card {
-  padding: 10px 13px;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 11px;
-  background: #fff;
-}
-
-.stat-card .stat-label {
-  display: block;
-  color: #a99cb8;
-  font-size: 9px;
-}
-
-.stat-card b {
-  display: inline-block;
-  margin-top: 1px;
-  color: #4a3b5e;
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.stat-card small {
-  display: block;
-  margin-top: 1px;
-  margin-left: 0;
-  color: #c3b9d1;
-  font-size: 8px;
+.world-hero .stat-row {
+  position: relative;
+  z-index: 2;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  gap: 18px 28px;
 }
 
 .detail-achv {
-  margin-bottom: 13px;
+  margin-bottom: 18px;
 }
 
-.overview-grid {
+/* ---------- 主体两栏：左牌阵 + 右检查器 ---------- */
+.codex-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(268px, 0.8fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
   align-items: start;
-  margin-bottom: 24px;
 }
 
-.quick-panel,
-.world-side .side-card,
 .roster-section {
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 13px;
-  background: #fff;
+  min-width: 0;
 }
 
-.quick-panel {
-  align-self: start;
-  padding: 15px;
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.panel-head h2,
-.section-head h2 {
-  margin: 0 0 3px;
-  color: #4a3b5e;
-  font-size: 16px;
-  font-weight: 800;
+.section-head .oc-section-title {
+  flex-wrap: wrap;
 }
 
-.panel-head p,
-.section-head p {
-  margin: 0;
-  color: #a99cb8;
+.section-head .oc-section-title small {
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
 }
 
-.quick-grid {
+.character-grid {
+  min-height: 200px;
+}
+
+.character-grid.mode-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-  margin-top: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 16px;
+}
+
+.character-grid.mode-list {
+  display: grid;
+  gap: 10px;
+}
+
+.empty-roster {
+  grid-column: 1 / -1;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.page-loading {
+  min-height: 400px;
+}
+
+/* ---------- 右侧检查器 ---------- */
+.inspector {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.insp-panel {
+  padding: 18px 20px;
+}
+
+.insp-title {
+  margin-bottom: 10px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.side-empty {
+  margin: 0;
+  color: var(--tx-4);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.faction-list {
+  display: grid;
+  gap: 9px;
+}
+
+.faction-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 8px;
+  color: var(--tx-3);
+  font-size: 10.5px;
+}
+
+.faction-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.faction-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.faction-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--violet), var(--gold));
+}
+
+.faction-row b {
+  color: var(--gold-2);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.completion-row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--tx-3);
+  font-size: 11px;
+}
+
+.completion-row b {
+  color: var(--tx-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.completion-track {
+  height: 5px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.completion-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--violet), var(--gold));
+}
+
+.completion-card p {
+  margin: 10px 0 0;
+  color: var(--tx-4);
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+
+.quick-list {
+  display: grid;
+  gap: 8px;
 }
 
 .quick-card {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px;
-  border: 1px solid rgba(150, 126, 178, 0.12);
-  border-radius: 9px;
-  background: #f6f1fa;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
 }
 
 .quick-card:hover {
-  border-color: #dcd3ec;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
 }
 
 .quick-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 27px;
-  height: 27px;
-  border-radius: 7px;
-  font-size: 12px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--gold-line);
+  border-radius: 8px;
+  background: var(--gold-soft);
+  color: var(--gold-2);
+  font-size: 13px;
 }
 
 .quick-copy {
@@ -840,29 +967,31 @@ onMounted(async () => {
 }
 
 .quick-copy b {
-  color: #5b4b70;
-  font-size: 11px;
+  color: var(--tx-1);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .quick-copy small {
   margin-top: 2px;
   overflow: hidden;
-  color: #a99cb8;
-  font-size: 8px;
+  color: var(--tx-4);
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .quick-count {
-  color: #5b4b70;
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 17px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .quick-arrow {
-  color: #cdc0e2;
-  font-size: 11px;
+  color: var(--tx-4);
+  font-size: 12px;
 }
 
 .panel-tags {
@@ -870,71 +999,64 @@ onMounted(async () => {
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  margin-top: 13px;
-  padding-top: 11px;
-  border-top: 1px solid rgba(150, 126, 178, 0.10);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
-.panel-tags > span {
-  margin-right: 3px;
-  color: #a99cb8;
-  font-size: 9px;
-}
-
-.panel-tags :deep(.el-tag) {
-  border-color: rgba(150, 126, 178, 0.14);
-  color: #77688c;
-  font-size: 9px;
+.panel-tags > span:first-child {
+  margin-right: 2px;
 }
 
 .panel-recent {
-  margin-top: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .panel-subhead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 5px;
-  color: #77688c;
-  font-size: 9px;
-  font-weight: 700;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .panel-subhead small {
-  color: #c3b9d1;
-  font-size: 8px;
-  font-weight: 400;
+  color: var(--tx-4);
+  font-size: 10px;
 }
 
 .recent-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   gap: 6px;
 }
 
 .recent-character {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
+  width: 100%;
   min-width: 0;
-  padding: 5px 6px;
-  border: 1px solid rgba(150, 126, 178, 0.12);
-  border-radius: 6px;
-  color: #77688c;
-  background: #fff;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--tx-2);
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
 }
 
 .recent-character:hover {
-  border-color: #dcd3ec;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
 }
 
 .recent-character > span {
   overflow: hidden;
-  font-size: 9px;
+  color: var(--tx-1);
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -942,289 +1064,68 @@ onMounted(async () => {
 .recent-character > small {
   margin-left: auto;
   overflow: hidden;
-  color: #a99cb8;
-  font-size: 8px;
+  color: var(--tx-4);
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.world-side {
-  display: grid;
-  gap: 8px;
-}
-
-.side-card {
-  padding: 12px 14px;
-}
-
-.side-title {
-  margin-bottom: 8px;
-  color: #5b4b70;
-  font-size: 10px;
-  font-weight: 750;
-}
-
-.fact-list {
-  display: grid;
-  gap: 6px;
-}
-
-.fact-list > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: #a99cb8;
-  font-size: 9px;
-}
-
-.fact-list b {
-  color: #77688c;
-  font-weight: 600;
-}
-
-.faction-list {
-  display: grid;
-  gap: 7px;
-}
-
-.faction-row {
-  display: grid;
-  grid-template-columns: 70px minmax(0, 1fr) 18px;
-  align-items: center;
-  gap: 6px;
-  color: #77688c;
-  font-size: 9px;
-}
-
-.faction-track {
-  height: 5px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(150, 126, 178, 0.12);
-}
-
-.faction-track i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #b7a6d6, #9b86c8);
-}
-
-.faction-row b {
-  color: #a99cb8;
-  font-size: 8px;
-  font-weight: 500;
-  text-align: right;
-}
-
-.side-empty {
-  margin: 0;
-  color: #c3b9d1;
-  font-size: 9px;
-  line-height: 1.6;
-}
-
-.completion-row {
-  display: flex;
-  justify-content: space-between;
-  color: #77688c;
-  font-size: 9px;
-}
-
-.completion-track {
-  height: 5px;
-  margin-top: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(150, 126, 178, 0.12);
-}
-
-.completion-track i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #67e8f9, #8fa8c4);
-}
-
-.completion-card p {
-  margin: 7px 0 0;
-  color: #b3a8c4;
-  font-size: 8px;
-  line-height: 1.6;
-}
-
-.roster-section {
-  padding: 16px;
-}
-
-.section-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.section-head h2 span {
-  margin-left: 4px;
-  color: #a99cb8;
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.roster-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin: 13px 0;
-  padding: 9px;
-  border: 1px solid rgba(150, 126, 178, 0.12);
-  border-radius: 9px;
-  background: #f6f1fa;
-}
-
-.roster-search {
-  width: 210px;
-}
-
-.toolbar-select {
-  width: 120px;
-}
-
-.sort-select {
-  width: 112px;
-}
-
-.view-toggle {
-  margin-left: auto;
-}
-
-.filter-reset {
-  padding-left: 2px;
-  padding-right: 2px;
-  color: #a99cb8;
-  font-size: 10px;
-}
-
-.character-grid {
-  min-height: 200px;
-}
-
-.character-grid.mode-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(296px, 1fr));
-  gap: 10px;
-}
-
-.character-grid.mode-list {
-  display: grid;
-  gap: 7px;
-}
-
-.empty-roster {
-  grid-column: 1 / -1;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 14px;
-}
-
-.page-loading {
-  min-height: 400px;
-}
-
-/* 断点跟随内容区实际宽度：ATLAS 外壳会吃掉约 490px，视口断点不再准确 */
-@container (max-width: 780px) {
-  .overview-grid {
+/* ---------- 响应式 ---------- */
+@container (max-width: 860px) {
+  .codex-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .world-side {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .completion-card {
-    grid-column: 1 / -1;
+  .inspector {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @container (max-width: 520px) {
-  .world-side {
-    grid-template-columns: 1fr;
-  }
-
-  .completion-card {
-    grid-column: auto;
-  }
-
-  .quick-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 700px) {
   .world-hero {
-    min-height: 260px;
-  }
-
-  .hero-top {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .hero-actions {
-    position: absolute;
-    top: 18px;
-    right: 14px;
-  }
-
-  .hero-content {
-    padding: 20px 18px;
+    padding: 20px 18px 18px;
   }
 
   .hero-description {
     -webkit-line-clamp: 2;
   }
 
-  .stat-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .world-hero .stat-row {
+    gap: 14px 20px;
   }
 
-  .quick-grid {
+  .inspector {
     grid-template-columns: 1fr;
   }
+}
 
-  .world-side {
-    grid-template-columns: 1fr;
+@media (max-width: 1100px) {
+  .codex-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .detail-page .oc-filters {
+    justify-content: flex-start;
+    width: 100%;
+    max-width: none;
   }
 
-  .completion-card {
-    grid-column: auto;
-  }
-
-  .roster-toolbar {
-    align-items: stretch;
-  }
-
-  .roster-search,
-  .toolbar-select,
+  .filter-search,
+  .filter-select,
   .sort-select {
     width: 100%;
   }
 
-  .view-toggle {
-    margin-left: 0;
+  .hero-mark {
+    display: none;
   }
 
-  .character-grid.mode-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .section-head {
-    align-items: flex-start;
+  .section-head .oc-section-title {
     flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 }
 </style>

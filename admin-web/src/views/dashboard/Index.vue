@@ -109,49 +109,87 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: linear-gradient(135deg, #1f2937, #111827);
-  color: #fff;
-  border-radius: 14px;
   padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(124, 92, 255, 0.18), transparent 46%),
+    linear-gradient(120deg, var(--bg-panel-solid), var(--bg-deep));
+  box-shadow: var(--shadow);
 }
 
 .hero h2 {
   margin: 0 0 6px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
 }
 
 .hero p {
   margin: 0;
-  color: #9ca3af;
+  color: var(--tx-3);
   font-size: 13px;
 }
 
 .metric-label {
-  font-size: 12px;
-  color: #6b7280;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .metric-value {
-  font-size: 28px;
-  font-weight: 800;
   margin: 6px 0 4px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .metric-sub {
+  color: var(--tx-4);
   font-size: 12px;
-  color: #9ca3af;
 }
 
 ul {
   margin: 0;
   padding-left: 18px;
-  line-height: 1.9;
-  color: #374151;
+  color: var(--tx-2);
   font-size: 13px;
+  line-height: 1.9;
 }
 
 code {
-  background: #f3f4f6;
   padding: 1px 5px;
   border-radius: 4px;
+  background: var(--gold-soft);
+  color: var(--gold-2);
+}
+
+/* —— 窄屏：步骤条只留标题，避免文字互相重叠 —— */
+@media (max-width: 900px) {
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px;
+  }
+
+  :deep(.el-step__description) {
+    display: none;
+  }
+
+  :deep(.el-step__title) {
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  :deep(.el-step__head) {
+    width: 22px;
+    height: 22px;
+  }
 }
 </style>

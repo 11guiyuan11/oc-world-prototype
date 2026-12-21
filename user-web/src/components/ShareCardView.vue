@@ -1,34 +1,35 @@
 <template>
   <div class="share-card" :class="[`theme-${theme || 'violet'}`, `layout-${layout || 'card'}`]">
-    <div class="glow glow-a" />
-    <div class="glow glow-b" />
-    <div class="grid-lines" />
+    <span class="corner tl" />
+    <span class="corner tr" />
+    <span class="corner bl" />
+    <span class="corner br" />
 
-    <div class="card-top">
-      <span class="dossier">CHARACTER DOSSIER</span>
-      <span v-if="fields.world !== false" class="world-name">{{ data.worldName || '未命名世界' }}</span>
-    </div>
+    <div class="pnum">{{ arcanaLabel }}</div>
+    <div v-if="fields.world !== false" class="pworld">{{ data.worldName || '未命名世界' }}</div>
 
-    <div class="card-head">
-      <div v-if="fields.avatar !== false" class="avatar" :style="{ background: data.themeColor || '#9b86c8' }">
-        <img v-if="data.avatarUrl" :src="data.avatarUrl" :alt="data.characterName" />
+    <div class="part">
+      <svg class="sigil" viewBox="0 0 100 100" fill="none" stroke="#d9b778" stroke-width="1" aria-hidden="true">
+        <circle cx="50" cy="50" r="38" stroke-dasharray="2 5" opacity="0.6" />
+        <path d="M50 12l6 16 16 6-16 6-6 16-6-16-16-6 16-6 6-16z" fill="rgba(217,183,120,0.18)" />
+        <circle cx="50" cy="50" r="10" fill="#f0d9a0" stroke="none" opacity="0.85" />
+        <path d="M50 2v10M50 88v10M2 50h10M88 50h10" />
+      </svg>
+      <div v-if="fields.avatar !== false" class="avatar">
+        <img v-if="data.avatarUrl" :src="data.avatarUrl" :alt="data.characterName || '角色头像'" />
         <span v-else>{{ (data.characterName || 'OC').slice(0, 1) }}</span>
       </div>
-      <div class="title">
-        <h1 v-if="fields.name !== false">{{ data.characterName || '未命名角色' }}</h1>
-        <p v-if="fields.identity !== false && data.identity" class="identity">{{ data.identity }}</p>
-        <div v-if="showFacts" class="facts">
-          <span v-if="showFaction">{{ data.faction }}</span>
-          <span v-if="showAge">{{ data.age }} 岁</span>
-          <span v-if="showAlias">{{ data.aliases.join(' / ') }}</span>
-        </div>
-      </div>
     </div>
 
-    <p v-if="fields.intro !== false && data.intro" class="intro">{{ data.intro }}</p>
+    <div v-if="fields.name !== false" class="pname">{{ data.characterName || '未命名角色' }}</div>
+    <div v-if="aliasParts.length" class="palias">{{ aliasParts.join(' · ') }}</div>
+
+    <div class="pdiv">✦ ✦ ✦</div>
+
+    <p v-if="fields.intro !== false && data.intro" class="pquote">“{{ data.intro }}”</p>
 
     <div v-if="showAttributes" class="attributes">
-      <div v-for="attribute in data.attributes.slice(0, layout === 'poster' ? 6 : 3)" :key="attribute.dimension" class="attribute">
+      <div v-for="attribute in visibleAttributes" :key="attribute.dimension" class="attribute">
         <span>{{ attribute.dimension }}</span>
         <i><b :style="{ width: `${clamp(attribute.value)}%` }" /></i>
         <em>{{ clamp(attribute.value) }}</em>
@@ -36,15 +37,17 @@
     </div>
 
     <div v-if="fields.tags !== false && data.tags?.length" class="tags">
-      <span v-for="tag in data.tags.slice(0, layout === 'card' ? 5 : 8)" :key="tag">{{ tag }}</span>
+      <span v-for="tag in visibleTags" :key="tag">{{ tag }}</span>
     </div>
 
-    <div class="card-footer">
-      <span class="meta">
-        {{ data.calendarName || '未设定纪年' }}
-        <template v-if="data.era"> · {{ data.era }}</template>
-      </span>
-      <span v-if="watermark" class="watermark">OCREATE · FREE</span>
+    <div class="pmeta">
+      {{ data.calendarName || '未设定纪年' }}
+      <template v-if="data.era"> · {{ data.era }}</template>
+    </div>
+
+    <div class="pfoot">
+      <span>OCREATE · CELESTIAL TAROT</span>
+      <span v-if="watermark" class="watermark">FREE</span>
     </div>
   </div>
 </template>
@@ -60,11 +63,27 @@ const props = defineProps({
   watermark: { type: Boolean, default: false }
 })
 
-const showFaction = computed(() => props.fields.faction !== false && props.data.faction)
-const showAge = computed(() => props.fields.age !== false && props.data.age)
-const showAlias = computed(() => props.fields.aliases !== false && props.data.aliases?.length)
-const showFacts = computed(() => showFaction.value || showAge.value || showAlias.value)
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII']
+
+const arcanaLabel = computed(() => {
+  const name = props.data.characterName || 'OC'
+  let sum = 0
+  for (const ch of name) sum += ch.codePointAt(0) || 0
+  return `ARCANA · ${ROMAN[(sum % 22) + 1]}`
+})
+
+const aliasParts = computed(() => {
+  const parts = []
+  if (props.fields.identity !== false && props.data.identity) parts.push(props.data.identity)
+  if (props.fields.faction !== false && props.data.faction) parts.push(props.data.faction)
+  if (props.fields.age !== false && props.data.age) parts.push(`${props.data.age} 岁`)
+  if (props.fields.aliases !== false && props.data.aliases?.length) parts.push(props.data.aliases.join(' / '))
+  return parts
+})
+
 const showAttributes = computed(() => props.fields.attributes !== false && props.data.attributes?.length)
+const visibleAttributes = computed(() => (props.data.attributes || []).slice(0, props.layout === 'poster' ? 6 : 3))
+const visibleTags = computed(() => (props.data.tags || []).slice(0, props.layout === 'card' ? 5 : 8))
 
 function clamp(value) {
   return Math.max(0, Math.min(100, Number(value) || 0))
@@ -73,148 +92,138 @@ function clamp(value) {
 
 <style scoped>
 .share-card {
-  --accent: #b7a6d6;
-  --accent-strong: #9b86c8;
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 300px;
+  align-items: center;
+  width: 300px;
+  max-width: 100%;
+  min-height: 480px;
+  padding: 24px 20px 18px;
   overflow: hidden;
-  padding: 24px 26px 20px;
-  border-radius: 20px;
-  color: #fff;
+  border: 1px solid rgba(217, 183, 120, 0.34);
+  border-radius: 18px;
+  background: linear-gradient(165deg, #2e245a 0%, #0c0a1e 100%);
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 6px rgba(10, 8, 24, 0.85),
+    inset 0 0 0 7px rgba(217, 183, 120, 0.32);
+  color: #efeaff;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   isolation: isolate;
 }
 
-.share-card.layout-long {
-  min-height: 470px;
-  padding: 30px 30px 24px;
-  border-radius: 9px;
-}
-
-.share-card.layout-poster {
-  min-height: 520px;
-  padding: 30px 30px 24px;
-  border-radius: 14px;
-}
-
-.theme-violet {
-  --accent: #cdc0e2;
-  --accent-strong: #9b86c8;
-  background: linear-gradient(145deg, #24104f, #4c1d95 45%, #2b2338);
-}
-
 .theme-ocean {
-  --accent: #67e8f9;
-  --accent-strong: #8fa8c4;
-  background: linear-gradient(145deg, #062c3d, #0e7490 48%, #0b1120);
+  background: linear-gradient(165deg, #123247 0%, #070c18 100%);
 }
 
 .theme-ink {
-  --accent: #c3b9d1;
-  --accent-strong: #77688c;
-  background: linear-gradient(145deg, #0b1120, #1f2937 55%, #030712);
+  background: linear-gradient(165deg, #1e1c38 0%, #05040c 100%);
 }
 
 .theme-rose {
-  --accent: #fda4af;
-  --accent-strong: #e11d48;
-  background: linear-gradient(145deg, #3f0718, #9f1239 48%, #2b2338);
+  background: linear-gradient(165deg, #3a1733 0%, #100a1a 100%);
 }
 
 .theme-ember {
-  --accent: #fdba74;
-  --accent-strong: #ea580c;
-  background: linear-gradient(145deg, #2c1206, #9a3412 48%, #2b2338);
+  background: linear-gradient(165deg, #3a2a1c 0%, #120c08 100%);
 }
 
 .theme-forest {
-  --accent: #86efac;
-  --accent-strong: #059669;
-  background: linear-gradient(145deg, #041f18, #065f46 48%, #0b1120);
+  background: linear-gradient(165deg, #143630 0%, #07110f 100%);
 }
 
-.glow {
+.corner {
   position: absolute;
-  z-index: -1;
-  border-radius: 50%;
-  filter: blur(12px);
-  opacity: 0.45;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(217, 183, 120, 0.75);
+  pointer-events: none;
 }
 
-.glow-a {
-  top: -110px;
-  right: -70px;
-  width: 250px;
-  height: 250px;
-  background: var(--accent);
+.corner.tl {
+  top: 9px;
+  left: 9px;
+  border-top: 1px solid;
+  border-left: 1px solid;
 }
 
-.glow-b {
-  bottom: -90px;
-  left: -70px;
-  width: 190px;
-  height: 190px;
-  background: var(--accent-strong);
+.corner.tr {
+  top: 9px;
+  right: 9px;
+  border-top: 1px solid;
+  border-right: 1px solid;
 }
 
-.grid-lines {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.13;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: linear-gradient(180deg, #000, transparent 72%);
+.corner.bl {
+  bottom: 9px;
+  left: 9px;
+  border-bottom: 1px solid;
+  border-left: 1px solid;
 }
 
-.card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 23px;
+.corner.br {
+  bottom: 9px;
+  right: 9px;
+  border-bottom: 1px solid;
+  border-right: 1px solid;
 }
 
-.dossier {
-  color: var(--accent);
-  font-size: 7px;
-  font-weight: 750;
-  letter-spacing: 0.22em;
+.pnum {
+  color: #f0d9a0;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  line-height: 1.4;
+  text-align: center;
 }
 
-.world-name {
-  max-width: 55%;
+.pworld {
+  max-width: 100%;
+  margin-top: 2px;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.55);
+  color: #8a83ad;
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
   font-size: 8px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-.card-head {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.avatar {
+.part {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
-  width: 74px;
-  height: 74px;
+  width: 134px;
+  height: 134px;
+  margin: 14px 0 8px;
+}
+
+.sigil {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.avatar {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 18px;
-  color: #fff;
-  font-size: 26px;
-  font-weight: 850;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28);
+  border: 2px solid rgba(240, 217, 160, 0.72);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f0d9a0, #8b6cf6);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  color: #0a0818;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .avatar img {
@@ -223,67 +232,75 @@ function clamp(value) {
   object-fit: cover;
 }
 
-.title {
-  min-width: 0;
+.pname {
+  max-width: 100%;
+  color: #f0d9a0;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-align: center;
+  word-break: break-word;
 }
 
-h1 {
+.palias {
+  max-width: 100%;
+  margin-top: 5px;
+  color: #8a83ad;
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.pdiv {
+  margin: 10px 0;
+  color: #b8914f;
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-align: center;
+}
+
+.pquote {
+  display: -webkit-box;
+  max-width: 100%;
   margin: 0;
-  color: #fff;
-  font-size: 27px;
-  font-weight: 850;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-
-.identity {
-  margin: 4px 0 0;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 11px;
-}
-
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 7px;
-}
-
-.facts span {
-  padding: 2px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
-  color: rgba(255, 255, 255, 0.56);
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 7px;
-}
-
-.intro {
-  flex: 1;
-  margin: 19px 0 12px;
-  color: rgba(255, 255, 255, 0.76);
-  font-size: 11px;
-  line-height: 1.9;
+  overflow: hidden;
+  color: #b9b2d6;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', Georgia, serif;
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.75;
+  text-align: center;
   white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 
 .attributes {
   display: grid;
   gap: 5px;
-  margin: 2px 0 13px;
-  padding: 9px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.04);
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(176, 160, 235, 0.14);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
 }
 
 .attribute {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 20px;
+  grid-template-columns: 54px minmax(0, 1fr) 22px;
   align-items: center;
   gap: 7px;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 7px;
+  color: #8a83ad;
+  font-size: 8px;
+}
+
+.attribute span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .attribute i {
@@ -291,19 +308,19 @@ h1 {
   height: 3px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(176, 160, 235, 0.16);
 }
 
 .attribute i b {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: #f0d9a0;
 }
 
 .attribute em {
-  color: rgba(255, 255, 255, 0.42);
-  font-size: 7px;
+  color: #8a83ad;
+  font-size: 8px;
   font-style: normal;
   text-align: right;
 }
@@ -311,76 +328,100 @@ h1 {
 .tags {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 5px;
-  margin-bottom: 13px;
+  width: 100%;
+  margin-top: 10px;
 }
 
 .tags span {
-  padding: 2px 7px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  color: rgba(255, 255, 255, 0.62);
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 7px;
+  padding: 3px 8px;
+  border: 1px solid rgba(217, 183, 120, 0.34);
+  border-radius: 6px;
+  background: rgba(217, 183, 120, 0.14);
+  color: #f0d9a0;
+  font-size: 9px;
 }
 
-.card-footer {
+.pmeta {
+  margin-top: auto;
+  padding-top: 12px;
+  color: #625c85;
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+.pfoot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 11px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.42);
-  font-size: 7px;
-  letter-spacing: 0.03em;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  color: #625c85;
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  text-align: center;
 }
 
 .watermark {
-  color: rgba(255, 255, 255, 0.32);
-  letter-spacing: 0.1em;
+  color: #8a83ad;
+  letter-spacing: 0.12em;
 }
 
-.layout-long .intro,
-.layout-poster .intro {
+.layout-long,
+.layout-poster {
+  padding: 28px 22px 20px;
+}
+
+.layout-long {
+  min-height: 600px;
+}
+
+.layout-poster {
+  min-height: 560px;
+}
+
+.layout-long .part,
+.layout-poster .part {
+  width: 156px;
+  height: 156px;
+  margin: 18px 0 12px;
+}
+
+.layout-long .pname,
+.layout-poster .pname {
+  font-size: 28px;
+}
+
+.layout-long .pquote,
+.layout-poster .pquote {
   font-size: 13px;
-  line-height: 2;
-}
-
-.layout-long h1,
-.layout-poster h1 {
-  font-size: 32px;
+  -webkit-line-clamp: 8;
 }
 
 .layout-poster .avatar {
-  width: 92px;
-  height: 92px;
-  border-radius: 22px;
-  font-size: 32px;
+  width: 68px;
+  height: 68px;
+  font-size: 26px;
 }
 
-.layout-poster .card-head {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-@media (max-width: 480px) {
+@media (max-width: 360px) {
   .share-card {
-    min-height: 280px;
-    padding: 20px;
+    min-height: 440px;
+    padding: 20px 16px 16px;
   }
 
-  h1 {
-    font-size: 24px;
+  .part {
+    width: 112px;
+    height: 112px;
   }
 
-  .avatar {
-    width: 60px;
-    height: 60px;
-    border-radius: 15px;
-    font-size: 22px;
+  .pname {
+    font-size: 21px;
   }
 }
 </style>

@@ -74,7 +74,7 @@
               <span class="preview-icon">{{ categoryMeta(form.category).icon }}</span>
               <span>{{ form.category }}</span>
             </template>
-            <span class="preview-category">{{ form.category }}</span>
+            <span class="oc-chip preview-category" :class="tone.chip">{{ form.category }}</span>
           </div>
           <div class="preview-body">
             <b>{{ form.title || '未命名条目' }}</b>
@@ -138,9 +138,18 @@ const parsedTags = computed(() => tagsText.value
   .map((tag) => tag.trim())
   .filter(Boolean))
 
-const coverStyle = computed(() => form.coverUrl
+const TONES = {
+  角色: { color: '#d9b778', chip: 'gold' },
+  地点: { color: '#4fd1e8', chip: 'cyan' },
+  组织: { color: '#f472b6', chip: 'rose' },
+  物品: { color: '#f5b971', chip: 'amber' },
+  种族: { color: '#5eead4', chip: 'mint' },
+  术语: { color: '#8b6cf6', chip: '' }
+}
+const tone = computed(() => TONES[form.category] || { color: '#d9b778', chip: 'gold' })
+const coverStyle = computed(() => (form.coverUrl
   ? {}
-  : { background: `linear-gradient(135deg, ${categoryMeta(form.category).color}, #2b2338)` })
+  : { background: `linear-gradient(160deg, ${tone.value.color}40, #0e0c20 72%)` }))
 
 watch(
   () => props.modelValue,
@@ -234,8 +243,8 @@ async function submit() {
 <style scoped>
 .editor-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 228px;
+  gap: 20px;
 }
 
 .editor-main {
@@ -260,7 +269,7 @@ async function submit() {
   position: absolute;
   top: -28px;
   right: 0;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .cover-field {
@@ -276,10 +285,14 @@ async function submit() {
   width: 128px;
   height: 72px;
   overflow: hidden;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background:
+    radial-gradient(circle at 50% 55%, rgba(124, 92, 246, 0.24), transparent 62%),
+    linear-gradient(170deg, rgba(40, 32, 80, 0.9), rgba(14, 12, 32, 0.96));
+  color: var(--tx-2);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cover-preview img {
@@ -296,23 +309,23 @@ async function submit() {
 }
 
 .cover-hint {
-  color: #c3b9d1;
-  font-size: 8px;
+  color: var(--tx-4);
+  font-size: 9px;
 }
 
 .editor-options {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 8px;
-  background: #f6f1fa;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .editor-options span {
-  color: #a99cb8;
-  font-size: 8px;
+  color: var(--tx-3);
+  font-size: 10px;
 }
 
 .editor-preview {
@@ -320,27 +333,33 @@ async function submit() {
 }
 
 .preview-label {
-  margin-bottom: 7px;
-  color: #a99cb8;
+  margin-bottom: 8px;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .preview-card {
   overflow: hidden;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 11px;
-  background: #fff;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--gold-line);
+  border-radius: 12px;
+  background: linear-gradient(170deg, rgba(40, 32, 80, 0.9), rgba(14, 12, 32, 0.96));
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 4px rgba(10, 8, 24, 0.7),
+    inset 0 0 0 5px rgba(217, 183, 120, 0.16);
 }
 
 .preview-cover {
   position: relative;
   display: flex;
   align-items: flex-end;
-  height: 82px;
-  padding: 9px;
+  height: 86px;
+  padding: 10px;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--tx-3);
   font-size: 8px;
 }
 
@@ -356,41 +375,45 @@ async function submit() {
   position: absolute;
   top: 12px;
   left: 12px;
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--gold);
+  opacity: 0.35;
+  font-family: var(--serif);
   font-size: 38px;
-  font-weight: 900;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .preview-category {
   position: relative;
   z-index: 1;
-  padding: 2px 5px;
-  border-radius: 3px;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.25);
+  padding: 2px 8px;
+  font-size: 9px;
 }
 
 .preview-body {
-  padding: 8px 9px 9px;
+  padding: 10px 12px 12px;
 }
 
 .preview-body b {
   display: block;
   overflow: hidden;
-  color: #5b4b70;
-  font-size: 11px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .preview-body p {
   display: -webkit-box;
-  min-height: 26px;
-  margin: 4px 0;
+  min-height: 28px;
+  margin: 4px 0 8px;
   overflow: hidden;
-  color: #a99cb8;
-  font-size: 8px;
-  line-height: 1.6;
+  color: var(--tx-3);
+  font-size: 10px;
+  line-height: 1.65;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -398,18 +421,18 @@ async function submit() {
 .preview-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 4px;
 }
 
 .preview-tags span {
-  color: #b7a6d6;
-  font-size: 7px;
+  color: var(--tx-4);
+  font-size: 8px;
 }
 
 .preview-tip {
-  margin: 8px 0 0;
-  color: #c3b9d1;
-  font-size: 8px;
+  margin: 9px 0 0;
+  color: var(--tx-4);
+  font-size: 9px;
   line-height: 1.6;
 }
 

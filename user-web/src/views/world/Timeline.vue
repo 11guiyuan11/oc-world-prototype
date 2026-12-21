@@ -2,14 +2,22 @@
   <div class="timeline-page">
     <WorldTabs :world-id="worldId" :world-name="world?.name" active="timeline" />
 
-    <header class="page-head">
+    <svg class="wheel oc-orbit-ring" viewBox="0 0 200 200" fill="none" stroke="var(--gold)" aria-hidden="true">
+      <path d="M100 10l12 26 28-4-8 27 25 14-22 18 15 24-28 6 2 28-27-7-14 24-18-22-24 15-5-28-28-1 11-26-19-20 26-11-3-28 28 5 15-24z" />
+      <circle cx="100" cy="100" r="50" />
+      <circle cx="100" cy="100" r="20" />
+    </svg>
+
+    <header class="oc-page-head">
       <div>
-        <div class="eyebrow">CHRONICLE · 编年史</div>
-        <h2>时间轴</h2>
-        <p>沿着纪年阅读世界大事，按年份、纪元与角色定位每一个转折。</p>
+        <div class="oc-mini-label">
+          CHRONICLE OF FATE<template v-if="world?.name"> · {{ world.name }}</template>
+        </div>
+        <h2>命运编年史</h2>
+        <p>时间在星河上刻下坐标，每一次转折都指向既定的命运。</p>
       </div>
-      <div class="head-actions">
-        <el-button @click="aiDialogVisible = true">AI 生成</el-button>
+      <div class="oc-filters">
+        <el-button type="primary" class="is-violet" @click="aiDialogVisible = true">✦ AI 生成</el-button>
         <el-button @click="shareDialogVisible = true">公开分享</el-button>
         <el-button @click="eraManagerVisible = true">纪元管理</el-button>
         <el-dropdown trigger="click" @command="onExportCommand">
@@ -91,7 +99,7 @@
 
     <div v-if="indexGroups.length" class="year-overview">
       <div v-for="group in indexGroups" :key="`overview-${group.key}`" class="overview-era">
-        <span class="overview-era-label" :style="{ color: group.era.color || '#9b86c8' }">{{ group.era.name }}</span>
+        <span class="overview-era-label" :style="{ color: group.era.color || '#d9b778' }">{{ group.era.name }}</span>
         <button
           v-for="entry in group.years"
           :key="`overview-year-${entry.key}`"
@@ -99,7 +107,7 @@
           :class="{ active: activeKey === entry.key }"
           @click="scrollToYear(entry)"
         >
-          <i :style="{ background: group.era.color || '#9b86c8' }" />
+          <i :style="{ background: group.era.color || '#d9b778' }" />
           {{ entry.year }}
         </button>
       </div>
@@ -112,8 +120,8 @@
           <span>{{ allYearEntries.length }} 年</span>
         </div>
         <div v-for="group in indexGroups" :key="group.key" class="index-era">
-          <div class="index-era-name" :style="{ color: group.era.color || '#9b86c8' }">
-            <i :style="{ background: group.era.color || '#9b86c8' }" />
+          <div class="index-era-name" :style="{ color: group.era.color || '#d9b778' }">
+            <i :style="{ background: group.era.color || '#d9b778' }" />
             <span>{{ group.era.name }}</span>
             <small v-if="group.era.id">{{ group.era.startYear }}–{{ group.era.endYear }}</small>
           </div>
@@ -124,7 +132,7 @@
             :class="{ active: activeKey === entry.key }"
             @click="scrollToYear(entry)"
           >
-            <span class="index-dot" :style="{ background: activeKey === entry.key ? (group.era.color || '#9b86c8') : '#c3b9d1' }" />
+            <span class="index-dot" :style="{ background: activeKey === entry.key ? (group.era.color || '#d9b778') : 'var(--tx-4)' }" />
             <span class="index-year-label">{{ entry.year }}</span>
             <em>{{ entry.events.length }}</em>
           </button>
@@ -152,18 +160,21 @@
           <el-button type="primary" @click="openCreate()">新增第一个事件</el-button>
         </el-empty>
 
-        <template v-else>
+        <div v-else class="oc-timeline">
           <section v-for="group in timelineGroups" :key="group.key" class="era-section">
-            <div class="era-banner" :style="{ '--era-color': group.era.color || '#9b86c8' }">
-              <div class="era-banner-main">
-                <span class="era-kicker">ERA · 纪元</span>
-                <h3>{{ group.era.name }}</h3>
-                <p v-if="group.era.description">{{ group.era.description }}</p>
-              </div>
-              <div class="era-banner-meta">
-                <b v-if="group.era.id">{{ group.era.startYear }} — {{ group.era.endYear }}</b>
-                <span>{{ group.years.length }} 个年份 · {{ group.events.length }} 个事件</span>
-              </div>
+            <div class="oc-era">
+              <span>
+                <em class="era-dot" :style="{ background: group.era.color || '#d9b778' }" />
+                {{ group.era.name }}
+              </span>
+              <i />
+            </div>
+            <div v-if="group.era.description || group.era.id" class="era-sub">
+              <p v-if="group.era.description" class="era-desc">{{ group.era.description }}</p>
+              <span class="era-count">
+                <template v-if="group.era.id">{{ group.era.startYear }} — {{ group.era.endYear }} · </template>
+                {{ group.years.length }} 个年份 · {{ group.events.length }} 个事件
+              </span>
             </div>
 
             <template v-for="year in group.years" :key="year.key">
@@ -198,6 +209,7 @@
                       :characters="characters"
                       :era="group.era.id ? group.era : null"
                       :marker-name="markerName(event.locationMarkerId)"
+                      :calendar-name="world?.calendarName || ''"
                       :density="density"
                       :can-move-up="canMove(event, -1)"
                       :can-move-down="canMove(event, 1)"
@@ -212,7 +224,7 @@
               </section>
             </template>
           </section>
-        </template>
+        </div>
       </main>
     </div>
 
@@ -511,7 +523,7 @@ const timelineGroups = computed(() => {
     if (!groups.has(key)) {
       groups.set(key, {
         key,
-        era: era || { id: null, name: '未归入纪元', color: '#a99cb8', startYear: 0, endYear: 0, description: '' },
+        era: era || { id: null, name: '未归入纪元', color: '#d9b778', startYear: 0, endYear: 0, description: '' },
         events: []
       })
     }
@@ -1011,7 +1023,7 @@ async function exportPng() {
   exporting.value = true
   try {
     const dataUrl = await toPng(chronicleRef.value, {
-      backgroundColor: '#f6f7fb',
+      backgroundColor: '#0a0818',
       pixelRatio: 2,
       filter: (node) => !(node instanceof HTMLElement && node.classList?.contains('no-export'))
     })
@@ -1157,49 +1169,32 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .timeline-page {
+  position: relative;
+  isolation: isolate;
   width: 100%;
   max-width: 1240px;
   min-width: 0;
   margin: 0 auto;
-  color: #4a3b5e;
+  color: var(--tx-2);
 }
 
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-  margin: 4px 0 14px;
+.wheel {
+  position: absolute;
+  top: 92px;
+  right: 16px;
+  z-index: -1;
+  width: 200px;
+  opacity: 0.18;
+  pointer-events: none;
 }
 
-.eyebrow {
-  margin-bottom: 4px;
-  color: #a996cf;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.16em;
+.oc-page-head {
+  position: relative;
+  z-index: 1;
 }
 
-.page-head h2 {
-  margin: 0 0 4px;
-  color: #4a3b5e;
-  font-size: 22px;
-  letter-spacing: -0.02em;
-}
-
-.page-head p {
-  margin: 0;
-  color: #77688c;
-  font-size: 12px;
-}
-
-.head-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding-top: 4px;
+.oc-filters :deep(.el-dropdown) {
+  display: inline-flex;
 }
 
 .stat-strip {
@@ -1211,15 +1206,16 @@ onBeforeUnmount(() => {
 
 .stat-card {
   min-height: 62px;
-  padding: 10px 13px;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 11px;
-  background: #fff;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-panel);
 }
 
 .stat-card b {
   display: block;
-  color: #4a3b5e;
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 19px;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -1227,9 +1223,12 @@ onBeforeUnmount(() => {
 
 .stat-card span {
   display: block;
-  margin-top: 3px;
-  color: #a99cb8;
-  font-size: 10px;
+  margin-top: 4px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .stat-status {
@@ -1243,11 +1242,13 @@ onBeforeUnmount(() => {
   height: 8px;
   margin: 0;
   border-radius: 50%;
-  background: #65a30d;
+  background: var(--mint);
+  box-shadow: 0 0 8px var(--mint);
 }
 
 .stat-status b.status-dot.offline {
-  background: #dc2626;
+  background: var(--rose);
+  box-shadow: 0 0 8px var(--rose);
 }
 
 .stat-status span {
@@ -1261,13 +1262,14 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
-  padding: 9px 10px;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
-  backdrop-filter: blur(10px);
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: rgba(10, 8, 24, 0.84);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .search-input {
@@ -1291,7 +1293,7 @@ onBeforeUnmount(() => {
 }
 
 .year-range > span {
-  color: #c3b9d1;
+  color: var(--tx-4);
   font-size: 10px;
 }
 
@@ -1302,7 +1304,7 @@ onBeforeUnmount(() => {
 .reset-button {
   padding-left: 4px;
   padding-right: 4px;
-  color: #a99cb8;
+  color: var(--tx-3);
   font-size: 11px;
 }
 
@@ -1328,7 +1330,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   flex: none;
   padding-right: 12px;
-  border-right: 1px solid rgba(150, 126, 178, 0.16);
+  border-right: 1px solid var(--line);
 }
 
 .overview-era:last-child {
@@ -1338,8 +1340,10 @@ onBeforeUnmount(() => {
 
 .overview-era-label {
   margin-right: 2px;
+  font-family: var(--mono);
   font-size: 9px;
-  font-weight: 750;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
 
@@ -1350,8 +1354,9 @@ onBeforeUnmount(() => {
   padding: 3px 7px;
   border: 1px solid transparent;
   border-radius: 999px;
-  color: #a99cb8;
+  color: var(--tx-4);
   background: transparent;
+  font-family: var(--mono);
   font-size: 9px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -1366,26 +1371,27 @@ onBeforeUnmount(() => {
 
 .overview-year:hover,
 .overview-year.active {
-  border-color: #dcd3ec;
-  color: #8b76b8;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  color: var(--gold-2);
+  background: var(--gold-soft);
 }
 
 .mobile-year-bar button {
   flex: none;
-  padding: 3px 8px;
-  border: 1px solid #e2e8f0;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: #77688c;
-  background: #fff;
+  color: var(--tx-3);
+  background: var(--bg-panel);
+  font-family: var(--mono);
   font-size: 10px;
   cursor: pointer;
 }
 
 .mobile-year-bar button.active {
-  border-color: #cdc0e2;
-  color: #8b76b8;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  color: var(--gold-2);
+  background: var(--gold-soft);
 }
 
 .timeline-layout {
@@ -1400,11 +1406,13 @@ onBeforeUnmount(() => {
   position: sticky;
   top: 128px;
   max-height: calc(100vh - 150px);
-  padding: 12px 10px;
+  padding: 14px 12px;
   overflow: auto;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .index-title {
@@ -1412,17 +1420,20 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   padding: 0 5px 9px;
-  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
+  border-bottom: 1px solid var(--line);
 }
 
 .index-title b {
-  color: #5b4b70;
-  font-size: 11px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .index-title span {
-  color: #a99cb8;
-  font-size: 10px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
 }
 
 .index-era {
@@ -1447,7 +1458,8 @@ onBeforeUnmount(() => {
 
 .index-era-name small {
   margin-left: auto;
-  color: #c3b9d1;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 8px;
   font-weight: 400;
 }
@@ -1460,16 +1472,17 @@ onBeforeUnmount(() => {
   padding: 5px 6px;
   border: 0;
   border-radius: 6px;
-  color: #77688c;
+  color: var(--tx-3);
   background: transparent;
   text-align: left;
   cursor: pointer;
+  transition: color 0.16s var(--ease), background 0.16s var(--ease);
 }
 
 .index-year:hover,
 .index-year.active {
-  color: #8b76b8;
-  background: #f6f1fa;
+  color: var(--gold-2);
+  background: var(--gold-soft);
 }
 
 .index-dot {
@@ -1480,13 +1493,15 @@ onBeforeUnmount(() => {
 }
 
 .index-year-label {
-  font-size: 11px;
+  font-family: var(--mono);
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 
 .index-year em {
   margin-left: auto;
-  color: #c3b9d1;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 9px;
   font-style: normal;
 }
@@ -1494,17 +1509,17 @@ onBeforeUnmount(() => {
 .back-top {
   width: 100%;
   margin-top: 10px;
-  padding: 6px;
+  padding: 7px;
   border: 0;
-  border-top: 1px solid rgba(150, 126, 178, 0.12);
-  color: #a99cb8;
+  border-top: 1px solid var(--line);
+  color: var(--tx-3);
   background: transparent;
   font-size: 10px;
   cursor: pointer;
 }
 
 .back-top:hover {
-  color: #9b86c8;
+  color: var(--gold-2);
 }
 
 .chronicle {
@@ -1524,11 +1539,11 @@ onBeforeUnmount(() => {
   margin-bottom: 6px;
   padding: 16px 18px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--era-color) 18%, #e2e8f0);
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--era-color) 34%, transparent);
+  border-radius: var(--r-m);
   background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--era-color) 14%, transparent), transparent 42%),
-    linear-gradient(120deg, #fff, #fbfaff);
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--era-color) 18%, transparent), transparent 46%),
+    linear-gradient(120deg, var(--bg-panel-solid), var(--bg-deep));
 }
 
 .era-kicker {
@@ -1540,7 +1555,8 @@ onBeforeUnmount(() => {
 
 .era-banner h3 {
   margin: 2px 0 3px;
-  color: #4a3b5e;
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 18px;
   font-weight: 800;
 }
@@ -1548,7 +1564,7 @@ onBeforeUnmount(() => {
 .era-banner p {
   max-width: 620px;
   margin: 0;
-  color: #77688c;
+  color: var(--tx-3);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -1571,7 +1587,7 @@ onBeforeUnmount(() => {
 
 .era-banner-meta span {
   margin-top: 3px;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 9px;
 }
 
@@ -1582,7 +1598,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   height: 34px;
   margin-left: 22px;
-  color: #c3b9d1;
+  color: var(--tx-4);
   font-size: 9px;
 }
 
@@ -1593,14 +1609,14 @@ onBeforeUnmount(() => {
   left: 0;
   width: 1px;
   content: "";
-  background: repeating-linear-gradient(to bottom, #e2e8f0 0 4px, transparent 4px 9px);
+  background: repeating-linear-gradient(to bottom, var(--line-2) 0 4px, transparent 4px 9px);
 }
 
 .time-gap span {
   padding: 2px 8px;
-  border: 1px dashed #e2e8f0;
+  border: 1px dashed var(--line-2);
   border-radius: 999px;
-  background: #f6f1fa;
+  background: var(--bg-panel-solid);
 }
 
 .year-section {
@@ -1616,7 +1632,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 7px 0 7px 20px;
-  background: linear-gradient(to bottom, #f6f7fb 72%, rgba(246, 247, 251, 0));
+  background: linear-gradient(to bottom, rgba(10, 8, 24, 0.92) 72%, rgba(10, 8, 24, 0));
 }
 
 .year-title {
@@ -1629,26 +1645,27 @@ onBeforeUnmount(() => {
   width: 9px;
   height: 9px;
   margin-right: 2px;
-  border: 2px solid #cdc0e2;
+  border: 2px solid var(--gold-line);
   border-radius: 50%;
   content: "";
-  background: #fff;
+  background: var(--bg-void);
 }
 
 .year-number {
-  color: #4a3b5e;
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 18px;
   font-variant-numeric: tabular-nums;
   font-weight: 850;
 }
 
 .year-caption {
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 9px;
 }
 
 .quick-add {
-  color: #a996cf;
+  color: var(--gold-2);
   font-size: 10px;
   opacity: 0;
   transition: opacity 0.16s ease;
@@ -1664,7 +1681,7 @@ onBeforeUnmount(() => {
   gap: 9px;
   margin-left: 24px;
   padding: 2px 0 6px 20px;
-  border-left: 1px solid #e2e8f0;
+  border-left: 1px solid var(--line);
 }
 
 .event-drag-row {
@@ -1684,16 +1701,16 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 14px;
   padding: 18px;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 14px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-panel);
 }
 
 .skeleton-date {
   width: 54px;
   height: 34px;
   border-radius: 6px;
-  background: rgba(150, 126, 178, 0.12);
+  background: var(--gold-soft);
   animation: shimmer 1.4s infinite;
 }
 
@@ -1707,7 +1724,7 @@ onBeforeUnmount(() => {
   height: 10px;
   margin-bottom: 9px;
   border-radius: 4px;
-  background: rgba(150, 126, 178, 0.12);
+  background: var(--gold-soft);
   animation: shimmer 1.4s infinite;
 }
 
@@ -1733,7 +1750,7 @@ onBeforeUnmount(() => {
 }
 
 .empty-hint {
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 11px;
 }
 
@@ -1747,7 +1764,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
+  border-bottom: 1px solid var(--line);
 }
 
 .history-row b,
@@ -1756,13 +1773,13 @@ onBeforeUnmount(() => {
 }
 
 .history-row b {
-  color: #5b4b70;
+  color: var(--tx-1);
   font-size: 12px;
 }
 
 .history-row span {
   margin-top: 3px;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 10px;
 }
 

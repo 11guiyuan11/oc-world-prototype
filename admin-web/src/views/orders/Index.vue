@@ -1,12 +1,15 @@
 <template>
   <div class="orders">
-    <div class="head">
-      <div>
+    <header class="oc-page-head">
+      <div class="head-copy">
+        <div class="oc-mini-label">ORDERS · 支付与履约</div>
         <h2>订单管理</h2>
         <p>查看支付宝沙箱订单、支付流水、状态日志与异常退款。虚拟商品不支持用户主动退款，重复支付由管理员原路退回。</p>
       </div>
-      <el-button :loading="loading" @click="load">刷新</el-button>
-    </div>
+      <div class="oc-filters">
+        <el-button :loading="loading" @click="load">刷新</el-button>
+      </div>
+    </header>
 
     <el-form :model="query" inline class="filters" @submit.prevent>
       <el-form-item label="关键词">
@@ -64,7 +67,7 @@
       <el-table-column label="下单时间" width="165">
         <template #default="{ row }">{{ row.createTime || '-' }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="90" fixed="right">
+      <el-table-column label="操作" width="90" :fixed="narrow ? false : 'right'">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">详情</el-button>
         </template>
@@ -181,10 +184,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
 
+const narrow = ref(window.innerWidth <= 900)
 const loading = ref(false)
 const rows = ref([])
 const total = ref(0)
@@ -302,7 +306,18 @@ async function refundOrder() {
   }
 }
 
-onMounted(load)
+function onResize() {
+  narrow.value = window.innerWidth <= 900
+}
+
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+  load()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+})
 </script>
 
 <style scoped>
@@ -311,28 +326,15 @@ onMounted(load)
   flex-direction: column;
   gap: 16px;
 }
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-}
-.head h2 {
-  margin: 0 0 6px;
-  font-size: 22px;
-}
-.head p {
-  margin: 0;
-  color: #6b7280;
-  font-size: 13px;
-  line-height: 1.7;
+.head-copy {
+  min-width: 0;
 }
 .filters {
   margin-bottom: 0;
 }
 .sub {
   margin-top: 2px;
-  color: #9ca3af;
+  color: var(--tx-4);
   font-size: 11px;
 }
 .pager {
@@ -351,23 +353,29 @@ onMounted(load)
 }
 .detail-title b {
   display: block;
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 16px;
+  font-weight: 600;
   word-break: break-all;
 }
 .detail h4 {
   margin: 22px 0 10px;
-  color: #374151;
-  font-size: 13px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
 }
 .json {
   max-height: 220px;
   margin: 0;
   padding: 10px;
   overflow: auto;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: #f8fafc;
-  color: #475569;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--bg-panel-soft);
+  color: var(--tx-2);
+  font-family: var(--mono);
   font-size: 11px;
   line-height: 1.6;
   white-space: pre-wrap;

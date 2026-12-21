@@ -1,12 +1,15 @@
 <template>
   <div class="users">
-    <div class="head">
-      <div>
+    <header class="oc-page-head">
+      <div class="head-copy">
+        <div class="oc-mini-label">USERS · 账号与权益</div>
         <h2>用户管理</h2>
         <p>查询、封禁/解封、重置密码与查看用户工作区。</p>
       </div>
-      <el-button :loading="loading" @click="load">刷新</el-button>
-    </div>
+      <div class="oc-filters">
+        <el-button :loading="loading" @click="load">刷新</el-button>
+      </div>
+    </header>
 
     <el-form :model="query" inline class="filters" @submit.prevent>
       <el-form-item label="关键词">
@@ -77,7 +80,7 @@
       <el-table-column label="最近登录" width="160">
         <template #default="{ row }">{{ formatDate(row.lastLoginTime) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column label="操作" width="220" :fixed="narrow ? false : 'right'">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           <el-button link type="warning" @click="openPassword(row)">重置密码</el-button>
@@ -182,10 +185,11 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getUser, grantCredits, grantLifetime as grantLifetimeApi, pageUsers, resetUserPassword, updateUserStatus } from '@/api/user'
 
+const narrow = ref(window.innerWidth <= 900)
 const loading = ref(false)
 const rows = ref([])
 const total = ref(0)
@@ -334,7 +338,18 @@ async function submitPassword() {
   }
 }
 
-onMounted(load)
+function onResize() {
+  narrow.value = window.innerWidth <= 900
+}
+
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+  load()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+})
 </script>
 
 <style scoped>
@@ -344,27 +359,15 @@ onMounted(load)
   gap: 14px;
 }
 
-.head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-h2 {
-  margin: 0 0 4px;
-  font-size: 20px;
-}
-
-.head p {
-  margin: 0;
-  color: #6b7280;
-  font-size: 12px;
+.head-copy {
+  min-width: 0;
 }
 
 .filters {
-  background: #fff;
   padding: 14px 16px 0;
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-panel);
 }
 
 .pager {
@@ -374,6 +377,10 @@ h2 {
 
 h4 {
   margin: 20px 0 10px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .grant-actions {

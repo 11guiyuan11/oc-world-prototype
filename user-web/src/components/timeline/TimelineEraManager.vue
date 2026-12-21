@@ -7,7 +7,7 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <div class="manager">
-      <div class="era-list">
+      <div class="era-list oc-panel-soft">
         <div class="list-head">
           <b>已建纪元</b>
           <span>{{ eras.length }} 个</span>
@@ -20,7 +20,7 @@
             :class="{ active: editingId === era.id }"
             @click="startEdit(era)"
           >
-            <i :style="{ background: era.color || '#9b86c8' }" />
+            <i :style="{ background: era.color || '#d9b778' }" />
             <span class="era-copy">
               <b>{{ era.name }}</b>
               <small>{{ era.startYear }}–{{ era.endYear }} · {{ era.description || '暂无说明' }}</small>
@@ -35,7 +35,7 @@
         <el-button class="add-era" plain @click="startCreate">+ 新增纪元</el-button>
       </div>
 
-      <div class="era-form">
+      <div class="era-form oc-panel-soft">
         <div class="form-title">
           <b>{{ editingId ? '编辑纪元' : '新增纪元' }}</b>
           <span>纪元用于给事件分组和着色</span>
@@ -101,7 +101,7 @@ const form = reactive({
   name: '',
   startYear: 0,
   endYear: 0,
-  color: '#9b86c8',
+  color: '#d9b778',
   sortOrder: 0,
   description: ''
 })
@@ -124,7 +124,7 @@ function startCreate() {
   form.name = ''
   form.startYear = props.defaultYear || 0
   form.endYear = (props.defaultYear || 0) + 9
-  form.color = '#9b86c8'
+  form.color = '#d9b778'
   form.sortOrder = props.eras.length
   form.description = ''
   formRef.value?.clearValidate?.()
@@ -136,7 +136,7 @@ function startEdit(era) {
   form.name = era.name
   form.startYear = era.startYear
   form.endYear = era.endYear
-  form.color = era.color || '#9b86c8'
+  form.color = era.color || '#d9b778'
   form.sortOrder = era.sortOrder || 0
   form.description = era.description || ''
   formRef.value?.clearValidate?.()
@@ -204,13 +204,13 @@ async function removeEra(era) {
 .manager {
   display: grid;
   grid-template-columns: 1fr 0.9fr;
-  gap: 18px;
+  gap: 14px;
   min-height: 360px;
 }
 
 .era-list {
-  padding-right: 16px;
-  border-right: 1px solid rgba(150, 126, 178, 0.12);
+  min-width: 0;
+  padding: 12px;
 }
 
 .list-head {
@@ -218,12 +218,15 @@ async function removeEra(era) {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 9px;
-  color: #5b4b70;
-  font-size: 11px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 13px;
 }
 
 .list-head span {
-  color: #a99cb8;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
 }
 
 .rows {
@@ -239,24 +242,24 @@ async function removeEra(era) {
   gap: 8px;
   width: 100%;
   padding: 9px;
-  border: 1px solid rgba(150, 126, 178, 0.12);
-  border-radius: 9px;
-  color: #77688c;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  color: var(--tx-2);
+  background: rgba(0, 0, 0, 0.18);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
+  transition: border-color 0.16s var(--ease), background 0.16s var(--ease);
 }
 
 .era-row:hover,
 .era-row.active {
-  border-color: #dcd3ec;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
 }
 
 .era-row > i {
   flex: none;
-  width: 7px;
+  width: 4px;
   height: 32px;
   border-radius: 4px;
 }
@@ -272,14 +275,14 @@ async function removeEra(era) {
 }
 
 .era-copy b {
-  color: #5b4b70;
+  color: var(--tx-1);
   font-size: 12px;
 }
 
 .era-copy small {
   margin-top: 2px;
   overflow: hidden;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -298,6 +301,7 @@ async function removeEra(era) {
 
 .era-form {
   min-width: 0;
+  padding: 14px;
 }
 
 .form-title {
@@ -310,13 +314,15 @@ async function removeEra(era) {
 }
 
 .form-title b {
-  color: #5b4b70;
-  font-size: 13px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .form-title span {
   margin-top: 3px;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 10px;
 }
 
@@ -337,11 +343,8 @@ async function removeEra(era) {
     grid-template-columns: 1fr;
   }
 
-  .era-list {
-    padding-right: 0;
-    padding-bottom: 14px;
-    border-right: none;
-    border-bottom: 1px solid rgba(150, 126, 178, 0.12);
+  .rows {
+    max-height: 240px;
   }
 }
 </style>

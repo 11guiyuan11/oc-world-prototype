@@ -1,5 +1,5 @@
 <template>
-  <div class="public-timeline" :style="{ '--public-theme': data?.themeColor || '#9b86c8' }">
+  <div class="public-timeline">
     <header class="public-top">
       <div class="brand" @click="$router.push('/')">
         <span class="logo">OC</span>
@@ -25,26 +25,23 @@
     </div>
 
     <main v-else-if="data" class="public-main">
-      <section class="hero">
-        <div class="hero-grid" />
-        <div class="hero-content">
-          <div class="hero-kicker">OCREATE · CHRONICLE</div>
-          <p class="hero-world">{{ data.worldName }} <span v-if="data.worldTagline">· {{ data.worldTagline }}</span></p>
-          <h1>{{ data.title }}</h1>
-          <p v-if="data.subtitle" class="hero-subtitle">{{ data.subtitle }}</p>
-          <div class="hero-meta">
-            <span v-if="data.calendarName">{{ data.calendarName }}</span>
-            <span>{{ publicEvents.length }} 个事件</span>
-            <span>{{ data.eras?.length || 0 }} 个纪元</span>
-            <span v-if="data.watermark">由 OCREATE 生成</span>
-          </div>
+      <div class="oc-page-head">
+        <div>
+          <div class="oc-mini-label">CHRONICLE OF FATE · {{ data.worldName }}</div>
+          <h2>{{ data.title }}</h2>
+          <p v-if="data.subtitle">{{ data.subtitle }}</p>
+          <p v-else-if="data.worldTagline">{{ data.worldName }} · {{ data.worldTagline }}</p>
         </div>
-        <div class="hero-emblem">
-          <span>{{ worldInitial }}</span>
+        <div class="oc-filters">
+          <span class="oc-chip gold">✦ {{ worldInitial }} · {{ data.worldName }}</span>
+          <span v-if="data.calendarName" class="oc-chip">{{ data.calendarName }}</span>
+          <span class="oc-chip">{{ publicEvents.length }} 个事件</span>
+          <span class="oc-chip">{{ data.eras?.length || 0 }} 个纪元</span>
+          <span v-if="data.watermark" class="oc-chip mint">由 OCREATE 生成</span>
         </div>
-      </section>
+      </div>
 
-      <div class="public-body">
+      <div class="public-body oc-panel">
         <div class="public-toolbar">
           <el-input v-model="keyword" clearable placeholder="搜索标题、描述、角色" class="public-search" />
           <el-select v-model="eventType" clearable placeholder="全部类型" class="public-select">
@@ -61,16 +58,17 @@
         </div>
 
         <div v-else class="public-layout">
-          <aside class="public-index">
-            <div class="public-index-title">纪年索引</div>
+          <aside class="public-index oc-panel">
+            <div class="public-index-title oc-mini-label">纪年索引 / INDEX</div>
             <div v-for="group in indexGroups" :key="group.key" class="public-index-era">
-              <div class="public-era-name" :style="{ color: group.era.color }">
-                <i :style="{ background: group.era.color }" />
+              <div class="public-era-name">
+                <i />
                 {{ group.era.name }}
               </div>
               <button
                 v-for="year in group.years"
                 :key="year.key"
+                type="button"
                 :class="{ active: activeKey === year.key }"
                 @click="scrollToYear(year)"
               >
@@ -81,40 +79,40 @@
           </aside>
 
           <div class="public-chronicle">
-            <section v-for="group in timelineGroups" :key="group.key" class="public-era-section">
-              <div class="public-era-banner" :style="{ '--era-color': group.era.color }">
-                <div>
-                  <div class="public-era-kicker">ERA · 纪元</div>
-                  <h2>{{ group.era.name }}</h2>
-                  <p v-if="group.era.description">{{ group.era.description }}</p>
+            <div class="oc-timeline">
+              <section v-for="group in timelineGroups" :key="group.key" class="public-era-section">
+                <div class="oc-era">
+                  <span>{{ group.era.name }}</span>
+                  <i />
+                  <small v-if="group.era.id">{{ group.era.startYear }} — {{ group.era.endYear }}</small>
                 </div>
-                <span v-if="group.era.id" class="public-era-range">{{ group.era.startYear }} — {{ group.era.endYear }}</span>
-              </div>
+                <p v-if="group.era.description" class="era-desc">{{ group.era.description }}</p>
 
-              <template v-for="year in group.years" :key="year.key">
-                <div v-if="year.gapYears > 0" class="public-gap">{{ year.gapYears }} 年空白</div>
-                <section :id="`public-year-${year.key}`" class="public-year-section" :data-public-key="year.key">
-                  <header class="public-year-head">
-                    <span class="public-year-dot" :style="{ borderColor: group.era.color }" />
-                    <b>{{ year.year }}</b>
-                    <span>{{ data.calendarName || '纪年' }}</span>
-                  </header>
-                  <div class="public-event-list">
-                    <div v-for="event in year.events" :key="event.id" class="public-event-row">
-                      <TimelineEventCard
-                        :event="event"
-                        :characters="allCharacters"
-                        :era="group.era"
-                        :marker-name="event.locationName"
-                        density="comfortable"
-                        readonly
-                        @open="openEvent"
-                      />
+                <template v-for="year in group.years" :key="year.key">
+                  <div v-if="year.gapYears > 0" class="public-gap">{{ year.gapYears }} 年空白</div>
+                  <section :id="`public-year-${year.key}`" class="public-year-section" :data-public-key="year.key">
+                    <header class="public-year-head">
+                      <span class="public-year-dot" />
+                      <b>{{ year.year }}</b>
+                      <span class="public-year-caption">{{ data.calendarName || '纪年' }}</span>
+                    </header>
+                    <div class="public-event-list">
+                      <div v-for="event in year.events" :key="event.id" class="public-event-row">
+                        <TimelineEventCard
+                          :event="event"
+                          :characters="allCharacters"
+                          :era="group.era"
+                          :marker-name="event.locationName"
+                          density="comfortable"
+                          readonly
+                          @open="openEvent"
+                        />
+                      </div>
                     </div>
-                  </div>
-                </section>
-              </template>
-            </section>
+                  </section>
+                </template>
+              </section>
+            </div>
           </div>
         </div>
       </div>
@@ -209,7 +207,7 @@ const timelineGroups = computed(() => {
       || (data.value?.eras || []).find(
         (item) => event.calendarYear >= item.startYear && event.calendarYear <= item.endYear
       )
-      || { id: null, name: '其他纪事', color: '#a99cb8', startYear: 0, endYear: 0, description: '' }
+      || { id: null, name: '其他纪事', color: '#d9b778', startYear: 0, endYear: 0, description: '' }
     const key = era.id ? `era-${era.id}` : 'other'
     if (!groups.has(key)) groups.set(key, { key, era, events: [] })
     groups.get(key).events.push(event)
@@ -317,10 +315,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .public-timeline {
   min-height: 100vh;
-  color: #4a3b5e;
-  background:
-    radial-gradient(circle at 12% 0%, rgba(124, 58, 237, 0.06), transparent 34%),
-    #f5f2eb;
+  background: transparent;
+  color: var(--tx-2);
 }
 
 .public-top {
@@ -329,17 +325,17 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   max-width: 1180px;
   margin: 0 auto;
   padding: 20px 24px;
-  color: #78716c;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #1c1917;
+  color: var(--tx-1);
   font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -351,138 +347,60 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 30px;
   height: 30px;
+  border: 1px solid var(--gold-line);
   border-radius: 8px;
-  background: linear-gradient(135deg, var(--public-theme), #4f46e5);
+  background: linear-gradient(135deg, var(--gold-2), var(--nebula));
+  color: #0a0818;
   font-size: 11px;
+  font-weight: 800;
 }
 
 .top-right {
   display: flex;
   align-items: center;
   gap: 16px;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 10px;
-  color: #a8a29e;
 }
 
 .home-link {
-  color: var(--public-theme);
+  color: var(--gold-2);
+  transition: color 0.2s var(--ease);
 }
 
-.hero {
-  position: relative;
-  max-width: 1180px;
-  min-height: 310px;
-  margin: 0 auto;
-  padding: 62px 72px 66px;
-  overflow: hidden;
-  border-radius: 24px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--public-theme) 40%, transparent), transparent 36%),
-    linear-gradient(135deg, #0b1020, #151a33 62%, #1d1535);
-}
-
-.hero-grid {
-  position: absolute;
-  inset: 0;
-  opacity: 0.5;
-  background-image:
-    linear-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.1) 1px, transparent 1px);
-  background-size: 54px 54px;
-  mask-image: linear-gradient(90deg, #000, transparent 75%);
-}
-
-.hero-content {
-  position: relative;
-  z-index: 1;
-  max-width: 760px;
-}
-
-.hero-kicker {
-  margin-bottom: 14px;
-  color: color-mix(in srgb, var(--public-theme) 72%, #f6f1fa);
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.2em;
-}
-
-.hero-world {
-  margin: 0 0 8px;
-  color: #a5b4fc;
-  font-size: 12px;
-}
-
-.hero-world span {
-  color: #77688c;
-}
-
-.hero h1 {
-  margin: 0;
-  color: #fff;
-  font-size: clamp(30px, 4vw, 48px);
-  font-weight: 850;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-
-.hero-subtitle {
-  max-width: 620px;
-  margin: 14px 0 0;
-  color: #a99cb8;
-  font-size: 13px;
-  line-height: 1.8;
-}
-
-.hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 24px;
-  color: #77688c;
-  font-size: 10px;
-}
-
-.hero-emblem {
-  position: absolute;
-  right: 76px;
-  bottom: -22px;
-  display: grid;
-  place-items: center;
-  width: 178px;
-  height: 178px;
-  border: 1px solid rgba(196, 181, 253, 0.25);
-  border-radius: 50%;
-  color: rgba(255, 255, 255, 0.06);
-  font-size: 92px;
-  font-weight: 900;
+.home-link:hover {
+  color: #fff3d0;
 }
 
 .public-main {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 0 24px 40px;
+  padding: 8px 24px 40px;
 }
 
 .public-loading {
   display: grid;
   place-items: center;
+  gap: 10px;
   min-height: 70vh;
-  color: #a99cb8;
+  color: var(--tx-3);
   font-size: 12px;
 }
 
 .loading-pulse {
   width: 46px;
   height: 46px;
-  border: 2px solid #dcd3ec;
-  border-top-color: #9b86c8;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--gold);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .public-error {
@@ -493,21 +411,17 @@ onBeforeUnmount(() => {
 
 .public-body {
   position: relative;
-  margin-top: -24px;
-  padding: 30px 24px 36px;
-  border: 1px solid #e8e2d7;
-  border-radius: 20px;
-  background: #fffdf9;
-  box-shadow: 0 24px 60px rgba(41, 37, 36, 0.08);
+  padding: 24px 26px 30px;
 }
 
 .public-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 22px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f1eae0;
+  border-bottom: 1px solid var(--line);
 }
 
 .public-search {
@@ -520,133 +434,112 @@ onBeforeUnmount(() => {
 
 .public-count {
   margin-left: auto;
-  color: #a8a29e;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 10px;
+}
+
+.public-empty {
+  padding: 24px;
 }
 
 .public-layout {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
-  gap: 34px;
+  gap: 28px;
   align-items: start;
 }
 
 .public-index {
   position: sticky;
   top: 24px;
-  padding: 13px 11px;
-  border: 1px solid #f1eae0;
-  border-radius: 12px;
-  background: #fff;
+  padding: 14px 12px;
+  border-radius: 14px;
 }
 
 .public-index-title {
   padding: 0 5px 9px;
-  border-bottom: 1px solid #f6f1e9;
-  color: #57534e;
-  font-size: 10px;
-  font-weight: 750;
+  border-bottom: 1px solid var(--line);
 }
 
 .public-index-era {
-  margin-top: 9px;
+  margin-top: 10px;
 }
 
 .public-era-name {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 5px 4px;
-  font-size: 9px;
-  font-weight: 700;
+  gap: 6px;
+  padding: 0 5px 5px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 11px;
 }
 
 .public-era-name i {
   width: 5px;
   height: 11px;
   border-radius: 2px;
+  background: var(--gold);
 }
 
 .public-index button {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 5px 6px;
+  padding: 6px;
   border: 0;
   border-radius: 6px;
-  color: #78716c;
   background: transparent;
+  color: var(--tx-3);
+  font-family: var(--mono);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: all 0.2s var(--ease);
 }
 
 .public-index button em {
   margin-left: auto;
-  color: #d6d3d1;
+  color: var(--tx-4);
   font-size: 9px;
   font-style: normal;
 }
 
-.public-index button:hover,
+.public-index button:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--tx-1);
+}
+
 .public-index button.active {
-  color: var(--public-theme);
-  background: color-mix(in srgb, var(--public-theme) 7%, #fff);
+  background: var(--gold-soft);
+  color: var(--gold-2);
+}
+
+.public-index button.active em {
+  color: var(--gold-2);
+}
+
+.public-chronicle {
+  min-width: 0;
 }
 
 .public-era-section {
   margin-bottom: 28px;
 }
 
-.public-era-banner {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-  border: 1px solid color-mix(in srgb, var(--era-color) 20%, #e7e0d6);
-  border-radius: 12px;
-  background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--era-color) 10%, transparent), transparent 45%),
-    #fff;
-}
-
-.public-era-kicker {
-  color: var(--era-color);
-  font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 0.12em;
-}
-
-.public-era-banner h2 {
-  margin: 2px 0 3px;
-  color: #1c1917;
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.public-era-banner p {
-  margin: 0;
-  color: #78716c;
+.public-era-section .oc-era small {
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 10px;
-  line-height: 1.6;
+  white-space: nowrap;
 }
 
-.public-era-range {
-  flex: none;
-  color: var(--era-color);
+.era-desc {
+  margin: -8px 0 16px;
+  color: var(--tx-3);
   font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.public-gap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 34px;
-  margin-left: 16px;
-  color: #d6d3d1;
-  font-size: 9px;
+  line-height: 1.7;
 }
 
 .public-year-section {
@@ -654,42 +547,69 @@ onBeforeUnmount(() => {
 }
 
 .public-year-head {
+  position: relative;
   display: flex;
   align-items: baseline;
-  gap: 7px;
-  padding: 18px 0 7px;
+  gap: 8px;
+  padding: 14px 0 10px;
 }
 
 .public-year-dot {
+  position: absolute;
+  top: 20px;
+  left: -38px;
   width: 9px;
   height: 9px;
-  border: 2px solid;
+  border: 2px solid var(--gold);
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-deep);
+  box-shadow: 0 0 12px rgba(217, 183, 120, 0.6);
 }
 
 .public-year-head b {
-  color: #1c1917;
-  font-size: 19px;
+  color: var(--tx-1);
+  font-family: var(--serif);
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
-  font-weight: 850;
 }
 
-.public-year-head span:last-child {
-  color: #a8a29e;
+.public-year-caption {
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 9px;
+  letter-spacing: 0.08em;
 }
 
 .public-event-list {
   display: grid;
-  gap: 9px;
-  margin-left: 20px;
-  padding-left: 18px;
-  border-left: 1px solid #e7e0d6;
+  gap: 0;
 }
 
 .public-event-row {
   min-width: 0;
+}
+
+/* 年号已由 .public-year-head 展示，避免卡片内 .yr 在窄栏中向左溢出 */
+.public-event-list :deep(.oc-tevent .yr) {
+  display: none;
+}
+
+.public-gap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 8px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.public-gap::before,
+.public-gap::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 
 .public-footer {
@@ -698,14 +618,16 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   max-width: 1180px;
-  margin: 0 auto;
-  padding: 0 24px;
-  color: #a8a29e;
-  font-size: 9px;
+  margin: 24px auto 0;
+  padding: 16px 24px 0;
+  border-top: 1px solid var(--line);
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9.5px;
 }
 
 .public-footer a {
-  color: var(--public-theme);
+  color: var(--gold-2);
 }
 
 @media (max-width: 900px) {
@@ -717,23 +639,12 @@ onBeforeUnmount(() => {
     display: none;
   }
 
-  .hero {
-    padding: 46px 34px 54px;
-  }
-
-  .hero-emblem {
-    right: 30px;
-    width: 130px;
-    height: 130px;
-    font-size: 70px;
-  }
-
   .public-body {
-    padding: 22px 18px;
+    padding: 20px 18px;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   .public-top {
     padding: 14px 16px;
   }
@@ -742,22 +653,8 @@ onBeforeUnmount(() => {
     display: none;
   }
 
-  .hero {
-    margin: 0 10px;
-    padding: 38px 24px 46px;
-    border-radius: 18px;
-  }
-
-  .hero-emblem {
-    display: none;
-  }
-
   .public-main {
-    padding: 0 10px 30px;
-  }
-
-  .public-body {
-    margin-top: -14px;
+    padding: 4px 14px 30px;
   }
 
   .public-toolbar {
@@ -774,15 +671,10 @@ onBeforeUnmount(() => {
     display: none;
   }
 
-  .public-event-list {
-    margin-left: 7px;
-    padding-left: 9px;
-  }
-
   .public-footer {
     align-items: flex-start;
     flex-direction: column;
-    padding: 0 16px;
+    padding: 14px 16px 0;
   }
 }
 </style>

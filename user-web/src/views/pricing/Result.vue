@@ -165,8 +165,8 @@ onBeforeUnmount(() => {
   padding: 0 20px;
 }
 .result-card {
-  border: 1px solid #e5e7eb;
-  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
 }
 .order-meta {
   display: grid;
@@ -181,15 +181,16 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 14px;
   padding: 9px 12px;
+  border: 1px solid var(--line);
   border-radius: 9px;
-  background: #f6f1fa;
+  background: var(--bg-panel-soft);
   font-size: 13px;
 }
 .order-meta span {
-  color: #77688c;
+  color: var(--tx-3);
 }
 .order-meta strong {
-  color: #2b2338;
+  color: var(--tx-1);
   font-weight: 600;
   word-break: break-all;
   text-align: right;
@@ -203,11 +204,11 @@ onBeforeUnmount(() => {
 .hint {
   margin: 0;
   text-align: center;
-  color: #77688c;
+  color: var(--tx-3);
   font-size: 12px;
   line-height: 1.8;
 }
 .hint.warn {
-  color: #b45309;
+  color: var(--amber);
 }
 </style>

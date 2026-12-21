@@ -1,6 +1,6 @@
 <template>
   <article
-    class="codex-card"
+    class="codex-card oc-tcard"
     :class="[`view-${viewMode}`, { pinned: entry.pinned }]"
     tabindex="0"
     @click="$emit('open', entry)"
@@ -12,13 +12,13 @@
         <span class="cover-icon">{{ meta.icon }}</span>
         <span class="cover-word">CODEX ENTRY</span>
       </template>
-      <span class="category-badge" :style="{ color: meta.color, background: meta.soft }">{{ entry.category }}</span>
-      <span v-if="entry.pinned" class="pinned-badge">置顶</span>
+      <span class="oc-chip category-badge" :class="tone.chip">{{ meta.icon }} {{ entry.category }}</span>
+      <span v-if="entry.pinned" class="oc-chip gold pinned-badge">置顶</span>
     </div>
 
     <div class="card-body">
       <div class="card-head">
-        <h3>{{ entry.title }}</h3>
+        <h3 class="tname">{{ entry.title }}</h3>
         <el-dropdown trigger="click" @command="onCommand" @click.stop>
           <el-button text circle class="more" @click.stop>⋯</el-button>
           <template #dropdown>
@@ -35,7 +35,7 @@
       <p class="summary">{{ entry.summary || excerpt(entry.content) || '还没有填写正文。' }}</p>
 
       <div class="tags">
-        <span v-for="tag in (entry.tags || []).slice(0, 4)" :key="tag">#{{ tag }}</span>
+        <span v-for="tag in (entry.tags || []).slice(0, 4)" :key="tag" class="oc-tag">#{{ tag }}</span>
         <span v-if="(entry.tags || []).length > 4" class="tag-more">+{{ entry.tags.length - 4 }}</span>
       </div>
 
@@ -58,9 +58,19 @@ const props = defineProps({
 
 const emit = defineEmits(['open', 'edit', 'delete', 'pin'])
 const meta = computed(() => categoryMeta(props.entry.category))
-const coverStyle = computed(() => props.entry.coverUrl
+
+const TONES = {
+  角色: { color: '#d9b778', chip: 'gold' },
+  地点: { color: '#4fd1e8', chip: 'cyan' },
+  组织: { color: '#f472b6', chip: 'rose' },
+  物品: { color: '#f5b971', chip: 'amber' },
+  种族: { color: '#5eead4', chip: 'mint' },
+  术语: { color: '#8b6cf6', chip: '' }
+}
+const tone = computed(() => TONES[props.entry.category] || { color: '#d9b778', chip: 'gold' })
+const coverStyle = computed(() => (props.entry.coverUrl
   ? {}
-  : { background: `linear-gradient(135deg, ${meta.value.color}, #2b2338)` })
+  : { background: `linear-gradient(160deg, ${tone.value.color}40, #0e0c20 72%)` }))
 
 function formatDate(value) {
   return value ? String(value).replace('T', ' ').slice(0, 10) : '—'
@@ -77,48 +87,45 @@ function onCommand(command) {
 <style scoped>
 .codex-card {
   position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 13px;
-  background: #fff;
   cursor: pointer;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-}
-
-.codex-card:hover {
-  border-color: #cdc0e2;
-  box-shadow: 0 12px 28px rgba(120, 100, 150, 0.12);
-  transform: translateY(-2px);
 }
 
 .codex-card:focus-visible {
-  outline: 2px solid #a996cf;
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
 .codex-card.pinned {
-  border-color: #dcd3ec;
+  border-color: var(--gold-line);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 4px rgba(10, 8, 24, 0.7),
+    inset 0 0 0 5px rgba(217, 183, 120, 0.32),
+    0 0 24px rgba(217, 183, 120, 0.16);
 }
 
 .card-cover {
   position: relative;
   display: flex;
   align-items: flex-end;
-  height: 86px;
+  height: 96px;
   padding: 10px 12px;
   overflow: hidden;
-  color: #fff;
+  background:
+    radial-gradient(circle at 50% 55%, rgba(124, 92, 246, 0.28), transparent 62%),
+    linear-gradient(170deg, rgba(40, 32, 80, 0.9), rgba(14, 12, 32, 0.96));
+  color: var(--tx-1);
 }
 
 .card-cover::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 20%, rgba(0, 0, 0, 0.22));
+  background: linear-gradient(180deg, transparent 30%, rgba(5, 4, 12, 0.72));
   content: '';
 }
 
 .card-cover.has-image {
-  background: rgba(150, 126, 178, 0.12);
+  background: var(--bg-raised);
 }
 
 .card-cover img {
@@ -131,47 +138,49 @@ function onCommand(command) {
 
 .cover-icon {
   position: absolute;
-  top: 18px;
+  top: 16px;
   left: 16px;
-  color: rgba(255, 255, 255, 0.22);
-  font-size: 46px;
-  font-weight: 900;
+  color: var(--gold);
+  opacity: 0.35;
+  font-family: var(--serif);
+  font-size: 44px;
+  font-weight: 700;
   line-height: 1;
+  filter: drop-shadow(0 0 12px rgba(217, 183, 120, 0.35));
 }
 
 .cover-word {
   position: relative;
   z-index: 1;
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--tx-3);
+  font-family: var(--mono);
   font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  font-weight: 600;
+  letter-spacing: 0.18em;
 }
 
 .category-badge,
 .pinned-badge {
   position: absolute;
   z-index: 2;
-  top: 9px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 8px;
-  font-weight: 650;
+  top: 10px;
+  padding: 2px 8px;
+  font-size: 9px;
 }
 
 .category-badge {
   left: 10px;
+  max-width: calc(100% - 86px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pinned-badge {
   right: 10px;
-  color: #fef3c7;
-  background: rgba(180, 83, 9, 0.62);
-  backdrop-filter: blur(4px);
 }
 
 .card-body {
-  padding: 10px 12px 9px;
+  padding: 10px 14px 12px;
 }
 
 .card-head {
@@ -184,28 +193,34 @@ function onCommand(command) {
 .card-head h3 {
   margin: 0;
   overflow: hidden;
-  color: #4a3b5e;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.35;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .more {
   flex: none;
-  width: 22px;
-  height: 22px;
-  color: #a99cb8;
+  width: 24px;
+  height: 24px;
+  color: var(--tx-3);
+}
+
+.more:hover {
+  color: var(--gold-2);
 }
 
 .summary {
   display: -webkit-box;
-  min-height: 34px;
-  margin: 5px 0 7px;
+  min-height: 36px;
+  margin: 5px 0 8px;
   overflow: hidden;
-  color: #77688c;
-  font-size: 10px;
+  color: var(--tx-3);
+  font-size: 11px;
   line-height: 1.65;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -217,27 +232,31 @@ function onCommand(command) {
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  min-height: 17px;
+  min-height: 18px;
 }
 
-.tags span {
-  color: #a99cb8;
-  font-size: 8px;
+.tags .oc-tag {
+  padding: 2px 6px;
+  font-size: 8.5px;
+  font-weight: 500;
 }
 
 .tag-more {
-  color: #c3b9d1;
+  color: var(--tx-4);
+  font-size: 8.5px;
 }
 
 .card-foot {
   display: flex;
   justify-content: space-between;
   gap: 6px;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(150, 126, 178, 0.10);
-  color: #c3b9d1;
-  font-size: 8px;
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
 }
 
 .updated {
@@ -246,16 +265,16 @@ function onCommand(command) {
 
 .codex-card.view-list {
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
+  grid-template-columns: 150px minmax(0, 1fr);
 }
 
 .codex-card.view-list .card-cover {
   height: 100%;
-  min-height: 104px;
+  min-height: 112px;
 }
 
 .codex-card.view-list .cover-icon {
-  top: 24px;
+  top: 22px;
 }
 
 .codex-card.view-list .summary {
@@ -264,20 +283,20 @@ function onCommand(command) {
 }
 
 .codex-card.view-list .card-foot {
-  margin-top: 5px;
+  margin-top: 6px;
 }
 
 @media (max-width: 700px) {
   .card-cover {
-    height: 74px;
+    height: 78px;
   }
 
   .codex-card.view-list {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: 100px minmax(0, 1fr);
   }
 
   .cover-icon {
-    font-size: 36px;
+    font-size: 34px;
   }
 }
 </style>

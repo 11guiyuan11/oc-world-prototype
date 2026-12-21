@@ -1,9 +1,12 @@
 <template>
   <div v-loading="loading" class="account">
-    <div class="head">
-      <h2>账户中心</h2>
-      <p>资料、计划、点数与存储；支付暂未接入，买断与点数由管理员发放。</p>
-    </div>
+    <header class="oc-page-head">
+      <div class="head-copy">
+        <div class="oc-mini-label">ACCOUNT · 账户中心</div>
+        <h2>账户中心</h2>
+        <p>资料、计划、点数与存储；支付暂未接入，买断与点数由管理员发放。</p>
+      </div>
+    </header>
 
     <el-row :gutter="16">
       <el-col :xs="24" :sm="8">
@@ -62,25 +65,11 @@
       <template #header>
         <div class="ledger-head">
           <b>主页外观</b>
-          <span>主题色与主页背景，只影响你的账号</span>
+          <span>主页背景图，只影响你的账号</span>
         </div>
       </template>
       <div class="appearance">
         <div class="appearance-form">
-          <div class="appearance-label">主题色</div>
-          <div class="swatches">
-            <button
-              v-for="color in presetColors"
-              :key="color"
-              class="swatch"
-              :class="{ active: profile.themeColor === color }"
-              :style="{ background: color }"
-              :title="color"
-              @click="profile.themeColor = color"
-            />
-            <el-color-picker v-model="profile.themeColor" />
-          </div>
-
           <div class="appearance-label">主页背景</div>
           <div class="bg-row">
             <div class="bg-thumb" :style="previewStyle">
@@ -151,7 +140,6 @@ import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { getAccount, getCreditLedger, updateProfile } from '@/api/account'
 import { uploadAsset } from '@/api/asset'
-import { mixHex } from '@/utils/theme'
 
 const auth = useAuthStore()
 const loading = ref(false)
@@ -166,10 +154,8 @@ const ledgerQuery = reactive({ current: 1, size: 10 })
 const profile = reactive({
   nickname: '',
   avatarUrl: '',
-  themeColor: '#9b86c8',
   homeBackground: ''
 })
-const presetColors = ['#9b86c8', '#8fa8c4', '#059669', '#ea580c', '#db2777', '#2b2338']
 
 const storageText = computed(() => {
   if (!account.value) return '-'
@@ -179,16 +165,11 @@ const storageText = computed(() => {
 })
 
 const previewStyle = computed(() => {
-  const color = profile.themeColor || '#7c3aed'
-  if (profile.homeBackground) {
-    return {
-      backgroundImage: `linear-gradient(105deg, rgba(6,10,18,.92) 0%, rgba(6,10,18,.62) 55%, rgba(6,10,18,.32) 100%), url("${profile.homeBackground}")`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center'
-    }
-  }
+  if (!profile.homeBackground) return {}
   return {
-    background: `radial-gradient(circle at 85% 10%, ${color}66, transparent 42%), linear-gradient(135deg, ${mixHex(color, '#05070d', 0.5)}, #0b1020 72%)`
+    backgroundImage: `linear-gradient(105deg, rgba(5,4,12,.92) 0%, rgba(5,4,12,.62) 55%, rgba(5,4,12,.32) 100%), url("${profile.homeBackground}")`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center'
   }
 })
 
@@ -206,7 +187,6 @@ async function loadAccount() {
     account.value = await getAccount()
     profile.nickname = account.value.user.nickname
     profile.avatarUrl = account.value.user.avatarUrl || ''
-    profile.themeColor = account.value.user.themeColor || '#7c3aed'
     profile.homeBackground = account.value.user.homeBackground || ''
   } finally {
     loading.value = false
@@ -252,7 +232,6 @@ async function saveAppearance() {
   appearanceSaving.value = true
   try {
     const user = await updateProfile({
-      themeColor: profile.themeColor,
       homeBackground: profile.homeBackground
     })
     auth.user = user
@@ -290,31 +269,30 @@ onMounted(async () => {
   gap: 16px;
 }
 
-.head h2 {
-  margin: 0 0 4px;
-  font-size: 22px;
-}
-
-.head p {
-  margin: 0;
-  color: #77688c;
-  font-size: 12px;
+.head-copy {
+  min-width: 0;
 }
 
 .label {
-  font-size: 12px;
-  color: #77688c;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .value {
-  font-size: 24px;
-  font-weight: 800;
   margin: 6px 0 4px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .sub {
+  color: var(--tx-4);
   font-size: 12px;
-  color: #a99cb8;
 }
 
 .profile-form {
@@ -330,9 +308,10 @@ onMounted(async () => {
 .avatar {
   width: 64px;
   height: 64px;
+  border: 1px solid var(--gold-line);
   border-radius: 14px;
-  background: var(--el-color-primary, #9b86c8);
-  color: #fff;
+  background: linear-gradient(140deg, rgba(217, 183, 120, 0.28), rgba(124, 92, 255, 0.22));
+  color: var(--gold-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -349,29 +328,9 @@ onMounted(async () => {
 }
 
 .appearance-label {
-  font-size: 12px;
-  color: #77688c;
   margin: 2px 0 8px;
-}
-
-.swatches {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.swatch {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  border: 2px solid transparent;
-  cursor: pointer;
-}
-
-.swatch.active {
-  border-color: #2b2338;
-  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
+  color: var(--tx-3);
+  font-size: 12px;
 }
 
 .bg-row {
@@ -384,35 +343,40 @@ onMounted(async () => {
 .bg-thumb {
   width: 150px;
   height: 82px;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #f6f1fa;
+  background: var(--bg-panel-soft);
   background-size: cover;
   background-position: center;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 11px;
   overflow: hidden;
 }
 
 .appearance-preview {
   min-height: 230px;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
   padding: 26px;
-  color: #fff;
+  color: var(--tx-1);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(124, 92, 255, 0.22), transparent 44%),
+    linear-gradient(135deg, var(--bg-panel-solid), var(--bg-void) 74%);
   background-size: cover;
   background-position: center;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow);
 }
 
 .preview-eyebrow {
   font-size: 10px;
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--tx-3);
   text-transform: uppercase;
 }
 
@@ -424,7 +388,7 @@ onMounted(async () => {
 
 .preview-sub {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--tx-2);
 }
 
 .avatar img {
@@ -436,17 +400,24 @@ onMounted(async () => {
 .ledger-head {
   display: flex;
   justify-content: space-between;
-  color: #77688c;
+  color: var(--tx-3);
   font-size: 12px;
 }
 
+.ledger-head b {
+  color: var(--tx-1);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .plus {
-  color: #059669;
+  color: var(--mint);
   font-weight: 600;
 }
 
 .minus {
-  color: #dc2626;
+  color: var(--rose);
   font-weight: 600;
 }
 

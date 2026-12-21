@@ -1,5 +1,5 @@
 <template>
-  <section class="panel gxp-wall-panel">
+  <section class="oc-panel oc-pad gxp-wall-panel">
     <div class="gxp-wall-head">
       <h3>
         <span class="wall-ico">👑</span>
@@ -48,11 +48,6 @@ const summary = computed(() => achievementSummary(props.items))
 <style scoped>
 .gxp-wall-panel {
   margin-top: 18px;
-  padding: 18px 20px 20px;
-  border: 1px solid var(--oc-border);
-  border-radius: var(--oc-radius);
-  background: var(--oc-surface);
-  box-shadow: var(--oc-shadow-xs);
 }
 
 .wall-ico {
@@ -62,13 +57,13 @@ const summary = computed(() => achievementSummary(props.items))
 .wall-next {
   margin: 18px 0 0;
   padding-top: 14px;
-  border-top: 1px solid var(--oc-border);
-  color: var(--oc-text-3);
+  border-top: 1px solid var(--line);
+  color: var(--tx-3);
   font-size: 11.5px;
 }
 
 .wall-next b {
-  color: var(--oc-text-2);
+  color: var(--gold-2);
   font-weight: 700;
 }
 </style>

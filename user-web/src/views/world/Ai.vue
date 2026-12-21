@@ -2,17 +2,18 @@
   <div class="ai-page">
     <WorldTabs :world-id="worldId" :world-name="world?.name" active="ai" />
 
-    <section class="ai-hero">
+    <div class="oc-page-head">
       <div>
-        <p class="hero-kicker">AI STORY DESK · 设定检查</p>
-        <h2>在写下去之前，先检查一次世界</h2>
-        <p>把剧情片段交给 AI，对照世界观、角色、时间线检查冲突与逻辑缺口，再决定怎么改。</p>
+        <div class="oc-mini-label">ORACLE · AI 设定占卜</div>
+        <h2>占卜 · 一致性检查</h2>
+        <p>向水晶球输入剧情，让占卜师指出设定的裂隙与命运的矛盾。</p>
       </div>
-      <div class="hero-side">
-        <span class="credit-pill">点数 {{ balance }}</span>
-        <span class="hero-note">一致性检查 2 点 / 次 · 失败自动退点</span>
+      <div class="oc-filters">
+        <span class="oc-chip gold">✦ 消耗 2 点 / 次</span>
+        <span class="oc-chip">点数 {{ balance }}</span>
+        <span class="head-note">失败自动退点</span>
       </div>
-    </section>
+    </div>
 
     <el-alert
       v-if="aiUnavailable"
@@ -33,21 +34,69 @@
       @close="errorMessage = ''"
     />
 
-    <div class="ai-layout">
-      <section class="check-panel">
-        <div class="panel-head">
-          <div>
-            <h3>一致性检查</h3>
-            <p>粘贴一段正在写的剧情，AI 会给出可定位的问题与修改建议。</p>
+    <div class="divine-top">
+      <section class="crystal oc-panel">
+        <div class="oc-mini-label">聚焦角色</div>
+        <div class="ball" />
+        <div class="focus-name">{{ focusTitle }}</div>
+        <div class="focus-sub">预设场景 · {{ activeSceneLabel }}</div>
+
+        <div class="scene-row">
+          <button
+            v-for="item in scenePresets"
+            :key="item.key"
+            type="button"
+            :class="{ on: activeScene === item.key }"
+            @click="applyScenePreset(item)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+
+        <div class="crystal-field">
+          <div class="oc-mini-label">聚焦角色 · 可多选</div>
+          <el-select
+            v-model="selectedCharacterIds"
+            multiple
+            collapse-tags
+            collapse-tags-tooltip
+            clearable
+            placeholder="不选则使用整个世界角色"
+            style="width: 100%"
+          >
+            <el-option v-for="c in characters" :key="c.id" :label="c.name" :value="c.id" />
+          </el-select>
+        </div>
+
+        <el-button type="primary" class="is-violet run-check" :loading="checking" :disabled="aiUnavailable" @click="runCheck">
+          {{ checking ? '正在占卜…' : '开始占卜' }}
+          <span class="run-cost">2 点</span>
+        </el-button>
+
+        <div class="oc-divider" />
+
+        <div class="credit-mini">
+          <span class="oc-mini-label">点数余额</span>
+          <b>{{ balance }}</b>
+          <p>一致性检查 2 点，灵感追问 1 点。调用失败自动退回。</p>
+          <el-button text type="primary" @click="$router.push('/account')">查看点数明细 →</el-button>
+        </div>
+      </section>
+
+      <section class="dialogue oc-panel">
+        <div class="dialogue-head">
+          <div class="oc-mini-label">对话预览 / DIALOGUE · AI 生成</div>
+          <div v-if="checkResult" class="result-actions">
+            <el-button text size="small" @click="copyReport">复制报告</el-button>
+            <el-button text size="small" @click="runCheck">重新占卜</el-button>
           </div>
-          <span class="panel-cost">2 点 / 次</span>
         </div>
 
         <div class="scene-editor">
           <el-input
             v-model="scene"
             type="textarea"
-            :rows="9"
+            :rows="5"
             maxlength="6000"
             show-word-limit
             resize="none"
@@ -69,113 +118,116 @@
           </el-checkbox-group>
         </div>
 
-        <div class="scope-block">
-          <div class="scope-head">
-            <span>聚焦角色</span>
-            <small>可多选，帮助 AI 对照人物设定</small>
+        <div class="oc-divider" />
+
+        <div v-if="checking" class="dialogue-loading">
+          <div v-for="n in 2" :key="n" class="oc-dialogue-line is-loading">
+            <div class="who">✦</div>
+            <div class="bubble">水晶球正在推演，请稍候…</div>
           </div>
-          <el-select
-            v-model="selectedCharacterIds"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            clearable
-            placeholder="不选则使用整个世界角色"
-            style="width: 100%"
-          >
-            <el-option v-for="c in characters" :key="c.id" :label="c.name" :value="c.id" />
-          </el-select>
         </div>
-
-        <el-button type="primary" class="run-check" :loading="checking" :disabled="aiUnavailable" @click="runCheck">
-          {{ checking ? '正在检查…' : '开始一致性检查' }}
-          <span class="run-cost">2 点</span>
-        </el-button>
-
-        <div v-if="checkResult" class="check-result">
-          <div class="result-head">
-            <div>
-              <b>检查报告</b>
-              <span>消耗 {{ checkResult.creditCost }} 点 · 余额 {{ checkResult.balance }}</span>
-            </div>
-            <div class="result-actions">
-              <el-button text size="small" @click="copyReport">复制报告</el-button>
-              <el-button text size="small" @click="runCheck">重新检查</el-button>
+        <template v-else-if="dialogueLines.length">
+          <div v-for="(line, index) in dialogueLines" :key="`${line.text}-${index}`" class="oc-dialogue-line">
+            <div class="who" :class="`who-${index % 3}`">{{ line.who }}</div>
+            <div class="bubble">
+              {{ line.text }}
+              <span class="cite" :class="{ 'is-risk': line.risk }">✦ {{ line.cite }}</span>
             </div>
           </div>
-
-          <div v-if="structured" class="result-summary">
-            <div class="summary-icon">✓</div>
-            <div class="summary-copy">
-              <b>{{ checkResult.summary || '检查完成' }}</b>
-              <p v-if="issues.length">共发现 {{ issues.length }} 个需要留意的问题，按严重程度排列。</p>
-              <p v-else>没有发现明确冲突，可以继续沿用当前设定。</p>
-            </div>
-            <div class="severity-summary">
-              <span v-for="item in severitySummary" :key="item.key" :class="`severity-${item.key.toLowerCase()}`">
-                <b>{{ item.count }}</b>{{ item.label }}
-              </span>
-            </div>
-          </div>
-
-          <template v-if="structured">
-            <div v-if="issues.length" class="severity-tabs">
-              <button
-                v-for="item in issueTabs"
-                :key="item.value"
-                :class="{ active: issueTab === item.value }"
-                @click="issueTab = item.value"
-              >
-                {{ item.label }} <b>{{ item.count }}</b>
-              </button>
-            </div>
-
-            <div v-if="filteredIssues.length" class="issue-list">
-              <article v-for="(issue, index) in filteredIssues" :key="`${issue.title}-${index}`" class="issue-card" :class="`severity-${(issue.severity || 'MEDIUM').toLowerCase()}`">
-                <div class="issue-head">
-                  <span class="severity-badge">{{ severityLabel(issue.severity) }}</span>
-                  <span class="issue-category">{{ issue.category || '设定' }}</span>
-                  <span class="issue-index">0{{ filteredIssues.indexOf(issue) + 1 }}</span>
-                </div>
-                <h4>{{ issue.title }}</h4>
-                <blockquote v-if="issue.quote">「{{ issue.quote }}」</blockquote>
-                <p v-if="issue.analysis" class="issue-analysis">{{ issue.analysis }}</p>
-                <div v-if="issue.suggestion" class="issue-suggestion">
-                  <span>修改建议</span>
-                  <p>{{ issue.suggestion }}</p>
-                </div>
-                <div v-if="issue.involved?.length" class="issue-involved">
-                  <span>涉及</span>
-                  <em v-for="item in issue.involved" :key="item">{{ item }}</em>
-                </div>
-              </article>
-            </div>
-            <p v-else class="no-filtered">该严重程度下没有条目。</p>
-
-            <div v-if="checkResult.suggestions?.length" class="suggestion-block">
-              <div class="suggestion-title">整体优化建议</div>
-              <ul>
-                <li v-for="(item, index) in checkResult.suggestions" :key="index">{{ item }}</li>
-              </ul>
-            </div>
-          </template>
-
-          <div v-else class="raw-result">
-            <div class="raw-label">AI 原始报告（未返回结构化结果）</div>
-            <pre>{{ checkResult.content }}</pre>
+        </template>
+        <div v-else-if="checkResult" class="dialogue-empty">AI 未返回结构化对话，请查看右侧原始报告。</div>
+        <div v-else class="dialogue-empty">
+          <div class="oc-dialogue-line">
+            <div class="who">命</div>
+            <div class="bubble">向水晶球投入一段剧情，占卜师会在这里显影对话与设定引用。</div>
           </div>
         </div>
       </section>
 
-      <aside class="ai-side">
-        <div class="side-card credit-card">
-          <div class="side-title">点数余额</div>
-          <b>{{ balance }}</b>
-          <p>一致性检查 2 点，灵感追问 1 点。调用失败自动退回。</p>
-          <el-button text type="primary" @click="$router.push('/account')">查看点数明细 →</el-button>
-        </div>
+      <aside class="result-col">
+        <section class="oc-panel result-panel">
+          <div class="result-title-row">
+            <div class="oc-mini-label">占卜结果 / {{ issues.length }} 条启示</div>
+          </div>
 
-        <div class="side-card">
+          <template v-if="checkResult">
+            <div v-if="structured" class="result-summary">
+              <div class="summary-icon">✦</div>
+              <div class="summary-copy">
+                <b>{{ checkResult.summary || '占卜完成' }}</b>
+                <p v-if="issues.length">共发现 {{ issues.length }} 个需要留意的问题，按严重程度排列。</p>
+                <p v-else>没有发现明确冲突，可以继续沿用当前设定。</p>
+              </div>
+              <div class="severity-summary">
+                <span v-for="item in severitySummary" :key="item.key" class="oc-chip" :class="severityChip(item.key)">
+                  <b>{{ item.count }}</b>{{ item.label }}
+                </span>
+              </div>
+            </div>
+
+            <template v-if="structured">
+              <div v-if="issues.length" class="severity-tabs">
+                <button
+                  v-for="item in issueTabs"
+                  :key="item.value"
+                  type="button"
+                  :class="{ active: issueTab === item.value }"
+                  @click="issueTab = item.value"
+                >
+                  {{ item.label }} <b>{{ item.count }}</b>
+                </button>
+              </div>
+
+              <div v-if="filteredIssues.length" class="issue-list">
+                <article
+                  v-for="(issue, index) in filteredIssues"
+                  :key="`${issue.title}-${index}`"
+                  class="oc-issue"
+                  :class="severityIssue(issue.severity)"
+                >
+                  <div class="ih">
+                    <span class="oc-chip" :class="severityChip(issue.severity)">{{ severityLabel(issue.severity) }}</span>
+                    <span class="issue-title">{{ issue.title }}</span>
+                  </div>
+                  <div class="issue-meta">
+                    <span class="issue-category">{{ issue.category || '设定' }}</span>
+                    <span class="issue-index">0{{ filteredIssues.indexOf(issue) + 1 }}</span>
+                  </div>
+                  <div v-if="issue.quote" class="quote">「{{ issue.quote }}」</div>
+                  <p v-if="issue.analysis" class="issue-analysis">{{ issue.analysis }}</p>
+                  <div v-if="issue.suggestion" class="issue-suggestion">
+                    <span>修改建议</span>
+                    <p>{{ issue.suggestion }}</p>
+                  </div>
+                  <div v-if="issue.involved?.length" class="issue-involved">
+                    <span>涉及</span>
+                    <em v-for="item in issue.involved" :key="item">{{ item }}</em>
+                  </div>
+                </article>
+              </div>
+              <p v-else class="no-filtered">该严重程度下没有条目。</p>
+
+              <div v-if="checkResult.suggestions?.length" class="suggestion-block">
+                <div class="suggestion-title">整体优化建议</div>
+                <ul>
+                  <li v-for="(item, index) in checkResult.suggestions" :key="index">{{ item }}</li>
+                </ul>
+              </div>
+            </template>
+
+            <div v-else class="raw-result">
+              <div class="raw-label">AI 原始报告（未返回结构化结果）</div>
+              <pre>{{ checkResult.content }}</pre>
+            </div>
+
+            <div class="result-foot">
+              消耗 {{ checkResult.creditCost }} 点 · 余额 {{ checkResult.balance }}
+            </div>
+          </template>
+          <p v-else class="result-empty">向水晶球输入剧情后，占卜结果会在这里按严重 / 提醒 / 建议三级显现。</p>
+        </section>
+
+        <section class="oc-panel side-card">
           <div class="side-head">
             <div>
               <div class="side-title">灵感追问</div>
@@ -185,7 +237,7 @@
           </div>
           <el-form label-position="top">
             <el-form-item label="聚焦角色（可选）">
-              <el-select v-model="characterId" clearable placeholder="不选则基于整个世界">
+              <el-select v-model="characterId" clearable placeholder="不选则基于整个世界" style="width: 100%">
                 <el-option v-for="c in characters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
@@ -201,7 +253,7 @@
               />
             </el-form-item>
           </el-form>
-          <el-button class="side-run" :loading="inspiring" :disabled="aiUnavailable" @click="runInspiration">
+          <el-button type="primary" class="is-violet side-run" :loading="inspiring" :disabled="aiUnavailable" @click="runInspiration">
             获取建议 · 1 点
           </el-button>
           <div v-if="inspireResult" class="inspire-result">
@@ -211,16 +263,16 @@
             </div>
             <pre>{{ inspireResult.content }}</pre>
           </div>
-        </div>
+        </section>
 
-        <div class="side-card tips-card">
+        <section class="oc-panel side-card tips-card">
           <div class="side-title">检查建议</div>
           <ul>
             <li>一次粘贴一个完整场景，AI 更容易定位矛盾。</li>
             <li>把关键角色加入“聚焦角色”，人物行为检查会更准。</li>
             <li>AI 只提供参考，最终设定仍由作者确认。</li>
           </ul>
-        </div>
+        </section>
       </aside>
     </div>
   </div>
@@ -282,6 +334,60 @@ const filteredIssues = computed(() => {
   return issues.value.filter((issue) => normalizeSeverity(issue.severity) === issueTab.value)
 })
 
+const focusTitle = computed(() => {
+  const names = selectedCharacterIds.value
+    .map((id) => characters.value.find((c) => c.id === id)?.name)
+    .filter(Boolean)
+  return names.length ? names.join(' · ') : '整个世界'
+})
+
+const heroName = computed(() => {
+  const first = selectedCharacterIds.value
+    .map((id) => characters.value.find((c) => c.id === id))
+    .find(Boolean)
+  return first?.name || '主角'
+})
+
+const scenePresets = computed(() => [
+  { key: 'daily', label: '日常', text: `${heroName.value}像往常一样处理手头的事务，一切看似平静，却有一处细节与设定不符……` },
+  { key: 'conflict', label: '冲突', text: `${heroName.value}与旧识在众人面前爆发争执，立场彻底对立……` },
+  { key: 'help', label: '求助', text: `${heroName.value}陷入困境，向最不可能求助的人发出了讯息……` },
+  { key: 'confess', label: '告白', text: `${heroName.value}终于说出藏在心底的那句话，对方却陷入了沉默……` },
+  { key: 'battle', label: '战前', text: `大战将至，${heroName.value}站在城墙上，回望自己走过的路……` }
+])
+
+const activeScene = computed(() => scenePresets.value.find((item) => item.text === scene.value)?.key || '')
+const activeSceneLabel = computed(() => scenePresets.value.find((item) => item.text === scene.value)?.label || '自定义剧情')
+
+const dialogueLines = computed(() => {
+  if (!checkResult.value) return []
+  if (!structured.value) return []
+  if (!issues.value.length) {
+    return [{
+      who: '✦',
+      text: checkResult.value.summary || '占卜完成，未发现明确冲突。',
+      cite: '引用设定 · 全量检索',
+      risk: false
+    }]
+  }
+  return issues.value.map((issue) => {
+    const level = normalizeSeverity(issue.severity)
+    const involved = issue.involved && issue.involved.length ? issue.involved[0] : ''
+    return {
+      who: (involved || issue.category || '命').slice(0, 1),
+      text: issue.quote ? `“${issue.quote}”` : issue.title,
+      cite: level === 'HIGH'
+        ? `OOC 风险 · ${severityLabel(issue.severity)}`
+        : `引用设定 · ${issue.category || '设定'}`,
+      risk: level === 'HIGH'
+    }
+  })
+})
+
+function applyScenePreset(preset) {
+  scene.value = preset.text
+}
+
 function normalizeSeverity(value) {
   const normalized = String(value || 'MEDIUM').toUpperCase()
   return ['HIGH', 'MEDIUM', 'LOW'].includes(normalized) ? normalized : 'MEDIUM'
@@ -289,6 +395,14 @@ function normalizeSeverity(value) {
 
 function severityLabel(value) {
   return severityMeta[normalizeSeverity(value)].label
+}
+
+function severityIssue(value) {
+  return { HIGH: 'sev', MEDIUM: 'warn', LOW: 'tip' }[normalizeSeverity(value)]
+}
+
+function severityChip(value) {
+  return { HIGH: 'rose', MEDIUM: 'amber', LOW: 'cyan' }[normalizeSeverity(value)]
 }
 
 async function loadBalance() {
@@ -390,184 +504,126 @@ onMounted(async () => {
   max-width: 1180px;
   min-width: 0;
   margin: 0 auto;
-  color: #4a3b5e;
+  color: var(--tx-2);
 }
 
-.ai-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 13px;
-  padding: 18px 20px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 14px;
-  background:
-    radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.12), transparent 36%),
-    #fff;
-}
-
-.hero-kicker {
-  margin: 0 0 4px;
-  color: #8fa8c4;
-  font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 0.16em;
-}
-
-.ai-hero h2 {
-  margin: 0;
-  color: #4a3b5e;
-  font-size: 22px;
-  font-weight: 850;
-  letter-spacing: -0.03em;
-}
-
-.ai-hero p {
-  max-width: 580px;
-  margin: 4px 0 0;
-  color: #77688c;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.hero-side {
-  display: flex;
-  align-items: flex-end;
-  flex: none;
-  flex-direction: column;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.credit-pill {
-  padding: 4px 10px;
-  border: 1px solid #bae6fd;
-  border-radius: 999px;
-  color: #0369a1;
-  background: #f0f9ff;
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.hero-note {
-  color: #a99cb8;
-  font-size: 11px;
+.head-note {
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
 }
 
 .hint {
   margin-bottom: 12px;
 }
 
-.ai-layout {
+.divine-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.72fr);
-  gap: 12px;
+  grid-template-columns: 230px minmax(0, 1fr) 320px;
+  gap: 18px;
   align-items: start;
 }
 
-.check-panel,
-.side-card {
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 13px;
-  background: #fff;
+.crystal {
+  position: sticky;
+  top: 80px;
+  padding: 20px 18px;
+  text-align: center;
 }
 
-.check-panel {
-  padding: 16px;
+.ball {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin: 8px auto 14px;
+  border: 1px solid var(--gold-line);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), rgba(124, 92, 246, 0.6) 40%, rgba(20, 12, 50, 0.9) 75%);
+  box-shadow:
+    0 0 40px rgba(124, 92, 246, 0.45),
+    inset 0 0 30px rgba(0, 0, 0, 0.5);
 }
 
-.panel-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+.ball::after {
+  content: '✦';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--gold-2);
+  font-size: 36px;
+  animation: crystal-twinkle 3s ease-in-out infinite;
 }
 
-.panel-head h3 {
-  margin: 0 0 3px;
-  color: #4a3b5e;
-  font-size: 15px;
-  font-weight: 800;
+@keyframes crystal-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
 
-.panel-head p {
-  margin: 0;
-  color: #a99cb8;
-  font-size: 9px;
+.focus-name {
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.4;
+  word-break: break-word;
 }
 
-.panel-cost {
-  flex: none;
-  padding: 3px 7px;
-  border-radius: 5px;
-  color: #0369a1;
-  background: #f0f9ff;
-  font-size: 8px;
+.focus-sub {
+  margin-top: 4px;
+  color: var(--tx-3);
+  font-size: 10px;
 }
 
-.scene-editor {
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 9px;
-  overflow: hidden;
-}
-
-.scene-editor :deep(.el-textarea__inner) {
-  padding: 11px;
-  border: 0;
-  box-shadow: none;
-  color: #5b4b70;
-  font-size: 11px;
-  line-height: 1.8;
-}
-
-.scene-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 3px 9px;
-  border-top: 1px solid rgba(150, 126, 178, 0.10);
-  color: #c3b9d1;
-  font-size: 8px;
-}
-
-.scope-block {
-  margin-top: 11px;
-}
-
-.scope-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 5px;
-  color: #77688c;
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.scope-head small {
-  color: #c3b9d1;
-  font-size: 8px;
-  font-weight: 400;
-}
-
-.focus-grid {
+.scene-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 12px;
 }
 
-.focus-grid :deep(.el-checkbox__label) {
-  color: #77688c;
-  font-size: 9px;
+.scene-row button {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--tx-2);
+  font-size: 10px;
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
+}
+
+.scene-row button:hover {
+  border-color: var(--line-2);
+  color: var(--tx-1);
+}
+
+.scene-row button.on {
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold-2);
+}
+
+.crystal-field {
+  margin-top: 14px;
+  text-align: left;
+}
+
+.crystal-field .oc-mini-label {
+  display: block;
+  margin-bottom: 6px;
 }
 
 .run-check {
   width: 100%;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .run-cost {
@@ -575,34 +631,40 @@ onMounted(async () => {
   padding-left: 7px;
   border-left: 1px solid rgba(255, 255, 255, 0.25);
   font-size: 8px;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
-.check-result {
-  margin-top: 17px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(150, 126, 178, 0.12);
+.credit-mini {
+  text-align: center;
 }
 
-.result-head {
+.credit-mini b {
+  display: block;
+  margin: 4px 0 2px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.credit-mini p {
+  margin: 0 0 4px;
+  color: var(--tx-3);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.dialogue {
+  padding: 20px 22px;
+}
+
+.dialogue-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 9px;
-}
-
-.result-head b {
-  display: block;
-  color: #5b4b70;
-  font-size: 11px;
-}
-
-.result-head span {
-  display: block;
-  margin-top: 2px;
-  color: #c3b9d1;
-  font-size: 8px;
+  margin-bottom: 14px;
 }
 
 .result-actions {
@@ -611,209 +673,290 @@ onMounted(async () => {
 }
 
 .result-actions :deep(.el-button) {
-  font-size: 8px;
+  padding: 4px 6px;
+  font-size: 10.5px;
+}
+
+.scene-editor {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.scene-editor :deep(.el-textarea__inner) {
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tx-1);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.scene-editor :deep(.el-input__count) {
+  background: transparent;
+  color: var(--tx-4);
+  font-size: 9px;
+}
+
+.scene-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-top: 1px solid var(--line);
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.scope-block {
+  margin-top: 12px;
+}
+
+.scope-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--tx-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.scope-head small {
+  color: var(--tx-4);
+  font-size: 9.5px;
+  font-weight: 400;
+}
+
+.focus-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.focus-grid :deep(.el-checkbox) {
+  height: auto;
+  margin-right: 0;
+}
+
+.focus-grid :deep(.el-checkbox__label) {
+  color: var(--tx-2);
+  font-size: 11px;
+}
+
+.dialogue-loading .bubble,
+.oc-dialogue-line.is-loading .bubble {
+  color: var(--tx-3);
+  animation: dialogue-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dialogue-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.oc-dialogue-line .bubble {
+  white-space: pre-wrap;
+}
+
+.oc-dialogue-line .cite.is-risk {
+  border-color: rgba(244, 114, 182, 0.3);
+  background: rgba(244, 114, 182, 0.1);
+  color: var(--rose);
+}
+
+.oc-dialogue-line .who.who-1 {
+  background: linear-gradient(135deg, var(--gold-2), var(--cyan));
+}
+
+.oc-dialogue-line .who.who-2 {
+  background: linear-gradient(135deg, var(--gold-2), var(--nebula));
+}
+
+.dialogue-empty {
+  padding: 6px 0 2px;
+  color: var(--tx-3);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.result-col {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.result-panel,
+.side-card {
+  padding: 18px;
+}
+
+.result-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .result-summary {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 11px;
-  border: 1px solid #e0f2fe;
-  border-radius: 9px;
-  background: #f8fdff;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
 }
 
 .summary-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 23px;
-  height: 23px;
-  border-radius: 6px;
-  color: #fff;
-  background: #8fa8c4;
-  font-size: 11px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--gold-line);
+  border-radius: 8px;
+  background: var(--gold-soft);
+  color: var(--gold-2);
+  font-size: 12px;
 }
 
 .summary-copy {
   flex: 1;
-  min-width: 0;
+  min-width: 140px;
 }
 
 .summary-copy b {
-  color: #4a3b5e;
-  font-size: 11px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 13px;
 }
 
 .summary-copy p {
   margin: 3px 0 0;
-  color: #a99cb8;
-  font-size: 8px;
+  color: var(--tx-3);
+  font-size: 10.5px;
   line-height: 1.6;
 }
 
 .severity-summary {
   display: flex;
-  flex: none;
-  gap: 5px;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
 }
 
-.severity-summary span {
-  padding: 3px 5px;
-  border-radius: 4px;
-  font-size: 8px;
+.severity-summary .oc-chip {
+  padding: 3px 8px;
+  font-size: 9px;
 }
 
 .severity-summary b {
-  margin-right: 2px;
+  margin-right: 4px;
   font-size: 11px;
-}
-
-.severity-high {
-  color: #b91c1c;
-  background: #fef2f2;
-}
-
-.severity-medium {
-  color: #b45309;
-  background: #fffbeb;
-}
-
-.severity-low {
-  color: #0369a1;
-  background: #f0f9ff;
 }
 
 .severity-tabs {
   display: flex;
-  gap: 4px;
-  margin: 13px 0 7px;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
 }
 
 .severity-tabs button {
-  padding: 4px 8px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 6px;
-  color: #a99cb8;
-  background: #fff;
-  font-size: 8px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--tx-3);
+  font-size: 10px;
   cursor: pointer;
+  transition: all 0.2s var(--ease);
+}
+
+.severity-tabs button:hover {
+  border-color: var(--line-2);
+  color: var(--tx-1);
 }
 
 .severity-tabs button.active {
-  border-color: #cdc0e2;
-  color: #8b76b8;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold-2);
 }
 
 .severity-tabs b {
   margin-left: 2px;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .issue-list {
   display: grid;
-  gap: 7px;
+  gap: 10px;
 }
 
-.issue-card {
-  padding: 10px 11px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-left: 3px solid #f59e0b;
-  border-radius: 7px;
-  background: #fff;
+.issue-list .oc-issue {
+  min-width: 0;
 }
 
-.issue-card.severity-high {
-  border-left-color: #ef4444;
+.issue-list .ih {
+  flex-wrap: wrap;
 }
 
-.issue-card.severity-medium {
-  border-left-color: #f59e0b;
+.issue-title {
+  min-width: 0;
+  word-break: break-word;
 }
 
-.issue-card.severity-low {
-  border-left-color: #8fa8c4;
-}
-
-.issue-head {
+.issue-meta {
   display: flex;
   align-items: center;
-  gap: 5px;
-}
-
-.severity-badge {
-  padding: 1px 5px;
-  border-radius: 3px;
-  color: #b45309;
-  background: #fffbeb;
-  font-size: 7px;
-}
-
-.severity-high .severity-badge {
-  color: #b91c1c;
-  background: #fef2f2;
-}
-
-.severity-low .severity-badge {
-  color: #0369a1;
-  background: #f0f9ff;
-}
-
-.issue-category {
-  color: #a99cb8;
-  font-size: 8px;
-}
-
-.issue-index {
-  margin-left: auto;
-  color: #e2e8f0;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 9px;
-  font-variant-numeric: tabular-nums;
-}
-
-.issue-card h4 {
-  margin: 5px 0 4px;
-  color: #5b4b70;
-  font-size: 11px;
-  font-weight: 750;
-}
-
-.issue-card blockquote {
-  margin: 0 0 5px;
-  padding: 4px 7px;
-  border-left: 2px solid rgba(150, 126, 178, 0.12);
-  color: #a99cb8;
-  font-size: 9px;
-  line-height: 1.6;
+  letter-spacing: 0.04em;
 }
 
 .issue-analysis {
-  margin: 0;
-  color: #77688c;
-  font-size: 9px;
-  line-height: 1.75;
   white-space: pre-wrap;
 }
 
 .issue-suggestion {
-  margin-top: 5px;
-  padding: 5px 7px;
-  border-radius: 5px;
-  background: #f6f1fa;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
 }
 
 .issue-suggestion span {
-  color: #a996cf;
-  font-size: 7px;
-  font-weight: 700;
+  display: block;
+  color: var(--gold-2);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
 .issue-suggestion p {
-  margin: 2px 0 0;
-  color: #77688c;
-  font-size: 9px;
+  margin: 4px 0 0;
+  color: var(--tx-2);
+  font-size: 10.5px;
   line-height: 1.7;
   white-space: pre-wrap;
 }
@@ -822,61 +965,79 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 3px;
-  margin-top: 5px;
+  gap: 5px;
+  margin-top: 8px;
 }
 
 .issue-involved span {
-  color: #c3b9d1;
-  font-size: 7px;
+  color: var(--tx-4);
+  font-size: 9px;
 }
 
 .issue-involved em {
-  padding: 1px 4px;
-  border-radius: 3px;
-  color: #9b86c8;
-  background: #f6f1fa;
-  font-size: 7px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(217, 183, 120, 0.1);
+  color: var(--gold-2);
+  font-size: 9px;
   font-style: normal;
-}
-
-.suggestion-block {
-  margin-top: 11px;
-  padding: 9px 10px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 7px;
-  background: #f6f1fa;
-}
-
-.suggestion-title {
-  color: #77688c;
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.suggestion-block ul {
-  margin: 5px 0 0;
-  padding-left: 13px;
-  color: #77688c;
-  font-size: 9px;
-  line-height: 1.8;
 }
 
 .no-filtered {
   margin: 10px 0;
-  color: #c3b9d1;
-  font-size: 9px;
+  color: var(--tx-3);
+  font-size: 10.5px;
   text-align: center;
 }
 
+.suggestion-block {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.suggestion-title {
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 12px;
+}
+
+.suggestion-block ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: var(--tx-2);
+  font-size: 10.5px;
+  line-height: 1.8;
+}
+
+.result-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.result-empty {
+  margin: 4px 0 0;
+  color: var(--tx-3);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
 .raw-result {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .raw-label {
-  margin-bottom: 5px;
-  color: #c3b9d1;
-  font-size: 8px;
+  margin-bottom: 6px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
 }
 
 .raw-result pre,
@@ -884,150 +1045,114 @@ onMounted(async () => {
   max-height: 420px;
   margin: 0;
   overflow: auto;
-  color: #77688c;
-  font-family: inherit;
-  font-size: 9px;
+  color: var(--tx-2);
+  font-family: var(--font);
+  font-size: 10.5px;
   line-height: 1.8;
   white-space: pre-wrap;
   word-break: break-word;
-}
-
-.ai-side {
-  display: grid;
-  gap: 8px;
-}
-
-.side-card {
-  padding: 12px 13px;
-}
-
-.credit-card b {
-  display: block;
-  margin: 2px 0;
-  color: #4a3b5e;
-  font-size: 26px;
-  font-variant-numeric: tabular-nums;
-}
-
-.credit-card p {
-  margin: 0 0 3px;
-  color: #a99cb8;
-  font-size: 8px;
-  line-height: 1.6;
-}
-
-.side-title {
-  color: #5b4b70;
-  font-size: 10px;
-  font-weight: 750;
 }
 
 .side-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .side-head p {
   margin: 3px 0 0;
-  color: #c3b9d1;
-  font-size: 8px;
+  color: var(--tx-3);
+  font-size: 10px;
+}
+
+.side-title {
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 15px;
 }
 
 .side-cost {
   flex: none;
-  padding: 2px 5px;
-  border-radius: 4px;
-  color: #0369a1;
-  background: #f0f9ff;
-  font-size: 7px;
-}
-
-.side-card :deep(.el-form-item__label) {
-  color: #77688c;
+  padding: 3px 8px;
+  border: 1px solid var(--gold-line);
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-2);
   font-size: 9px;
 }
 
 .side-card :deep(.el-form-item) {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.side-card :deep(.el-form-item__label) {
+  color: var(--tx-2);
+  font-size: 10.5px;
 }
 
 .side-run {
   width: 100%;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .inspire-result {
-  margin-top: 9px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(150, 126, 178, 0.10);
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 
 .inspire-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
-  color: #77688c;
-  font-size: 8px;
-  font-weight: 700;
+  margin-bottom: 5px;
+  color: var(--gold-2);
+  font-size: 10.5px;
+  font-weight: 600;
 }
 
 .tips-card ul {
-  margin: 5px 0 0;
-  padding-left: 13px;
-  color: #a99cb8;
-  font-size: 8px;
+  margin: 8px 0 0;
+  padding-left: 16px;
+  color: var(--tx-2);
+  font-size: 10.5px;
   line-height: 1.8;
 }
 
-@media (max-width: 950px) {
-  .ai-layout {
+@media (max-width: 1100px) {
+  .divine-top {
     grid-template-columns: 1fr;
   }
 
-  .ai-side {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .tips-card {
-    grid-column: 1 / -1;
+  .crystal {
+    position: static;
   }
 }
 
 @media (max-width: 700px) {
-  .ai-hero {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 15px;
+  .dialogue {
+    padding: 16px;
   }
 
-  .hero-side {
-    align-items: flex-start;
+  .result-panel,
+  .side-card {
+    padding: 16px;
   }
 
-  .ai-side {
-    grid-template-columns: 1fr;
-  }
-
-  .result-head {
-    flex-direction: column;
-  }
-
-  .result-summary {
-    flex-wrap: wrap;
-  }
-
-  .severity-summary {
-    width: 100%;
+  .crystal {
+    padding: 18px 16px;
   }
 
   .scope-head {
     align-items: flex-start;
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
+  }
+
+  .summary-copy {
+    min-width: 0;
   }
 }
 </style>

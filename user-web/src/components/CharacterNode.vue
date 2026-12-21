@@ -5,28 +5,38 @@
       'is-selected': selected,
       'is-dimmed': data.dimmed,
       'is-search-hit': data.searchHit,
-      'is-compact': data.compact
+      'is-compact': data.compact,
+      'is-center': data.isCenter
     }"
     :style="{ '--node-color': color }"
-    :title="character.name"
+    :title="nodeTitle"
   >
     <Handle type="target" :position="Position.Left" class="node-handle node-handle-left" />
 
-    <div class="node-avatar">
+    <div class="node-orb">
       <img v-if="character.avatarUrl" :src="character.avatarUrl" :alt="character.name" />
-      <span v-else>{{ initials }}</span>
+      <span v-else class="node-dot" />
+      <svg
+        v-if="data.isCenter"
+        class="node-star"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2z" />
+      </svg>
     </div>
 
     <div class="node-copy">
-      <div class="node-name">{{ character.name }}</div>
-      <div v-if="!data.compact" class="node-identity">{{ character.identity || '身份未设定' }}</div>
+      <div class="node-name-row">
+        <span class="node-name">{{ character.name }}</span>
+        <span v-if="!data.compact" class="node-degree">{{ data.degree || 0 }}</span>
+      </div>
+      <div v-if="!data.compact && character.identity" class="node-identity">
+        {{ character.identity }}
+      </div>
     </div>
 
-    <div v-if="!data.compact" class="node-meta">
-      <span class="node-degree">{{ data.degree || 0 }}</span>
-    </div>
-
-    <div v-if="data.compact" class="node-mini-dot" />
     <Handle type="source" :position="Position.Right" class="node-handle node-handle-right" />
   </div>
 </template>
@@ -41,173 +51,252 @@ const props = defineProps({
 })
 
 const character = computed(() => props.data.character || {})
-const color = computed(() => character.value.themeColor || '#9b86c8')
-const initials = computed(() => (character.value.name || '?').slice(0, 1))
+const color = computed(() =>
+  props.data.isCenter ? 'var(--gold-2)' : character.value.themeColor || 'var(--gold)'
+)
+const nodeTitle = computed(() =>
+  [character.value.name, character.value.identity].filter(Boolean).join(' · ')
+)
 </script>
 
 <style scoped>
 .character-node {
+  --node-color: var(--gold);
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: 188px;
-  min-height: 62px;
-  padding: 9px 11px;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid color-mix(in srgb, var(--node-color) 30%, #e2e8f0);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
-  transition: opacity 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  gap: 6px;
+  width: 120px;
+  padding: 6px 4px 2px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
-.character-node::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--node-color);
-}
-
-.character-node:hover,
-.character-node.is-selected {
-  border-color: color-mix(in srgb, var(--node-color) 65%, #fff);
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--node-color) 18%, transparent),
-    0 12px 28px rgba(120, 100, 150, 0.16);
+.character-node:hover {
   transform: translateY(-1px);
 }
 
 .character-node.is-dimmed {
-  opacity: 0.18;
-  filter: saturate(0.45);
+  opacity: 0.16;
+  filter: saturate(0.4);
 }
 
-.character-node.is-search-hit {
-  border-color: #f59e0b;
-  box-shadow:
-    0 0 0 3px rgba(245, 158, 11, 0.18),
-    0 12px 26px rgba(15, 23, 42, 0.1);
-}
-
-.node-avatar {
+.node-orb {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  border-radius: 11px;
-  overflow: hidden;
-  color: #fff;
-  background: var(--node-color);
-  font-size: 14px;
-  font-weight: 800;
+  width: 48px;
+  height: 48px;
 }
 
-.node-avatar img {
-  width: 100%;
-  height: 100%;
+.node-orb::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--node-color) 24%, transparent), transparent 68%);
+  pointer-events: none;
+}
+
+.node-orb img {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid color-mix(in srgb, var(--node-color) 70%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--node-color) 42%, transparent);
   object-fit: cover;
+}
+
+.node-dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--node-color);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--node-color) 14%, transparent),
+    0 0 16px color-mix(in srgb, var(--node-color) 55%, transparent);
+}
+
+.is-center .node-orb {
+  width: 60px;
+  height: 60px;
+}
+
+.is-center .node-orb::before {
+  inset: -6px;
+  background: radial-gradient(circle, rgba(217, 183, 120, 0.28), transparent 68%);
+}
+
+.is-center .node-dot {
+  width: 23px;
+  height: 23px;
+  background: var(--gold-2);
+  box-shadow:
+    0 0 0 7px rgba(217, 183, 120, 0.14),
+    0 0 22px var(--gold);
+}
+
+.is-center .node-orb img {
+  width: 56px;
+  height: 56px;
+  border-color: var(--gold-2);
+  box-shadow: 0 0 18px rgba(217, 183, 120, 0.55);
+}
+
+.node-star {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  color: var(--gold-2);
+  filter: drop-shadow(0 0 6px rgba(217, 183, 120, 0.8));
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: node-twinkle 3s ease-in-out infinite;
+}
+
+@keyframes node-twinkle {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .node-copy {
   min-width: 0;
-  flex: 1;
+  max-width: 100%;
+  text-align: center;
+}
+
+.node-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 .node-name {
   overflow: hidden;
-  color: #4a3b5e;
+  max-width: 100%;
+  color: var(--tx-2);
+  font-family: var(--serif);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.18s var(--ease);
+}
+
+.is-center .node-name {
+  color: var(--tx-1);
+  font-size: 14.5px;
+}
+
+.character-node:hover .node-name,
+.character-node.is-selected .node-name {
+  color: var(--gold-2);
+}
+
+.is-search-hit .node-name,
+.is-search-hit .node-dot {
+  color: var(--gold-2);
+  background: var(--gold-2);
+}
+
+.node-degree {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  line-height: 1.5;
 }
 
 .node-identity {
   overflow: hidden;
-  margin-top: 3px;
-  color: #a99cb8;
-  font-size: 10px;
+  margin-top: 2px;
+  color: var(--tx-4);
+  font-size: 9.5px;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.node-meta {
-  display: flex;
-  align-items: flex-start;
+.character-node.is-selected .node-orb::before {
+  box-shadow: 0 0 0 1px var(--gold-line);
 }
 
-.node-degree {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 999px;
-  color: var(--node-color);
-  background: color-mix(in srgb, var(--node-color) 10%, #fff);
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.node-mini-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--node-color);
+.character-node.is-search-hit .node-orb::before {
+  box-shadow: 0 0 0 2px var(--gold-line), 0 0 20px rgba(240, 217, 160, 0.4);
 }
 
 .is-compact {
-  width: 52px;
-  min-height: 38px;
-  padding: 6px;
-  gap: 6px;
-  border-radius: 10px;
+  width: 84px;
+  gap: 4px;
+  padding: 4px 2px 0;
 }
 
-.is-compact .node-avatar {
-  width: 26px;
-  height: 26px;
-  flex-basis: 26px;
-  border-radius: 8px;
-  font-size: 11px;
+.is-compact .node-orb {
+  width: 32px;
+  height: 32px;
 }
 
-.is-compact .node-copy {
-  flex: 0;
+.is-compact .node-dot {
+  width: 12px;
+  height: 12px;
+}
+
+.is-compact .node-orb img {
+  width: 30px;
+  height: 30px;
 }
 
 .is-compact .node-name {
-  max-width: 38px;
+  max-width: 80px;
   font-size: 10px;
 }
 
 .node-handle {
-  width: 10px !important;
-  height: 10px !important;
-  border: 2px solid #fff !important;
+  top: 30px !important;
+  width: 8px !important;
+  height: 8px !important;
+  border: 1.5px solid var(--bg-deep) !important;
   background: var(--node-color) !important;
-  opacity: 0.7;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  opacity: 0.6;
+  transition: opacity 0.15s var(--ease);
 }
 
 .character-node:hover .node-handle,
 .character-node.is-selected .node-handle {
   opacity: 1;
-  transform: scale(1.15);
+}
+
+.is-center .node-handle {
+  top: 36px !important;
+}
+
+.is-compact .node-handle {
+  top: 20px !important;
 }
 
 .node-handle-left {
-  left: -5px !important;
+  left: -4px !important;
 }
 
 .node-handle-right {
-  right: -5px !important;
+  right: -4px !important;
 }
 </style>

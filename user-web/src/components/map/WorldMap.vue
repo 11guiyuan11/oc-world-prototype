@@ -1,6 +1,6 @@
 <template>
   <div ref="mapShellRef" class="world-map" :class="{ 'is-fullscreen': isFullscreen }">
-    <div class="map-toolbar">
+    <div class="map-toolbar oc-graph-tools">
       <div class="toolbar-left">
         <el-radio-group v-model="mode" size="small" @change="onModeChange">
           <el-radio-button value="view">查看</el-radio-button>
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <div class="map-stage-wrap" v-loading="loading">
+    <div class="map-stage-wrap oc-graph-wrap" v-loading="loading">
       <div
         ref="viewportRef"
         class="map-viewport"
@@ -110,7 +110,7 @@
           >
             <defs>
               <marker id="map-route-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#77688c" />
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#d9b778" />
               </marker>
             </defs>
             <template v-if="showShapes">
@@ -128,7 +128,7 @@
                   :x="shapeLabelPosition(shape).x"
                   :y="shapeLabelPosition(shape).y"
                   class="map-shape-label"
-                  :style="{ fill: shape.style?.stroke || '#38bdf8' }"
+                  :style="{ fill: shape.style?.stroke || '#4fd1e8' }"
                 >
                   {{ shape.label }}
                 </text>
@@ -150,7 +150,7 @@
                   :x="routeLabelPosition(route).x"
                   :y="routeLabelPosition(route).y"
                   class="map-route-label"
-                  :style="{ fill: route.style?.stroke || '#f59e0b' }"
+                  :style="{ fill: route.style?.stroke || '#d9b778' }"
                 >
                   {{ route.label }}
                 </text>
@@ -197,20 +197,20 @@
           </div>
         </div>
 
-        <div class="map-zoom-controls no-export">
+        <div class="map-zoom-controls oc-gtool no-export">
           <el-button size="small" @click.stop="zoomBy(1.2)">＋</el-button>
           <span>{{ Math.round(scale * 100) }}%</span>
           <el-button size="small" @click.stop="zoomBy(0.83)">－</el-button>
           <el-button size="small" @click.stop="fitMap">适应</el-button>
         </div>
 
-        <div class="map-legend no-export">
+        <div class="map-legend oc-graph-legend no-export">
           <span v-for="item in markerTypeOptions" :key="item.value" class="legend-item">
             <i :style="{ background: item.color }">{{ item.icon }}</i>{{ item.label }}
           </span>
         </div>
 
-        <div v-if="map?.imageUrl" class="map-minimap no-export">
+        <div v-if="map?.imageUrl" class="map-minimap oc-minimap no-export">
           <img :src="map.imageUrl" alt="" />
           <span class="minimap-viewport" :style="minimapViewportStyle" />
         </div>
@@ -237,7 +237,7 @@
     <el-drawer v-model="drawerVisible" title="地点详情" size="390px">
       <div v-if="selectedMarker" class="place-detail">
         <div class="place-head">
-          <div class="place-icon" :style="{ background: selectedMarker.color || '#9b86c8' }">
+          <div class="place-icon" :style="{ background: selectedMarker.color || '#d9b778' }">
             {{ markerIcon(selectedMarker) }}
           </div>
           <div>
@@ -508,7 +508,7 @@ const markerForm = reactive({
   x: 0.5,
   y: 0.5,
   name: '',
-  color: '#9b86c8',
+  color: '#d9b778',
   icon: '',
   markerType: 'CITY',
   importance: 0,
@@ -530,14 +530,14 @@ const shapeDialog = ref(false)
 const editingShapeId = ref(null)
 const editingShapeVersion = ref(0)
 const savingShape = ref(false)
-const shapeForm = reactive({ label: '', color: '#8fa8c4', opacity: 0.22, points: [] })
+const shapeForm = reactive({ label: '', color: '#4fd1e8', opacity: 0.22, points: [] })
 const draftShape = ref([])
 
 const routeDialog = ref(false)
 const editingRouteId = ref(null)
 const editingRouteVersion = ref(0)
 const savingRoute = ref(false)
-const routeForm = reactive({ label: '', color: '#f59e0b', points: [], sourceMarkerId: null, targetMarkerId: null })
+const routeForm = reactive({ label: '', color: '#d9b778', points: [], sourceMarkerId: null, targetMarkerId: null })
 const draftRoute = ref([])
 
 const historyVisible = ref(false)
@@ -563,12 +563,12 @@ let reconnectTimer
 let closedByUser = false
 
 const markerTypeOptions = [
-  { value: 'CITY', label: '城市', icon: '▣', color: '#9b86c8' },
-  { value: 'PORT', label: '港口', icon: '⚓', color: '#8fa8c4' },
-  { value: 'RUINS', label: '遗迹', icon: '◈', color: '#77688c' },
-  { value: 'FACTION', label: '势力', icon: '⚔', color: '#dc2626' },
-  { value: 'DANGER', label: '危险区', icon: '⚠', color: '#f59e0b' },
-  { value: 'CUSTOM', label: '自定义', icon: '•', color: '#8fa8c4' }
+  { value: 'CITY', label: '城市', icon: '▣', color: '#d9b778' },
+  { value: 'PORT', label: '港口', icon: '⚓', color: '#4fd1e8' },
+  { value: 'RUINS', label: '遗迹', icon: '◈', color: '#8b6cf6' },
+  { value: 'FACTION', label: '势力', icon: '⚔', color: '#5eead4' },
+  { value: 'DANGER', label: '危险区', icon: '⚠', color: '#f472b6' },
+  { value: 'CUSTOM', label: '自定义', icon: '•', color: '#d9b778' }
 ]
 
 const markerTypeMap = Object.fromEntries(markerTypeOptions.map((item) => [item.value, item]))
@@ -656,7 +656,7 @@ function markerWrapperStyle(marker) {
 
 function markerPinStyle(marker) {
   return {
-    background: marker.color || markerTypeMap[marker.markerType]?.color || '#9b86c8',
+    background: marker.color || markerTypeMap[marker.markerType]?.color || '#d9b778',
     transform: `translate(-50%, -100%) scale(${1 / Math.max(scale.value, 0.25)})`
   }
 }
@@ -701,9 +701,9 @@ function routeLabelPosition(route) {
 function shapeStyle(shape) {
   const style = shape.style || {}
   return {
-    fill: style.fill || style.stroke || '#8fa8c4',
+    fill: style.fill || style.stroke || '#4fd1e8',
     fillOpacity: style.fillOpacity ?? 0.22,
-    stroke: style.stroke || '#8fa8c4',
+    stroke: style.stroke || '#4fd1e8',
     strokeWidth: style.strokeWidth || 2,
     cursor: mode.value === 'edit' ? 'pointer' : 'default'
   }
@@ -713,7 +713,7 @@ function routeStyle(route) {
   const style = route.style || {}
   return {
     fill: 'none',
-    stroke: style.stroke || route.color || '#f59e0b',
+    stroke: style.stroke || route.color || '#d9b778',
     strokeWidth: style.strokeWidth || 2,
     strokeDasharray: style.dashed ? '8 6' : undefined,
     cursor: mode.value === 'edit' ? 'pointer' : 'default'
@@ -902,7 +902,7 @@ function onViewportDoubleClick(event) {
   if (mode.value === 'edit' && tool.value === 'shape' && draftShape.value.length >= 3) {
     shapeForm.points = [...draftShape.value]
     shapeForm.label = ''
-    shapeForm.color = '#8fa8c4'
+    shapeForm.color = '#4fd1e8'
     shapeForm.opacity = 0.22
     editingShapeId.value = null
     editingShapeVersion.value = 0
@@ -947,7 +947,7 @@ function onMarkerClick(marker) {
         { x: marker.x, y: marker.y }
       ]
       routeForm.label = ''
-      routeForm.color = '#f59e0b'
+      routeForm.color = '#d9b778'
       routeForm.sourceMarkerId = first.markerId
       routeForm.targetMarkerId = marker.id
       editingRouteId.value = null
@@ -1045,7 +1045,7 @@ function openAddMarker(x, y) {
     x,
     y,
     name: '',
-    color: '#9b86c8',
+    color: '#d9b778',
     icon: '',
     markerType: 'CITY',
     importance: 0,
@@ -1066,7 +1066,7 @@ function openEditMarker(marker) {
     x: marker.x,
     y: marker.y,
     name: marker.name,
-    color: marker.color || '#9b86c8',
+    color: marker.color || '#d9b778',
     icon: marker.icon || '',
     markerType: marker.markerType || 'CITY',
     importance: marker.importance || 0,
@@ -1165,7 +1165,7 @@ function onShapeClick(shape) {
   editingShapeId.value = shape.id
   editingShapeVersion.value = shape.version
   shapeForm.label = shape.label || ''
-  shapeForm.color = shape.style?.stroke || '#8fa8c4'
+  shapeForm.color = shape.style?.stroke || '#4fd1e8'
   shapeForm.opacity = shape.style?.fillOpacity ?? 0.22
   shapeForm.points = shape.points || []
   shapeDialog.value = true
@@ -1192,7 +1192,7 @@ function onRouteClick(route) {
   editingRouteId.value = route.id
   editingRouteVersion.value = route.version
   routeForm.label = route.label || ''
-  routeForm.color = route.style?.stroke || '#f59e0b'
+  routeForm.color = route.style?.stroke || '#d9b778'
   routeForm.points = route.points || []
   routeForm.sourceMarkerId = route.sourceMarkerId
   routeForm.targetMarkerId = route.targetMarkerId
@@ -1370,7 +1370,7 @@ async function exportMap() {
   exporting.value = true
   try {
     const dataUrl = await toPng(viewportRef.value, {
-      backgroundColor: '#f6f1fa',
+      backgroundColor: '#05040c',
       pixelRatio: 2,
       filter: (node) => !(node instanceof HTMLElement && node.classList?.contains('no-export'))
     })
@@ -1503,18 +1503,26 @@ onBeforeUnmount(() => {
 <style scoped>
 .world-map {
   position: relative;
-  color: #4a3b5e;
+  color: var(--tx-1);
 }
 
 .map-toolbar {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  z-index: 6;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px 14px 0 0;
-  background: #fff;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--bg-panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .toolbar-left,
@@ -1542,40 +1550,51 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid #e2e8f0;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
   border-top: 0;
-  background: #f6f1fa;
-  font-size: 11px;
+  background: rgba(10, 8, 26, 0.72);
+  color: var(--tx-3);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.map-meta :deep(.el-breadcrumb__inner a) {
+  color: var(--gold-2);
+  font-weight: 500;
 }
 
 .map-meta-right {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #a99cb8;
+  color: var(--tx-3);
 }
 
 .zoom-label {
-  color: #77688c;
+  color: var(--gold-2);
   font-weight: 700;
 }
 
 .map-status {
-  color: #65a30d;
+  color: var(--mint);
+}
+
+.map-status.syncing {
+  color: var(--amber);
 }
 
 .map-status.offline {
-  color: #dc2626;
+  color: var(--rose);
 }
 
 .map-stage-wrap {
   position: relative;
   height: 620px;
-  border: 1px solid #e2e8f0;
+  min-height: 0;
   border-top: 0;
-  border-radius: 0 0 14px 14px;
-  background: #f6f1fa;
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
   overflow: hidden;
 }
 
@@ -1586,9 +1605,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   cursor: grab;
   touch-action: none;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.06), transparent 30%),
-    #f6f1fa;
+  background: transparent;
 }
 
 .map-viewport:active {
@@ -1600,16 +1617,16 @@ onBeforeUnmount(() => {
   left: 0;
   top: 0;
   transform-origin: 0 0;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
   user-select: none;
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
 }
 
 .map-stage > img {
   display: block;
   width: 100%;
   height: 100%;
+  background: var(--bg-raised);
   object-fit: fill;
-  background: rgba(150, 126, 178, 0.12);
   user-select: none;
   pointer-events: none;
 }
@@ -1621,7 +1638,8 @@ onBeforeUnmount(() => {
   height: 100%;
   min-width: 520px;
   min-height: 360px;
-  background: #f6f1fa;
+  background: transparent;
+  color: var(--tx-3);
 }
 
 .map-vector-layer {
@@ -1645,13 +1663,13 @@ onBeforeUnmount(() => {
 }
 
 .map-shape:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.12);
 }
 
 .draft-shape,
 .draft-route {
   fill: none;
-  stroke: #8fa8c4;
+  stroke: var(--cyan);
   stroke-width: 2;
   stroke-dasharray: 6 5;
   pointer-events: none;
@@ -1663,7 +1681,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   text-anchor: middle;
   paint-order: stroke;
-  stroke: rgba(248, 250, 252, 0.92);
+  stroke: var(--bg-void);
   stroke-width: 5px;
   pointer-events: none;
   user-select: none;
@@ -1703,11 +1721,12 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 2px solid #fff;
+  border: 2px solid var(--bg-void);
   border-radius: 50% 50% 50% 4px;
-  box-shadow: 0 5px 15px rgba(15, 23, 42, 0.28);
-  color: #fff;
+  box-shadow: 0 0 0 1px var(--gold-line), 0 5px 15px rgba(0, 0, 0, 0.45);
+  color: var(--bg-void);
   font-size: 13px;
+  font-weight: 700;
   transform-origin: bottom center;
   cursor: pointer;
   transition: box-shadow 0.2s ease;
@@ -1715,8 +1734,8 @@ onBeforeUnmount(() => {
 
 .map-marker.is-selected .marker-pin {
   box-shadow:
-    0 0 0 4px rgba(124, 58, 237, 0.25),
-    0 8px 22px rgba(15, 23, 42, 0.3);
+    0 0 0 4px rgba(217, 183, 120, 0.28),
+    0 8px 22px rgba(0, 0, 0, 0.55);
 }
 
 .map-marker.is-important .marker-pin {
@@ -1724,8 +1743,8 @@ onBeforeUnmount(() => {
 }
 
 @keyframes marker-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.2), 0 5px 15px rgba(15, 23, 42, 0.28); }
-  50% { box-shadow: 0 0 0 8px rgba(124, 58, 237, 0), 0 5px 15px rgba(15, 23, 42, 0.28); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 183, 120, 0.26), 0 5px 15px rgba(0, 0, 0, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(217, 183, 120, 0), 0 5px 15px rgba(0, 0, 0, 0.45); }
 }
 
 .marker-icon {
@@ -1737,14 +1756,17 @@ onBeforeUnmount(() => {
   position: absolute;
   left: 0;
   top: 4px;
-  padding: 3px 7px;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  padding: 3px 8px;
+  border: 1px solid var(--gold-line);
   border-radius: 999px;
-  color: #5b4b70;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+  color: var(--tx-1);
+  background: rgba(10, 8, 26, 0.86);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--mono);
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 500;
   white-space: nowrap;
   transform-origin: top center;
   pointer-events: none;
@@ -1752,19 +1774,28 @@ onBeforeUnmount(() => {
 
 .map-zoom-controls {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
+  left: 16px;
+  bottom: 16px;
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 7px;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: rgba(10, 8, 26, 0.82);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   z-index: 5;
-  color: #77688c;
+  color: var(--tx-2);
+  font-family: var(--mono);
   font-size: 10px;
+  cursor: default;
+}
+
+.map-zoom-controls:hover {
+  border-color: var(--line-2);
+  color: var(--tx-2);
 }
 
 .map-zoom-controls .el-button {
@@ -1773,16 +1804,18 @@ onBeforeUnmount(() => {
 
 .map-legend {
   position: absolute;
-  left: 12px;
-  top: 12px;
+  left: 16px;
+  top: 16px;
+  bottom: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 10px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(10, 8, 26, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   z-index: 5;
   pointer-events: none;
 }
@@ -1791,7 +1824,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #77688c;
+  color: var(--tx-2);
   font-size: 10px;
 }
 
@@ -1801,22 +1834,23 @@ onBeforeUnmount(() => {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  color: #fff;
+  color: var(--bg-void);
   font-style: normal;
   font-size: 9px;
+  font-weight: 700;
 }
 
 .map-minimap {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: 16px;
+  bottom: 16px;
   width: 150px;
   height: 98px;
   padding: 4px;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+  border: 1px solid var(--gold-line);
+  border-radius: 10px;
+  background: rgba(10, 8, 26, 0.8);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   z-index: 5;
   overflow: hidden;
 }
@@ -1830,8 +1864,8 @@ onBeforeUnmount(() => {
 
 .minimap-viewport {
   position: absolute;
-  border: 2px solid #9b86c8;
-  background: rgba(124, 58, 237, 0.08);
+  border: 2px solid var(--gold);
+  background: rgba(217, 183, 120, 0.12);
   pointer-events: none;
 }
 
@@ -1839,11 +1873,13 @@ onBeforeUnmount(() => {
   position: absolute;
   left: 50%;
   bottom: 16px;
-  padding: 6px 12px;
-  border: 1px solid #bae6fd;
+  padding: 7px 14px;
+  border: 1px solid rgba(79, 209, 232, 0.35);
   border-radius: 999px;
-  color: #0369a1;
-  background: rgba(240, 249, 255, 0.96);
+  color: var(--cyan);
+  background: rgba(10, 8, 26, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   font-size: 11px;
   transform: translateX(-50%);
   z-index: 6;
@@ -1854,8 +1890,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 2px 0;
-  color: #a99cb8;
+  padding: 10px 2px 0;
+  color: var(--tx-3);
   font-size: 11px;
 }
 
@@ -1878,47 +1914,58 @@ onBeforeUnmount(() => {
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  color: #fff;
+  color: var(--bg-void);
   font-size: 20px;
+  font-weight: 700;
 }
 
 .place-name {
   margin-bottom: 5px;
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
+  letter-spacing: 0.03em;
 }
 
 .place-description {
   margin: 16px 0 8px;
-  color: #77688c;
+  color: var(--tx-2);
   font-size: 12px;
   line-height: 1.8;
 }
 
 .place-coords {
-  color: #a99cb8;
-  font-size: 11px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
 }
 
 .place-links {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid rgba(150, 126, 178, 0.12);
+  border-top: 1px solid var(--line);
 }
 
 .place-link {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid #f6f1fa;
-  color: #77688c;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--tx-2);
   font-size: 11px;
   cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+
+.place-link:hover {
+  color: var(--gold-2);
 }
 
 .place-link b {
-  color: #9b86c8;
+  color: var(--gold-2);
+  font-weight: 600;
 }
 
 .place-actions {
@@ -1935,8 +1982,9 @@ onBeforeUnmount(() => {
 }
 
 .coord {
-  color: #77688c;
-  font-size: 12px;
+  color: var(--tx-3);
+  font-family: var(--mono);
+  font-size: 11px;
 }
 
 .history-body {
@@ -1949,31 +1997,32 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
+  border-bottom: 1px solid var(--line);
 }
 
 .history-title {
-  color: #5b4b70;
+  color: var(--tx-1);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .history-badge {
   margin-left: 6px;
-  color: #a99cb8;
+  color: var(--tx-3);
   font-size: 10px;
   font-weight: 400;
 }
 
 .history-meta {
   margin-top: 4px;
-  color: #a99cb8;
-  font-size: 11px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
 }
 
 .world-map.is-fullscreen {
   padding: 12px;
-  background: #fff;
+  background: var(--bg-void);
   overflow: auto;
 }
 

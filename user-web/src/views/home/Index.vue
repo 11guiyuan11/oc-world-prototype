@@ -1,13 +1,42 @@
 <template>
   <div class="dash">
-    <header class="dash-head">
-      <div class="head-copy">
-        <p class="eyebrow">DASHBOARD · 创作台</p>
-        <h1>{{ auth.user?.nickname || '创作者' }}，欢迎回来</h1>
-        <p class="sub">把角色、关系与时间轴，收进一个世界。最近的世界与创作入口都在这里。</p>
+    <!-- ========== 英雄区 ========== -->
+    <section class="oc-hero">
+      <span class="oc-corner tl"></span>
+      <span class="oc-corner br"></span>
+
+      <div class="hero-copy">
+        <div class="oc-mini-label">欢迎回来，{{ auth.user?.nickname || '观星者' }} · {{ greeting }}</div>
+        <h1>你的星河，<em>等待被书写</em></h1>
+        <p>每一张塔罗牌，都是一个尚未诞生的角色。从一张牌开始，铺开属于你的世界观星图。</p>
+
+        <div class="cta">
+          <el-button type="primary" @click="continueCreate">继续创作</el-button>
+          <el-button @click="$router.push('/worlds')">新建世界</el-button>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <b>{{ pad(account?.worldCount ?? worlds.length) }}</b>
+            <span>世界星域</span>
+          </div>
+          <div class="stat">
+            <b>{{ pad(account?.characterCount ?? 0) }}</b>
+            <span>角色之牌</span>
+          </div>
+          <div class="stat">
+            <b>{{ pad(account?.workspaceCount ?? 0) }}</b>
+            <span>工作区</span>
+          </div>
+          <div class="stat">
+            <b>{{ creditBalance }}</b>
+            <span>点数 ✦</span>
+          </div>
+        </div>
+
         <LevelRing
           v-if="account"
-          class="head-gamify"
+          class="hero-level"
           :level="progress.level"
           :title="progress.title"
           :current="progress.current"
@@ -15,108 +44,79 @@
           :percent="progress.percent"
         />
       </div>
-      <div class="head-actions">
-        <el-button type="primary" @click="$router.push('/worlds')">我的世界观</el-button>
-        <el-button @click="$router.push('/pricing')">点数与权益</el-button>
-      </div>
-    </header>
 
-    <div class="dash-grid">
-      <main class="feed">
-        <div class="section-head">
-          <div>
-            <h2>创作动态</h2>
-            <p>最近编辑的世界 · 继续上一次的创作</p>
+      <svg class="hero-decor oc-orbit-ring" viewBox="0 0 200 200" fill="none" stroke="var(--gold)" aria-hidden="true">
+        <circle cx="100" cy="100" r="90" stroke-dasharray="1 6" />
+        <path d="M100 20l8 22 22 8-22 8-8 22-8-22-22-8 22-8 8-22z" fill="var(--gold)" stroke="none" opacity=".8" />
+        <circle cx="100" cy="100" r="40" stroke="var(--nebula-2)" />
+      </svg>
+    </section>
+
+    <!-- ========== 创作闭环 + 最近凝望 ========== -->
+    <div class="grid-2">
+      <section class="oc-panel oc-pad">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+          </svg>
+          创作闭环 · 五步成星
+        </h3>
+        <p class="oc-muted">从第一缕星光，到一张完整的塔罗牌阵</p>
+
+        <div
+          v-for="(step, index) in journey"
+          :key="step.title"
+          class="oc-step is-clickable"
+          :class="{ done: step.status === 'done' }"
+          @click="goStep(step)"
+        >
+          <span class="sn">{{ step.status === 'done' ? '✓' : ROMAN[index] }}</span>
+          <div class="st">
+            <b>{{ pad(index + 1) }} · {{ step.title }}</b>
+            <span>{{ step.desc }}</span>
           </div>
-          <span class="section-count">{{ worlds.length }} 个世界</span>
+          <span class="go">{{ stepLabel(step.status) }}</span>
         </div>
+
+        <div class="oc-progress-mini">
+          <i :style="{ width: progressPercent + '%' }" />
+        </div>
+      </section>
+
+      <section class="oc-panel oc-pad">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z" />
+          </svg>
+          最近凝望
+        </h3>
+        <p class="oc-muted">上次停留的星域</p>
 
         <div v-if="loading" class="loading">
           <span class="loading-spinner" />
-          <span>正在读取创作台…</span>
+          <span>正在读取星图…</span>
         </div>
 
-        <el-empty v-else-if="!worlds.length" description="还没有世界，先创建第一个世界观">
+        <el-empty v-else-if="!worlds.length" description="还没有星域，先抽出第一个世界">
           <el-button type="primary" @click="$router.push('/worlds')">去创建</el-button>
         </el-empty>
 
         <template v-else>
-          <article
-            v-for="world in worlds"
+          <div
+            v-for="(world, index) in recentWorlds"
             :key="world.id"
-            class="feed-card"
+            class="oc-world-mini"
             @click="openWorld(world)"
           >
-            <div class="feed-meta">
-              <span class="feed-avatar" :style="{ background: world.themeColor || 'var(--el-color-primary)' }">
-                {{ (world.name || '世').slice(0, 1) }}
-              </span>
-              <span class="feed-author">{{ auth.user?.nickname || '创作者' }}</span>
-              <span class="feed-dot">·</span>
-              <span>{{ formatWhen(world.updateTime || world.createTime) }}</span>
-              <span class="feed-type">WORLD_UPDATED</span>
+            <div class="cover" :style="coverStyle(world, index)" />
+            <div class="mini-text">
+              <b>{{ world.name }}</b>
+              <span>{{ world.era || world.calendarName || '未设定纪元' }} · 更新于 {{ formatWhen(world.updateTime || world.createTime) }}</span>
             </div>
-            <h3>更新了《{{ world.name }}》</h3>
-            <p class="feed-summary">{{ world.tagline || '世界简介还没有填写。' }}</p>
-            <div class="feed-foot">
-              <span>{{ world.era || world.calendarName || '未设定纪元' }}</span>
-              <span v-if="world.genreTags?.length">{{ world.genreTags.slice(0, 3).join(' · ') }}</span>
-              <span class="feed-go">查看世界 →</span>
-            </div>
-          </article>
+          </div>
+          <button class="see-all" @click="$router.push('/worlds')">查看全部星域 →</button>
         </template>
-      </main>
-
-      <aside class="side">
-        <section class="panel">
-          <div class="panel-head">
-            <h2>我的世界</h2>
-            <button class="text-action" @click="$router.push('/worlds')">＋ 新建</button>
-          </div>
-          <div class="quick-worlds">
-            <button
-              v-for="world in worlds"
-              :key="world.id"
-              class="quick-world"
-              @click="openWorld(world)"
-            >
-              <span class="quick-dot" :style="{ background: world.themeColor || 'var(--el-color-primary)' }" />
-              <span class="quick-name">{{ world.name }}</span>
-              <span class="quick-era">{{ world.era || '未设定' }}</span>
-            </button>
-            <button class="quick-world add" @click="$router.push('/worlds')">＋ 新建世界</button>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-head">
-            <h2>创作旅程</h2>
-            <span class="panel-hint">从设定到成品</span>
-          </div>
-          <ol class="journey">
-            <li v-for="(step, index) in journey" :key="step.title" :class="step.status">
-              <span class="journey-dot">{{ index + 1 }}</span>
-              <span class="journey-body">
-                <b>{{ step.title }}</b>
-                <i>{{ step.desc }}</i>
-              </span>
-            </li>
-          </ol>
-        </section>
-
-        <section class="panel account-panel">
-          <div class="panel-head">
-            <h2>账户概览</h2>
-            <span class="panel-hint">{{ account?.planCode === 'LIFETIME' ? '买断版' : '免费版' }}</span>
-          </div>
-          <div class="account-stats">
-            <div><b>{{ worlds.length }}</b><span>世界</span></div>
-            <div><b>{{ formatStorage(account?.storageUsed) }}</b><span>已用存储</span></div>
-            <div><b>{{ creditBalance }}</b><span>点数</span></div>
-          </div>
-          <button class="account-link" @click="$router.push('/account')">进入账户中心 →</button>
-        </section>
-      </aside>
+      </section>
     </div>
 
     <AchievementWall v-if="account" :items="achievements" />
@@ -129,15 +129,26 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { getAccount } from '@/api/account'
 import { pageWorlds } from '@/api/world'
+import { listRelations } from '@/api/relation'
 import LevelRing from '@/components/gamify/LevelRing.vue'
 import AchievementWall from '@/components/gamify/AchievementWall.vue'
 import { accountAchievements, accountProgress } from '@/utils/gamify'
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V']
+const COVERS = [
+  'linear-gradient(135deg, var(--nebula), var(--cyan))',
+  'linear-gradient(135deg, var(--rose), var(--nebula))',
+  'linear-gradient(135deg, var(--gold-3), var(--cyan))',
+  'linear-gradient(135deg, var(--mint), var(--nebula))',
+  'linear-gradient(135deg, var(--amber), var(--rose))'
+]
 
 const auth = useAuthStore()
 const router = useRouter()
 const worlds = ref([])
 const account = ref(null)
 const loading = ref(true)
+const latestRelations = ref(0)
 
 const progress = computed(() => accountProgress(account.value))
 const achievements = computed(() => accountAchievements(account.value))
@@ -148,19 +159,72 @@ const creditBalance = computed(() => {
   return Number(value?.balance || 0)
 })
 
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 6) return 'GOOD NIGHT'
+  if (hour < 12) return 'GOOD MORNING'
+  if (hour < 18) return 'GOOD AFTERNOON'
+  return 'GOOD EVENING'
+})
+
+const latestWorld = computed(() => worlds.value[0] || null)
+const recentWorlds = computed(() => worlds.value.slice(0, 6))
+
 const journey = computed(() => {
-  const hasWorld = worlds.value.length > 0
+  const hasWorld = Number(account.value?.worldCount ?? worlds.value.length) > 0
+  const hasCharacter = Number(account.value?.characterCount || 0) > 0
+  const hasRelation = latestRelations.value > 0
   return [
-    { title: '建地基', desc: '创建世界，定下时代与规则', status: hasWorld ? 'done' : 'current' },
-    { title: '捏泥人', desc: '角色档案、相册与关系', status: hasWorld ? 'current' : '' },
-    { title: '连关系', desc: '关系图、时间轴与图鉴地图', status: '' },
-    { title: '出成品', desc: '展示卡、公开分享与导出', status: '' },
-    { title: '做检查', desc: 'AI 一致性检查与灵感追问', status: '' }
+    { title: '立世界地基', desc: '创建世界，定下时代与规则', status: hasWorld ? 'done' : 'current', to: '/worlds' },
+    { title: '抽角色之牌', desc: '为角色赋予档案、头像与灵魂', status: hasCharacter ? 'done' : hasWorld ? 'current' : '', to: worldPath('') },
+    { title: '连命运羁绊', desc: '在星图上牵引关系与阵营', status: hasRelation ? 'done' : hasCharacter ? 'current' : '', to: worldPath('/relations') },
+    { title: '出塔罗成品', desc: '生成展示卡并公开分享', status: '', to: worldPath('/share-card') },
+    { title: '占卜做检查', desc: 'AI 一致性检查与灵感追问', status: '', to: worldPath('/ai') }
   ]
 })
 
+const progressPercent = computed(() => {
+  const total = journey.value.length
+  const done = journey.value.filter((step) => step.status === 'done').length
+  const current = journey.value.some((step) => step.status === 'current') ? 0.5 : 0
+  return Math.round(((done + current) / total) * 100)
+})
+
+function pad(value) {
+  return String(value ?? 0).padStart(2, '0')
+}
+
+function worldPath(suffix) {
+  return latestWorld.value ? `/worlds/${latestWorld.value.id}${suffix}` : '/worlds'
+}
+
+function stepLabel(status) {
+  if (status === 'done') return '已完成'
+  if (status === 'current') return '继续 →'
+  return '待解锁'
+}
+
+function goStep(step) {
+  router.push(step.to)
+}
+
+function continueCreate() {
+  router.push(latestWorld.value ? `/worlds/${latestWorld.value.id}` : '/worlds')
+}
+
 function openWorld(world) {
   router.push(`/worlds/${world.id}`)
+}
+
+function coverStyle(world, index) {
+  if (world.coverUrl) {
+    return {
+      backgroundImage: `url(${world.coverUrl})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center'
+    }
+  }
+  return { background: COVERS[index % COVERS.length] }
 }
 
 function formatWhen(value) {
@@ -175,12 +239,6 @@ function formatWhen(value) {
   return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
 }
 
-function formatStorage(bytes) {
-  if (!bytes) return '0 MB'
-  const mb = bytes / 1024 / 1024
-  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb.toFixed(1)} MB`
-}
-
 onMounted(async () => {
   try {
     const [page, accountData] = await Promise.all([
@@ -189,6 +247,10 @@ onMounted(async () => {
     ])
     worlds.value = Array.isArray(page?.records) ? page.records : []
     account.value = accountData
+    if (latestWorld.value) {
+      const relations = await listRelations(latestWorld.value.id).catch(() => [])
+      latestRelations.value = Array.isArray(relations) ? relations.length : Number(relations?.total || 0)
+    }
   } finally {
     loading.value = false
   }
@@ -197,400 +259,128 @@ onMounted(async () => {
 
 <style scoped>
 .dash {
-  container-type: inline-size;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 8px 4px 48px;
 }
 
-.dash-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 22px;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-}
-
-.eyebrow {
-  margin: 0 0 8px;
-  color: var(--el-color-primary);
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.14em;
-}
-
-.dash-head h1 {
-  margin: 0;
-  color: var(--oc-text);
-  font-size: 28px;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
-}
-
-.sub {
-  max-width: 560px;
-  margin: 10px 0 0;
-  color: var(--oc-text-2);
-  font-size: 12px;
-  line-height: 1.8;
-}
-
-.head-gamify {
-  margin-top: 16px;
-}
-
-.head-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.dash-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.82fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.feed,
-.side {
+.hero-copy {
+  position: relative;
+  z-index: 2;
   min-width: 0;
 }
 
-.section-head,
-.panel-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.hero-decor {
+  position: absolute;
+  top: 50%;
+  right: 40px;
+  width: 220px;
+  height: 220px;
+  opacity: 0.6;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
-.section-head {
-  margin-bottom: 12px;
+.hero-level {
+  margin-top: 20px;
 }
 
-.section-head h2,
-.panel-head h2 {
-  margin: 0;
-  color: var(--oc-text);
-  font-size: 15px;
-  letter-spacing: -0.02em;
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1.4fr minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 18px;
 }
 
-.section-head p,
-.panel-hint {
-  margin: 4px 0 0;
-  color: var(--oc-text-3);
-  font-size: 10.5px;
+.oc-step.is-clickable {
+  cursor: pointer;
+  transition: transform 0.2s var(--ease);
 }
 
-.section-count {
-  color: var(--oc-text-3);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 10px;
+.oc-step.is-clickable:hover {
+  transform: translateX(3px);
+}
+
+.oc-step.is-clickable:hover .go {
+  color: #fff3d0;
+}
+
+.mini-text {
+  min-width: 0;
+}
+
+.mini-text b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mini-text span {
+  display: block;
+  margin-top: 2px;
+}
+
+.see-all {
+  width: 100%;
+  margin-top: 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--bg-glass);
+  color: var(--tx-2);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
+}
+
+.see-all:hover {
+  border-color: var(--gold-line);
+  color: var(--gold-2);
 }
 
 .loading {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 32px;
-  color: var(--oc-text-3);
+  padding: 32px 0;
+  color: var(--tx-3);
   font-size: 12px;
 }
 
 .loading-spinner {
   width: 13px;
   height: 13px;
-  border: 2px solid var(--oc-border-strong);
-  border-top-color: var(--el-color-primary);
+  border: 2px solid var(--line-2);
+  border-top-color: var(--gold);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.feed-card {
-  margin-bottom: 10px;
-  padding: 16px 17px;
-  border: 1px solid var(--oc-border);
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: var(--oc-shadow-xs);
-  cursor: pointer;
-  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s var(--ease);
-}
-
-.feed-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--el-color-primary) 32%, transparent);
-  box-shadow: var(--oc-shadow);
-}
-
-.feed-meta {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--oc-text-3);
-  font-size: 10px;
-}
-
-.feed-avatar {
-  display: grid;
-  width: 21px;
-  height: 21px;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 800;
-}
-
-.feed-author {
-  color: var(--oc-text-2);
-  font-weight: 650;
-}
-
-.feed-type {
-  margin-left: auto;
-  padding: 3px 7px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--el-color-primary) 8%, transparent);
-  color: var(--el-color-primary);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 8px;
-}
-
-.feed-card h3 {
-  margin: 11px 0 0;
-  color: var(--oc-text);
-  font-size: 14px;
-  letter-spacing: -0.02em;
-}
-
-.feed-summary {
-  margin: 6px 0 0;
-  color: var(--oc-text-2);
-  font-size: 11px;
-  line-height: 1.7;
-}
-
-.feed-foot {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  color: var(--oc-text-3);
-  font-size: 9.5px;
-}
-
-.feed-go {
-  margin-left: auto;
-  color: var(--el-color-primary);
-  font-weight: 700;
-}
-
-.panel {
-  margin-bottom: 12px;
-  padding: 15px;
-  border: 1px solid var(--oc-border);
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: var(--oc-shadow-xs);
-}
-
-.panel-head {
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.text-action {
-  border: 0;
-  background: transparent;
-  color: var(--el-color-primary);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.quick-worlds {
-  display: grid;
-  gap: 4px;
-}
-
-.quick-world {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 9px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--oc-surface-soft);
-  color: var(--oc-text-2);
-  font: inherit;
-  font-size: 10.5px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.quick-world:hover {
-  background: color-mix(in srgb, var(--el-color-primary) 7%, transparent);
-}
-
-.quick-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex: none;
-}
-
-.quick-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.quick-era {
-  color: var(--oc-text-3);
-  font-size: 9px;
-}
-
-.quick-world.add {
-  justify-content: center;
-  border: 1px dashed var(--oc-border-strong);
-  background: transparent;
-  color: var(--el-color-primary);
-  font-weight: 650;
-}
-
-.journey {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.journey li {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 8px 0;
-  color: var(--oc-text-3);
-  font-size: 10.5px;
-}
-
-.journey-dot {
-  display: grid;
-  width: 18px;
-  height: 18px;
-  place-items: center;
-  flex: none;
-  border: 1px solid var(--oc-border-strong);
-  border-radius: 50%;
-  background: #fff;
-  color: var(--oc-text-3);
-  font-size: 8px;
-  font-weight: 700;
-}
-
-.journey-body {
-  display: grid;
-  gap: 2px;
-}
-
-.journey-body b {
-  color: var(--oc-text-2);
-  font-size: 10.5px;
-}
-
-.journey-body i {
-  color: var(--oc-text-3);
-  font-size: 9.5px;
-  font-style: normal;
-}
-
-.journey li.done .journey-dot,
-.journey li.current .journey-dot {
-  border-color: var(--el-color-primary);
-  background: var(--el-color-primary);
-  color: #fff;
-}
-
-.journey li.current .journey-body b {
-  color: var(--el-color-primary);
-}
-
-.journey li.current .journey-dot {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--el-color-primary) 16%, transparent);
-}
-
-.account-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 4px 0 10px;
-  text-align: center;
-}
-
-.account-stats div {
-  display: grid;
-  gap: 2px;
-}
-
-.account-stats b {
-  color: var(--oc-text);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 15px;
-}
-
-.account-stats span {
-  color: var(--oc-text-3);
-  font-size: 9px;
-}
-
-.account-link {
-  border: 0;
-  background: transparent;
-  color: var(--el-color-primary);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* 断点跟随内容区实际宽度：ATLAS 外壳会吃掉约 490px，视口断点不再准确 */
-@container (max-width: 820px) {
-  .dash-grid {
+@media (max-width: 1100px) {
+  .grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .side {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-
-  .panel {
-    margin-bottom: 0;
+  .hero-decor {
+    display: none;
   }
 }
 
-@container (max-width: 520px) {
-  .dash-head h1 {
-    font-size: 23px;
+@media (max-width: 640px) {
+  .oc-hero {
+    padding: 26px 22px;
   }
 
-  .side {
-    grid-template-columns: 1fr;
+  .oc-hero h1 {
+    font-size: 26px;
   }
 }
 </style>

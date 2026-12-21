@@ -59,12 +59,13 @@ onMounted(async () => {
 .card {
   width: 100%;
   max-width: 560px;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
 }
 
 .state {
   padding: 40px;
   text-align: center;
-  color: #77688c;
+  color: var(--tx-3);
 }
 </style>

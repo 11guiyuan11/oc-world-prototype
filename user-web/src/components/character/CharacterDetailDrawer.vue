@@ -7,10 +7,14 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <div v-if="character" class="character-detail">
-      <div class="detail-cover" :style="{ background: `linear-gradient(135deg, ${color}, #2b2338)` }">
+      <div class="detail-cover">
+        <span class="oc-corner tl"></span>
+        <span class="oc-corner tr"></span>
+        <span class="oc-corner bl"></span>
+        <span class="oc-corner br"></span>
         <div class="cover-orb" />
         <div class="cover-top">
-          <span class="cover-label">CHARACTER FILE</span>
+          <span class="cover-label oc-mini-label">CHARACTER FILE · 角色档案</span>
           <el-button text circle class="close" @click="$emit('update:modelValue', false)">✕</el-button>
         </div>
         <div class="cover-main">
@@ -47,9 +51,9 @@
 
       <div v-else class="detail-body">
         <div class="profile-stats">
-          <div><b>{{ character.relationCount || relations.length }}</b><span>关系</span></div>
-          <div><b>{{ character.eventCount || events.length }}</b><span>关联事件</span></div>
-          <div><b>{{ (character.attributes || []).length }}</b><span>人物维度</span></div>
+          <div class="oc-panel-soft"><b>{{ character.relationCount || relations.length }}</b><span>关系</span></div>
+          <div class="oc-panel-soft"><b>{{ character.eventCount || events.length }}</b><span>关联事件</span></div>
+          <div class="oc-panel-soft"><b>{{ (character.attributes || []).length }}</b><span>人物维度</span></div>
         </div>
 
         <p class="intro">{{ character.intro || '这个角色还没有简介。' }}</p>
@@ -62,7 +66,7 @@
           <div class="attribute-list">
             <div v-for="attribute in character.attributes" :key="attribute.dimension" class="attribute-row">
               <span>{{ attribute.dimension }}</span>
-              <div class="attribute-track"><i :style="{ width: `${clamp(attribute.value)}%`, background: color }" /></div>
+              <div class="attribute-track"><i :style="{ width: `${clamp(attribute.value)}%` }" /></div>
               <b>{{ clamp(attribute.value) }}</b>
             </div>
           </div>
@@ -91,7 +95,7 @@
             <span class="section-count">{{ relations.length }}</span>
           </div>
           <div v-if="relations.length" class="relation-list">
-            <button v-for="relation in relations" :key="relation.id" class="relation-row" @click="$emit('open-character', relation.otherId)">
+            <button v-for="relation in relations" :key="relation.id" class="relation-row oc-panel-soft" @click="$emit('open-character', relation.otherId)">
               <el-avatar :size="28" :src="relation.otherAvatarUrl || undefined">
                 {{ relation.otherName?.slice(0, 1) }}
               </el-avatar>
@@ -111,7 +115,7 @@
             <span class="section-count">{{ events.length }}</span>
           </div>
           <div v-if="events.length" class="event-list">
-            <button v-for="event in events" :key="event.id" class="event-row" @click="$emit('open-timeline', event)">
+            <button v-for="event in events" :key="event.id" class="event-row oc-panel-soft" @click="$emit('open-timeline', event)">
               <span class="event-year">{{ event.calendarYear }}</span>
               <span class="event-copy">
                 <b>{{ event.title }}</b>
@@ -166,14 +170,19 @@ function formatTime(value) {
 <style scoped>
 .character-detail {
   min-height: 100%;
-  background: #f6f1fa;
+  color: var(--tx-2);
+  background: var(--bg-deep);
 }
 
 .detail-cover {
   position: relative;
   overflow: hidden;
-  padding: 19px 22px 22px;
-  color: #fff;
+  padding: 20px 22px 24px;
+  border-bottom: 1px solid var(--gold-line);
+  background:
+    radial-gradient(420px 220px at 82% 8%, rgba(124, 92, 246, 0.32), transparent 62%),
+    radial-gradient(360px 220px at 8% 96%, rgba(79, 209, 232, 0.12), transparent 60%),
+    linear-gradient(150deg, rgba(32, 26, 70, 0.96), rgba(10, 8, 26, 0.98));
 }
 
 .cover-orb {
@@ -182,12 +191,15 @@ function formatTime(value) {
   bottom: -60px;
   width: 190px;
   height: 190px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--gold-line);
   border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .cover-top {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -195,18 +207,22 @@ function formatTime(value) {
 }
 
 .cover-label {
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  color: var(--gold-3);
+  font-size: 9px;
+  letter-spacing: 0.16em;
 }
 
 .close {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--tx-2);
+}
+
+.close:hover {
+  color: var(--gold-2);
 }
 
 .cover-main {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   gap: 15px;
@@ -219,12 +235,13 @@ function formatTime(value) {
   width: 82px;
   height: 82px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  border: 2px solid var(--gold-line);
   border-radius: 20px;
-  color: #fff;
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 28px;
-  font-weight: 800;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  font-weight: 600;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
 }
 
 .cover-avatar img {
@@ -245,23 +262,26 @@ function formatTime(value) {
 
 .name-line h2 {
   margin: 0;
-  color: #fff;
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 24px;
-  font-weight: 850;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .pin-badge {
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #ede9fe;
-  background: rgba(124, 58, 237, 0.45);
+  padding: 2px 8px;
+  border: 1px solid var(--gold-line);
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-2);
   font-size: 9px;
+  font-weight: 600;
 }
 
 .cover-copy > p {
   margin: 3px 0 7px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--tx-2);
   font-size: 11px;
 }
 
@@ -269,16 +289,19 @@ function formatTime(value) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--tx-3);
+  font-family: var(--mono);
   font-size: 9px;
+  letter-spacing: 0.04em;
 }
 
 .detail-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 22px;
-  border-bottom: 1px solid rgba(150, 126, 178, 0.14);
-  background: #fff;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-panel-solid);
 }
 
 .detail-loading,
@@ -294,10 +317,10 @@ function formatTime(value) {
 }
 
 .profile-stats > div {
-  padding: 9px 10px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 9px;
-  background: #fff;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .profile-stats b,
@@ -306,20 +329,23 @@ function formatTime(value) {
 }
 
 .profile-stats b {
-  color: #5b4b70;
-  font-size: 18px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .profile-stats span {
   margin-top: 2px;
-  color: #a99cb8;
-  font-size: 9px;
+  color: var(--tx-4);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
 }
 
 .intro {
   margin: 0;
-  color: #77688c;
+  color: var(--tx-2);
   font-size: 12px;
   line-height: 1.8;
   white-space: pre-wrap;
@@ -333,29 +359,35 @@ function formatTime(value) {
 }
 
 .tag-row :deep(.el-tag) {
-  border-color: rgba(150, 126, 178, 0.14);
-  color: #77688c;
-  font-size: 9px;
+  border-color: var(--line);
+  background: rgba(176, 160, 235, 0.08);
+  color: var(--tx-2);
+  font-size: 9.5px;
 }
 
 .taboo {
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #b45309;
-  background: #fffbeb;
-  font-size: 9px;
+  padding: 2px 8px;
+  border: 1px solid rgba(244, 114, 182, 0.3);
+  border-radius: 6px;
+  background: rgba(244, 114, 182, 0.12);
+  color: var(--rose);
+  font-size: 9.5px;
+  font-weight: 600;
 }
 
 .detail-section {
   margin-top: 17px;
   padding-top: 14px;
-  border-top: 1px solid rgba(150, 126, 178, 0.14);
+  border-top: 1px solid var(--line);
 }
 
 .section-title {
-  color: #5b4b70;
-  font-size: 11px;
-  font-weight: 750;
+  color: var(--gold-3);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .section-head {
@@ -365,13 +397,14 @@ function formatTime(value) {
 }
 
 .section-count {
-  color: #a99cb8;
-  font-size: 9px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
 }
 
 .prose {
-  margin: 7px 0 0;
-  color: #77688c;
+  margin: 8px 0 0;
+  color: var(--tx-2);
   font-size: 11px;
   line-height: 1.85;
   white-space: pre-wrap;
@@ -379,8 +412,8 @@ function formatTime(value) {
 
 .attribute-list {
   display: grid;
-  gap: 7px;
-  margin-top: 9px;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .attribute-row {
@@ -388,7 +421,7 @@ function formatTime(value) {
   grid-template-columns: 58px minmax(0, 1fr) 28px;
   align-items: center;
   gap: 7px;
-  color: #77688c;
+  color: var(--tx-3);
   font-size: 10px;
 }
 
@@ -396,27 +429,29 @@ function formatTime(value) {
   height: 5px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(150, 126, 178, 0.12);
+  background: rgba(0, 0, 0, 0.3);
 }
 
 .attribute-track i {
   display: block;
   height: 100%;
   border-radius: inherit;
+  background: linear-gradient(90deg, var(--violet), var(--gold));
 }
 
 .attribute-row b {
-  color: #a99cb8;
-  font-size: 9px;
-  font-weight: 500;
+  color: var(--gold-2);
+  font-size: 9.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .relation-list,
 .event-list {
   display: grid;
-  gap: 5px;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 9px;
 }
 
 .relation-row,
@@ -425,19 +460,20 @@ function formatTime(value) {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 7px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 8px;
-  color: #77688c;
-  background: #fff;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--tx-2);
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
 }
 
 .relation-row:hover,
 .event-row:hover {
-  border-color: #dcd3ec;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
 }
 
 .relation-name,
@@ -456,8 +492,9 @@ function formatTime(value) {
 .relation-name b,
 .event-copy b {
   overflow: hidden;
-  color: #5b4b70;
-  font-size: 10px;
+  color: var(--tx-1);
+  font-size: 10.5px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -465,29 +502,30 @@ function formatTime(value) {
 .relation-name small,
 .event-copy small {
   margin-top: 2px;
-  color: #a99cb8;
-  font-size: 8px;
+  color: var(--tx-4);
+  font-size: 9px;
 }
 
 .relation-direction,
 .event-arrow {
-  color: #cdc0e2;
+  color: var(--gold-3);
   font-size: 12px;
 }
 
 .event-year {
   flex: none;
   width: 30px;
-  color: #9b86c8;
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .section-empty {
   margin: 8px 0 0;
-  color: #b3a8c4;
-  font-size: 10px;
+  color: var(--tx-4);
+  font-size: 10.5px;
 }
 
 .detail-footer {
@@ -496,9 +534,11 @@ function formatTime(value) {
   gap: 8px;
   margin-top: 20px;
   padding-top: 10px;
-  border-top: 1px solid rgba(150, 126, 178, 0.14);
-  color: #c3b9d1;
-  font-size: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
 }
 
 @media (max-width: 600px) {

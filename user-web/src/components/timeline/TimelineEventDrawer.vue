@@ -20,11 +20,18 @@
 
       <div class="detail-body">
         <div class="chips">
-          <span class="type-chip" :style="{ color: typeMeta.color, background: `${typeMeta.color}12` }">
+          <span class="type-chip oc-chip" :class="typeTone">
             {{ typeMeta.icon }} {{ typeMeta.label }}
           </span>
-          <span v-if="event.importance" class="importance-chip">{{ importanceText(event.importance) }}</span>
-          <span v-if="era" class="era-chip" :style="{ color: era.color || '#9b86c8', background: `${era.color || '#9b86c8'}12` }">
+          <span
+            v-if="event.importance"
+            class="importance-chip"
+            :class="event.importance === 2 ? 'oc-chip gold' : 'oc-tag'"
+          >
+            {{ importanceText(event.importance) }}
+          </span>
+          <span v-if="era" class="era-chip oc-tag">
+            <i :style="{ background: era.color || '#d9b778' }" />
             {{ era.name }} · {{ era.startYear }}–{{ era.endYear }}
           </span>
         </div>
@@ -45,13 +52,13 @@
           preview-teleported
         />
 
-        <div v-if="event.description" class="description-block">
+        <div v-if="event.description" class="description-block oc-panel-soft">
           <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
         </div>
-        <p v-else class="empty-description">这个事件还没有正文描述。</p>
+        <p v-else class="empty-description oc-panel-soft">这个事件还没有正文描述。</p>
 
         <div v-if="event.tags?.length" class="tag-row">
-          <span v-for="tag in event.tags" :key="tag" class="tag">#{{ tag }}</span>
+          <span v-for="tag in event.tags" :key="tag" class="tag oc-tag">#{{ tag }}</span>
         </div>
 
         <section v-if="characters.length" class="detail-section">
@@ -104,7 +111,7 @@
       </div>
 
       <div v-if="!readonly" class="drawer-actions">
-        <el-button @click="$emit('delete', event)">删除</el-button>
+        <el-button type="danger" plain @click="$emit('delete', event)">删除</el-button>
         <el-button type="primary" @click="$emit('edit', event)">编辑事件</el-button>
       </div>
     </template>
@@ -132,7 +139,18 @@ const props = defineProps({
 
 defineEmits(['update:modelValue', 'edit', 'delete', 'prev', 'next', 'history', 'open-link', 'open-event'])
 
+const TYPE_TONES = {
+  POLITICS: 'gold',
+  WAR: 'rose',
+  DISASTER: 'amber',
+  CHARACTER: 'cyan',
+  MYSTERY: '',
+  DAILY: 'mint',
+  OTHER: ''
+}
+
 const typeMeta = computed(() => eventTypeMeta(props.event?.eventType))
+const typeTone = computed(() => TYPE_TONES[props.event?.eventType] || '')
 const era = computed(() => props.eras.find((item) => item.id === props.event?.eraId) || null)
 const characters = computed(() => {
   const ids = props.event?.characterIds || []
@@ -181,6 +199,14 @@ function formatTime(value) {
   padding: 20px 22px 0;
 }
 
+.head-actions :deep(.el-button) {
+  color: var(--tx-3);
+}
+
+.head-actions :deep(.el-button:hover) {
+  color: var(--gold-2);
+}
+
 .detail-date {
   display: flex;
   align-items: baseline;
@@ -188,16 +214,18 @@ function formatTime(value) {
 }
 
 .detail-date b {
-  color: #4a3b5e;
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 26px;
   font-variant-numeric: tabular-nums;
-  font-weight: 850;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .detail-date span {
-  color: #a99cb8;
-  font-size: 11px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
 }
 
 .detail-body {
@@ -215,34 +243,41 @@ function formatTime(value) {
 .type-chip,
 .importance-chip,
 .era-chip {
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+  white-space: nowrap;
 }
 
 .importance-chip {
-  color: #9b86c8;
-  background: #f6f1fa;
+  padding: 2px 8px;
+  font-size: 9.5px;
 }
 
 .era-chip {
-  font-weight: 650;
+  gap: 5px;
+}
+
+.era-chip i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
 }
 
 .detail-body h2 {
   margin: 0 0 6px;
-  color: #4a3b5e;
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 22px;
-  font-weight: 850;
+  font-weight: 600;
   line-height: 1.35;
 }
 
 .detail-meta-line {
   margin: 0 0 16px;
-  color: #a99cb8;
-  font-size: 10px;
-  line-height: 1.6;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  line-height: 1.7;
 }
 
 .detail-image {
@@ -250,12 +285,15 @@ function formatTime(value) {
   width: 100%;
   max-height: 240px;
   margin-bottom: 16px;
-  border-radius: 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-input);
 }
 
 .description-block {
-  color: #77688c;
-  font-size: 13px;
+  padding: 14px 16px;
+  color: var(--tx-2);
+  font-size: 12px;
   line-height: 1.9;
 }
 
@@ -264,9 +302,14 @@ function formatTime(value) {
   white-space: pre-wrap;
 }
 
+.description-block p:last-child {
+  margin-bottom: 0;
+}
+
 .empty-description {
-  color: #a99cb8;
-  font-size: 12px;
+  padding: 12px 14px;
+  color: var(--tx-4);
+  font-size: 11px;
 }
 
 .tag-row {
@@ -277,17 +320,13 @@ function formatTime(value) {
 }
 
 .tag {
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #77688c;
-  background: #f6f1fa;
-  font-size: 10px;
+  font-family: var(--mono);
 }
 
 .detail-section {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid rgba(150, 126, 178, 0.12);
+  border-top: 1px solid var(--line);
 }
 
 .section-title {
@@ -295,14 +334,17 @@ function formatTime(value) {
   align-items: center;
   gap: 6px;
   margin-bottom: 9px;
-  color: #5b4b70;
-  font-size: 11px;
-  font-weight: 750;
+  color: var(--gold-2);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .section-title span {
-  color: #a99cb8;
-  font-size: 10px;
+  color: var(--tx-4);
+  font-size: 9px;
   font-weight: 400;
 }
 
@@ -315,14 +357,16 @@ function formatTime(value) {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 7px;
-  border: 1px solid rgba(150, 126, 178, 0.12);
-  border-radius: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .character-card :deep(.el-avatar) {
-  color: #8b76b8;
-  background: #ede9fe;
+  border: 1px solid var(--line-2);
+  color: var(--tx-1);
+  background: linear-gradient(135deg, var(--nebula), var(--cyan));
 }
 
 .character-card b,
@@ -331,13 +375,13 @@ function formatTime(value) {
 }
 
 .character-card b {
-  color: #5b4b70;
+  color: var(--tx-1);
   font-size: 12px;
 }
 
 .character-card span {
   margin-top: 2px;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 10px;
 }
 
@@ -351,28 +395,31 @@ function formatTime(value) {
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 8px 9px;
-  border: 1px solid rgba(150, 126, 178, 0.12);
-  border-radius: 8px;
-  color: #77688c;
-  background: #fff;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  color: var(--tx-2);
+  background: rgba(0, 0, 0, 0.18);
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.18s var(--ease), background 0.18s var(--ease), color 0.18s var(--ease);
 }
 
 .link-item:hover {
-  border-color: #dcd3ec;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  color: var(--gold-2);
+  background: var(--gold-soft);
 }
 
 .link-icon {
   display: grid;
   place-items: center;
+  flex: none;
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  color: #9b86c8;
-  background: #f6f1fa;
+  color: var(--gold-2);
+  background: var(--gold-soft);
   font-size: 12px;
 }
 
@@ -387,17 +434,18 @@ function formatTime(value) {
 }
 
 .link-text b {
+  color: inherit;
   font-size: 11px;
 }
 
 .link-text small {
   margin-top: 1px;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 10px;
 }
 
 .link-arrow {
-  color: #cdc0e2;
+  color: var(--gold-3);
   font-size: 12px;
 }
 
@@ -410,27 +458,32 @@ function formatTime(value) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid rgba(150, 126, 178, 0.12);
-  border-radius: 7px;
-  color: #77688c;
-  background: #fff;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  color: var(--tx-2);
+  background: rgba(0, 0, 0, 0.18);
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.18s var(--ease), color 0.18s var(--ease);
 }
 
 .related-item:hover {
-  border-color: #dcd3ec;
+  border-color: var(--gold-line);
+  color: var(--gold-2);
 }
 
 .related-item span {
-  color: #a99cb8;
-  font-size: 10px;
+  flex: none;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
   font-variant-numeric: tabular-nums;
 }
 
 .related-item b {
   overflow: hidden;
+  color: inherit;
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -443,7 +496,7 @@ function formatTime(value) {
   gap: 8px;
   margin-top: 22px;
   padding-top: 12px;
-  border-top: 1px solid rgba(150, 126, 178, 0.12);
+  border-top: 1px solid var(--line);
 }
 
 .nav-actions {
@@ -452,9 +505,10 @@ function formatTime(value) {
 }
 
 .readonly-mark {
-  color: #a99cb8;
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
 }
 
 .drawer-actions {
@@ -464,9 +518,10 @@ function formatTime(value) {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 22px;
-  border-top: 1px solid rgba(150, 126, 178, 0.12);
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line);
+  background: rgba(10, 8, 24, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 @media (max-width: 600px) {

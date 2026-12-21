@@ -12,7 +12,7 @@
         <span class="sync-state" :class="syncState">{{ syncLabel }}</span>
       </div>
       <div class="hud-actions">
-        <el-button size="small" @click="toggleRotate">{{ autoRotate ? '暂停旋转' : '自动旋转' }}</el-button>
+        <el-button size="small" :class="{ on: autoRotate }" @click="toggleRotate">{{ autoRotate ? '暂停旋转' : '自动旋转' }}</el-button>
         <el-dropdown trigger="click" @command="onLayoutCommand">
           <el-button size="small">布局 ▾</el-button>
           <template #dropdown>
@@ -30,17 +30,21 @@
         <el-button size="small" @click="emit('toggle-fullscreen')">
           {{ fullscreen ? '退出全屏' : '全屏' }}
         </el-button>
-        <el-button size="small" @click="toggleBloom">{{ bloomEnabled ? '辉光' : '辉光关' }}</el-button>
-        <el-button size="small" @click="toggleDof">{{ dofEnabled ? '景深' : '景深关' }}</el-button>
+        <el-button size="small" :class="{ on: bloomEnabled }" @click="toggleBloom">{{ bloomEnabled ? '辉光' : '辉光关' }}</el-button>
+        <el-button size="small" :class="{ on: dofEnabled }" @click="toggleDof">{{ dofEnabled ? '景深' : '景深关' }}</el-button>
       </div>
     </div>
 
     <div class="vignette" />
 
     <div v-if="relationLegend.length" class="legend-panel">
-      <div class="legend-title">关系类型</div>
+      <div class="legend-title">羁绊图例 / LEGEND</div>
       <div v-for="item in relationLegend" :key="item.type" class="legend-item">
-        <span class="legend-dot" :style="{ background: item.color, boxShadow: '0 0 10px ' + item.color }" />
+        <span
+          class="legend-line"
+          :class="'is-' + item.lineStyle"
+          :style="{ borderTopColor: item.color }"
+        />
         <span class="legend-name">{{ item.type }}</span>
         <span class="legend-count">{{ item.count }}</span>
       </div>
@@ -159,10 +163,48 @@ const relationLegend = computed(() => {
     const type = relation.type || '其他'
     const current = bucket.get(type)
     if (current) current.count += 1
-    else bucket.set(type, { type, color: relation.color || '#7c3aed', count: 1 })
+    else bucket.set(type, { type, color: relationColor(relation), lineStyle: relationLineStyle(relation), count: 1 })
   })
   return [...bucket.values()].sort((a, b) => b.count - a.count)
 })
+
+// 原型「星河塔罗」关系配色与线型：搭档=青实线 / 敌对=玫红虚线 / 契约=金实线 / 亲情=薄荷点线
+const RELATION_TYPE_STYLE = {
+  搭档: { color: '#4fd1e8', lineStyle: 'solid' },
+  敌对: { color: '#f472b6', lineStyle: 'dashed' },
+  契约: { color: '#d9b778', lineStyle: 'solid' },
+  亲情: { color: '#5eead4', lineStyle: 'dotted' }
+}
+const RELATION_FALLBACK_COLORS = ['#8b6cf6', '#b388ff', '#f5b971']
+const NODE_FALLBACK_COLOR = '#8b6cf6'
+const GOLD_COLOR = '#d9b778'
+const LABEL_COLOR = '#b9b2d6'
+const LABEL_COLOR_STRONG = '#efeaff'
+const LABEL_COLOR_ACTIVE = '#f0d9a0'
+
+function hashText(text) {
+  let hash = 0
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) >>> 0
+  return hash
+}
+
+function relationTypeStyle(relation) {
+  return RELATION_TYPE_STYLE[relation?.type] || null
+}
+
+function relationColor(relation) {
+  const preset = relationTypeStyle(relation)
+  if (preset) return preset.color
+  if (relation?.color) return relation.color
+  const type = relation?.type || '其他'
+  return RELATION_FALLBACK_COLORS[hashText(type) % RELATION_FALLBACK_COLORS.length]
+}
+
+function relationLineStyle(relation) {
+  const preset = relationTypeStyle(relation)
+  if (preset) return preset.lineStyle
+  return relation?.lineStyle || 'solid'
+}
 
 let scene
 let camera
@@ -407,7 +449,7 @@ function createRelationLabelSprite(relation, color) {
   ctx.font = font
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = 'rgba(4,10,20,0.88)'
+  ctx.fillStyle = 'rgba(10,8,26,0.9)'
   if (ctx.roundRect) {
     ctx.beginPath()
     ctx.roundRect(0, 0, width, height, height / 2)
@@ -423,7 +465,7 @@ function createRelationLabelSprite(relation, color) {
     ctx.lineWidth = 3
     ctx.strokeRect(1.5, 1.5, width - 3, height - 3)
   }
-  ctx.fillStyle = '#f8fafc'
+  ctx.fillStyle = '#efeaff'
   ctx.fillText(text, width / 2, height / 2 + 2)
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
@@ -478,7 +520,7 @@ function registerOpacity(mesh, material, baseOpacity) {
 }
 
 function nodeColor(character) {
-  const color = new THREE.Color(character.themeColor || '#7c3aed')
+  const color = new THREE.Color(character.themeColor || NODE_FALLBACK_COLOR)
   const hsl = {}
   color.getHSL(hsl)
   if (hsl.l < 0.3) {
@@ -487,7 +529,7 @@ function nodeColor(character) {
   return `#${color.getHexString()}`
 }
 
-function createLabel(character, color, degree) {
+function createLabel(character, color, degree, isCenter = false) {
   const el = document.createElement('div')
   el.style.cssText = [
     'display:flex',
@@ -495,11 +537,11 @@ function createLabel(character, color, degree) {
     'gap:6px',
     'padding:4px 9px 4px 4px',
     'border-radius:999px',
-    'background:rgba(4,10,20,.72)',
-    'border:1px solid rgba(255,255,255,.14)',
-    'box-shadow:0 8px 20px rgba(0,0,0,.36)',
+    'background:rgba(10,8,26,.82)',
+    'border:1px solid rgba(176,160,235,.26)',
+    'box-shadow:0 8px 24px rgba(0,0,0,.45)',
     'backdrop-filter:blur(8px)',
-    'color:#f8fafc',
+    'color:' + (isCenter ? LABEL_COLOR_STRONG : LABEL_COLOR),
     'white-space:nowrap',
     'pointer-events:none',
     'transition:opacity .2s ease'
@@ -507,7 +549,7 @@ function createLabel(character, color, degree) {
 
   const name = document.createElement('span')
   name.textContent = character.name
-  name.style.cssText = 'font-size:12px;font-weight:700;letter-spacing:.02em'
+  name.style.cssText = 'font-size:12px;font-weight:700;letter-spacing:.02em;transition:color .2s ease'
   el.appendChild(name)
 
   if (degree > 0) {
@@ -523,7 +565,7 @@ function createLabel(character, color, degree) {
       'justify-content:center',
       'font-size:9px',
       'font-weight:700',
-      'color:#0b1220',
+      'color:#05040c',
       'background:' + color
     ].join(';')
     el.appendChild(badge)
@@ -532,18 +574,32 @@ function createLabel(character, color, degree) {
   return el
 }
 
+// 悬停或选中节点时，标签文字变为原型高亮金
+function setLabelActive(mesh, active) {
+  const label = mesh?.children?.find((child) => child.isCSS2DObject)
+  const nameEl = label?.element?.firstElementChild
+  if (!nameEl) return
+  nameEl.style.color = active
+    ? LABEL_COLOR_ACTIVE
+    : mesh.userData.isCenter
+      ? LABEL_COLOR_STRONG
+      : LABEL_COLOR
+}
+
 function initScene() {
   const width = container.value.clientWidth || 900
   const height = container.value.clientHeight || 520
 
   scene = new THREE.Scene()
-  scene.background = new THREE.Color('#05070f')
-  scene.fog = new THREE.FogExp2('#05070f', 0.02)
+  // 透明背景：让外层 .oc-graph-wrap 的金线星云渐变与星点透出来
+  scene.background = null
+  scene.fog = new THREE.FogExp2('#05040c', 0.016)
 
   camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 120)
   camera.position.set(0, 6.5, 18)
 
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  renderer.setClearColor(0x000000, 0)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.setSize(width, height)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -588,13 +644,13 @@ function initScene() {
   controls.target.set(0, 0, 0)
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.85))
-  const violetLight = new THREE.PointLight(0x7c3aed, 42, 50)
+  const violetLight = new THREE.PointLight(0x7c5cff, 42, 50)
   violetLight.position.set(8, 9, 8)
   scene.add(violetLight)
-  const cyanLight = new THREE.PointLight(0x0891b2, 32, 45)
+  const cyanLight = new THREE.PointLight(0x4fd1e8, 32, 45)
   cyanLight.position.set(-8, -4, 6)
   scene.add(cyanLight)
-  const warmLight = new THREE.PointLight(0xf59e0b, 18, 40)
+  const warmLight = new THREE.PointLight(0xd9b778, 18, 40)
   warmLight.position.set(0, 6, -9)
   scene.add(warmLight)
 
@@ -638,9 +694,9 @@ function createPlatform() {
   const disc = new THREE.Mesh(
     new THREE.CircleGeometry(17, 96),
     new THREE.MeshBasicMaterial({
-      color: 0x0a1626,
+      color: 0x0a0818,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.46,
       depthWrite: false,
       side: THREE.DoubleSide
     })
@@ -654,7 +710,7 @@ function createPlatform() {
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(radius, radius + 0.03, 160),
       new THREE.MeshBasicMaterial({
-        color: i % 2 === 0 ? 0x1c4f6e : 0x2a3f7a,
+        color: i % 2 === 0 ? 0xd9b778 : 0x7c5cff,
         transparent: true,
         opacity: 0.4 - i * 0.055,
         blending: THREE.AdditiveBlending,
@@ -670,7 +726,7 @@ function createPlatform() {
   const halo = new THREE.Mesh(
     new THREE.RingGeometry(0.1, 5.6, 96),
     new THREE.MeshBasicMaterial({
-      color: 0x0891b2,
+      color: 0x7c5cff,
       transparent: true,
       opacity: 0.1,
       blending: THREE.AdditiveBlending,
@@ -694,13 +750,8 @@ function createGalaxyTexture() {
   canvas.height = height
   const ctx = canvas.getContext('2d')
 
-  const base = ctx.createLinearGradient(0, 0, 0, height)
-  base.addColorStop(0, '#04050c')
-  base.addColorStop(0.45, '#070a17')
-  base.addColorStop(0.62, '#080b1a')
-  base.addColorStop(1, '#03040a')
-  ctx.fillStyle = base
-  ctx.fillRect(0, 0, width, height)
+  // 透明底：银河只叠星云与星点，不遮挡外层 .oc-graph-wrap 的底色
+  ctx.clearRect(0, 0, width, height)
 
   const bandY = height * 0.54
   const bandHalf = height * 0.22
@@ -722,8 +773,8 @@ function createGalaxyTexture() {
     ctx.restore()
   }
 
-  const cloudColors = ['76,88,180', '92,64,160', '46,120,168', '140,110,200', '60,150,175']
-  const warmColors = ['168,120,96', '150,104,140']
+  const cloudColors = ['124,92,255', '139,108,246', '79,209,232', '179,136,255', '94,234,212']
+  const warmColors = ['217,183,120', '245,185,113']
 
   // 大尺度弥散层：极低透明度，铺出整体明暗
   for (let i = 0; i < 16; i += 1) {
@@ -757,25 +808,13 @@ function createGalaxyTexture() {
   }
 
   const band = ctx.createLinearGradient(0, bandY - bandHalf, 0, bandY + bandHalf)
-  band.addColorStop(0, 'rgba(70,60,150,0)')
-  band.addColorStop(0.32, 'rgba(74,66,158,0.16)')
-  band.addColorStop(0.5, 'rgba(122,104,198,0.22)')
-  band.addColorStop(0.68, 'rgba(52,108,150,0.14)')
-  band.addColorStop(1, 'rgba(24,40,88,0)')
+  band.addColorStop(0, 'rgba(124,92,255,0)')
+  band.addColorStop(0.32, 'rgba(139,108,246,0.12)')
+  band.addColorStop(0.5, 'rgba(179,136,255,0.16)')
+  band.addColorStop(0.68, 'rgba(79,209,232,0.1)')
+  band.addColorStop(1, 'rgba(124,92,255,0)')
   ctx.fillStyle = band
   ctx.fillRect(0, bandY - bandHalf, width, bandHalf * 2)
-
-  // 暗尘通道：粗通道压出明暗，细丝拉出纤维感
-  for (let i = 0; i < 16; i += 1) {
-    const x = Math.random() * width
-    const y = bandY + (Math.random() - 0.5) * bandHalf * 0.8
-    drawBlob(x, y, 140 + Math.random() * 220, 12 + Math.random() * 18, '3,4,10', 0.36, (Math.random() - 0.5) * 0.3)
-  }
-  for (let i = 0; i < 26; i += 1) {
-    const x = Math.random() * width
-    const y = bandY + (Math.random() - 0.5) * bandHalf * 0.9
-    drawBlob(x, y, 60 + Math.random() * 140, 3 + Math.random() * 6, '3,4,10', 0.3, (Math.random() - 0.5) * 0.9)
-  }
 
   // 星团：中心密集、向外稀疏的星点群
   for (let i = 0; i < 9; i += 1) {
@@ -809,15 +848,6 @@ function createGalaxyTexture() {
     ctx.fill()
   }
 
-  // 上下压暗，让星带收在画面中部
-  const vignette = ctx.createLinearGradient(0, 0, 0, height)
-  vignette.addColorStop(0, 'rgba(2,3,8,0.88)')
-  vignette.addColorStop(0.32, 'rgba(2,3,8,0)')
-  vignette.addColorStop(0.76, 'rgba(2,3,8,0)')
-  vignette.addColorStop(1, 'rgba(2,3,8,0.92)')
-  ctx.fillStyle = vignette
-  ctx.fillRect(0, 0, width, height)
-
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.needsUpdate = true
@@ -833,6 +863,9 @@ function createGalaxyDome() {
       map: texture,
       side: THREE.BackSide,
       fog: false,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
       depthWrite: false
     })
   )
@@ -842,7 +875,7 @@ function createGalaxyDome() {
 
 function createStars() {
   const group = new THREE.Group()
-  const palette = ['#7c3aed', '#0891b2', '#38bdf8', '#f5d0a9', '#ffffff', '#a78bfa'].map((c) =>
+  const palette = ['#7c5cff', '#4fd1e8', '#b388ff', '#d9b778', '#efeaff', '#8b6cf6'].map((c) =>
     new THREE.Color(c)
   )
   const layers = [
@@ -1031,11 +1064,24 @@ function buildGraph() {
     degreeMap.set(target, (degreeMap.get(target) || 0) + 1)
   })
 
+  // 中心角色（关联最多者，并列取靠前）用原型金色星芒，其余角色用各自主题色发光节点
+  let centerId = null
+  let centerDegree = -1
+  props.characters.forEach((character) => {
+    const degree = degreeMap.get(String(character.id)) || 0
+    if (degree > centerDegree) {
+      centerDegree = degree
+      centerId = String(character.id)
+    }
+  })
+
   props.characters.forEach((character, index) => {
     const degree = degreeMap.get(String(character.id)) || 0
     const position = nodePositions.get(String(character.id))
-    const color = new THREE.Color(nodeColor(character))
-    const lightColor = color.clone().lerp(new THREE.Color(0xffffff), 0.58)
+    const isCenter = String(character.id) === centerId
+    const nodeHex = isCenter ? GOLD_COLOR : nodeColor(character)
+    const color = new THREE.Color(nodeHex)
+    const lightColor = color.clone().lerp(new THREE.Color(0xefeaff), 0.58)
     const geometry = createCrystalGeometry()
     const material = new THREE.MeshPhysicalMaterial({
       color,
@@ -1054,6 +1100,7 @@ function buildGraph() {
     mesh.userData.character = character
     mesh.userData.index = index
     mesh.userData.isCrystal = true
+    mesh.userData.isCenter = isCenter
     mesh.userData.degree = degree
     mesh.userData.baseScale = 0.86 + Math.min(degree, 5) * 0.055
     mesh.userData.introDelay = index * 0.07
@@ -1182,7 +1229,7 @@ function buildGraph() {
     const selectionRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.34, 0.009, 6, 72),
       new THREE.MeshBasicMaterial({
-        color: 0xf8fafc,
+        color: 0x7c5cff,
         transparent: true,
         opacity: 0.9,
         blending: THREE.AdditiveBlending,
@@ -1197,7 +1244,7 @@ function buildGraph() {
     const pinRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.16, 0.012, 6, 48),
       new THREE.MeshBasicMaterial({
-        color: 0xffffff,
+        color: 0xf0d9a0,
         transparent: true,
         opacity: 0.8,
         blending: THREE.AdditiveBlending,
@@ -1221,7 +1268,7 @@ function buildGraph() {
     mesh.add(hitMesh)
     mesh.userData.hitMesh = hitMesh
 
-    const label = new CSS2DObject(createLabel(character, nodeColor(character), degree))
+    const label = new CSS2DObject(createLabel(character, nodeHex, degree, isCenter))
     label.position.set(0, 1.62, 0)
     label.center.set(0.5, 1)
     mesh.add(label)
@@ -1232,22 +1279,23 @@ function buildGraph() {
   })
 
   props.relations.forEach((relation, index) => {
-    const color = new THREE.Color(relation.color || '#7c3aed')
-    const lightColor = color.clone().lerp(new THREE.Color(0xffffff), 0.55)
-    const lineStyle = relation.lineStyle || 'solid'
+    const relColor = relationColor(relation)
+    const color = new THREE.Color(relColor)
+    const lightColor = color.clone().lerp(new THREE.Color(0xefeaff), 0.5)
+    const lineStyle = relationLineStyle(relation)
     const lineMaterial =
       lineStyle === 'solid'
         ? new THREE.LineBasicMaterial({
             color,
             transparent: true,
-            opacity: 0.3,
+            opacity: 0.55,
             blending: THREE.AdditiveBlending,
             depthWrite: false
           })
         : new THREE.LineDashedMaterial({
             color,
             transparent: true,
-            opacity: 0.5,
+            opacity: 0.7,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             dashSize: lineStyle === 'dotted' ? 0.08 : 0.44,
@@ -1330,7 +1378,7 @@ function buildGraph() {
     comet.renderOrder = 6
     graphGroup.add(comet)
 
-    const labelSprite = createRelationLabelSprite(relation, relation.color || '#7c3aed')
+    const labelSprite = createRelationLabelSprite(relation, relColor)
     graphGroup.add(labelSprite)
 
     const flow = {
@@ -1798,7 +1846,7 @@ function applyFocusStyles() {
       String(flow.relation.sourceId) === focusId ||
       String(flow.relation.targetId) === focusId
     const hovered = flow === hoveredFlow
-    flow.line.material.opacity = hovered ? 0.95 : connected ? (focusId ? 0.5 : 0.3) : 0.03
+    flow.line.material.opacity = hovered ? 1 : connected ? (focusId ? 0.68 : 0.55) : 0.04
     flow.tube.material.opacity = hovered ? 0.9 : connected ? (focusId ? 0.8 : 0.42) : 0.04
     flow.band.material.opacity = hovered ? 1 : connected ? 0.85 : 0.03
     flow.particles.material.opacity = hovered ? 1 : connected ? 0.95 : 0.05
@@ -1818,6 +1866,7 @@ function clearSelection() {
   if (selectedMesh) {
     selectedMesh.material.emissiveIntensity = BASE_EMISSIVE
     if (selectedMesh.userData.selectionRing) selectedMesh.userData.selectionRing.visible = false
+    setLabelActive(selectedMesh, false)
   }
   selectedMesh = null
   hoveredFlow = null
@@ -1828,12 +1877,14 @@ function selectMesh(mesh) {
   if (selectedMesh && selectedMesh !== mesh) {
     selectedMesh.material.emissiveIntensity = BASE_EMISSIVE
     if (selectedMesh.userData.selectionRing) selectedMesh.userData.selectionRing.visible = false
+    setLabelActive(selectedMesh, false)
   }
   selectedMesh = mesh
   relationInfo.value = null
   if (mesh) {
     mesh.material.emissiveIntensity = SELECT_EMISSIVE
     if (mesh.userData.selectionRing) mesh.userData.selectionRing.visible = true
+    setLabelActive(mesh, true)
     selected.value = mesh.userData.character
   } else {
     selected.value = null
@@ -1930,6 +1981,7 @@ function onPointerLeave() {
   if (dragging) return
   if (hoveredMesh && hoveredMesh !== selectedMesh) {
     hoveredMesh.material.emissiveIntensity = BASE_EMISSIVE
+    setLabelActive(hoveredMesh, false)
   }
   hoveredMesh = null
   setHoveredFlow(null)
@@ -1960,10 +2012,12 @@ function onPointerMove(event) {
   const mesh = pickNode(event)
   if (hoveredMesh && hoveredMesh !== mesh) {
     hoveredMesh.material.emissiveIntensity = hoveredMesh === selectedMesh ? SELECT_EMISSIVE : BASE_EMISSIVE
+    if (hoveredMesh !== selectedMesh) setLabelActive(hoveredMesh, false)
   }
   hoveredMesh = mesh
   if (mesh && mesh !== selectedMesh) {
     mesh.material.emissiveIntensity = HOVER_EMISSIVE
+    setLabelActive(mesh, true)
   }
   if (!mesh) {
     const flow = pickEdge(event)
@@ -2133,11 +2187,8 @@ onBeforeUnmount(disposeScene)
   height: 100%;
   min-height: 420px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 36%, rgba(14, 165, 233, 0.16), transparent 46%),
-    radial-gradient(circle at 13% 6%, rgba(124, 58, 237, 0.2), transparent 38%),
-    radial-gradient(circle at 88% 88%, rgba(217, 70, 239, 0.12), transparent 36%),
-    linear-gradient(180deg, #070b16 0%, #04060d 55%, #060a14 100%);
+  /* 透明底：由外层 .oc-graph-wrap 的金线 + 星云渐变 + 星点提供背景 */
+  background: transparent;
 }
 
 .vignette {
@@ -2145,46 +2196,56 @@ onBeforeUnmount(disposeScene)
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 45%, transparent 36%, rgba(2, 4, 10, 0.58) 100%);
+  background: radial-gradient(ellipse at 50% 45%, transparent 44%, rgba(5, 4, 12, 0.45) 100%);
 }
 
 .legend-panel {
   position: absolute;
-  left: 14px;
-  top: 58px;
+  left: 16px;
+  top: 62px;
   z-index: 3;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(4, 10, 20, 0.6);
+  border: 1px solid var(--line);
+  background: rgba(10, 8, 26, 0.82);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   pointer-events: none;
 }
 
 .legend-title {
-  margin-bottom: 1px;
-  color: rgba(148, 163, 184, 0.92);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  margin-bottom: 2px;
+  color: var(--gold-3);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: rgba(226, 232, 240, 0.92);
+  gap: 8px;
+  color: var(--tx-2);
   font-size: 11px;
 }
 
-.legend-dot {
-  width: 8px;
-  height: 8px;
+.legend-line {
+  width: 18px;
+  height: 0;
   flex: 0 0 auto;
-  border-radius: 50%;
+  border-top: 2px solid var(--line-2);
+}
+
+.legend-line.is-dashed {
+  border-top-style: dashed;
+}
+
+.legend-line.is-dotted {
+  border-top-style: dotted;
 }
 
 .legend-name {
@@ -2192,7 +2253,8 @@ onBeforeUnmount(disposeScene)
 }
 
 .legend-count {
-  color: rgba(148, 163, 184, 0.85);
+  color: var(--tx-3);
+  font-family: var(--mono);
   font-size: 10px;
 }
 
@@ -2218,12 +2280,13 @@ onBeforeUnmount(disposeScene)
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  color: rgba(236, 245, 250, 0.88);
-  background: rgba(4, 10, 20, 0.66);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--tx-2);
+  background: rgba(10, 8, 26, 0.82);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   font-size: 11px;
   letter-spacing: 0.03em;
   flex-wrap: wrap;
@@ -2233,15 +2296,15 @@ onBeforeUnmount(disposeScene)
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #22d3ee;
-  box-shadow: 0 0 10px #22d3ee;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan);
 }
 
 .hud-hint {
   margin-left: 2px;
   padding-left: 8px;
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(148, 163, 184, 0.82);
+  border-left: 1px solid var(--line);
+  color: var(--tx-3);
   font-size: 10px;
 }
 
@@ -2249,48 +2312,81 @@ onBeforeUnmount(disposeScene)
 .pin-pill {
   padding: 2px 7px;
   border-radius: 999px;
-  border: 1px solid rgba(103, 232, 249, 0.25);
-  color: #67e8f9;
+  border: 1px solid rgba(79, 209, 232, 0.28);
+  background: rgba(79, 209, 232, 0.08);
+  color: var(--cyan);
   font-size: 10px;
 }
 
 .pin-pill {
-  border-color: rgba(253, 224, 71, 0.25);
-  color: #fde68a;
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold-2);
 }
 
 .sync-state {
   padding: 2px 7px;
   border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  color: rgba(148, 163, 184, 0.9);
+  border: 1px solid var(--line-2);
+  color: var(--tx-3);
   font-size: 10px;
 }
 
 .sync-state.synced {
-  color: #86efac;
-  border-color: rgba(134, 239, 172, 0.28);
+  color: var(--mint);
+  border-color: rgba(94, 234, 212, 0.3);
+  background: rgba(94, 234, 212, 0.08);
 }
 
 .sync-state.saving,
 .sync-state.loading {
-  color: #fcd34d;
-  border-color: rgba(252, 211, 77, 0.3);
+  color: var(--amber);
+  border-color: rgba(245, 185, 113, 0.3);
+  background: rgba(245, 185, 113, 0.08);
 }
 
 .sync-state.error,
 .sync-state.offline {
-  color: #fca5a5;
-  border-color: rgba(252, 165, 165, 0.3);
+  color: var(--rose);
+  border-color: rgba(244, 114, 182, 0.3);
+  background: rgba(244, 114, 182, 0.08);
 }
 
 .hud-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   pointer-events: auto;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+/* 工具按钮对齐原型 .oc-gtool：深色半透明底 + 细描边，激活态金色描边 */
+.hud-actions :deep(.el-button) {
+  height: auto;
+  margin-left: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(10, 8, 26, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--tx-2);
+  font-size: 11px;
+  transition: all 0.2s var(--ease);
+}
+
+.hud-actions :deep(.el-button:hover),
+.hud-actions :deep(.el-button:focus) {
+  color: var(--tx-1);
+  border-color: var(--gold-line);
+  background: rgba(18, 15, 38, 0.9);
+}
+
+.hud-actions :deep(.el-button.on) {
+  color: var(--gold-2);
+  border-color: var(--gold-line);
+  background: rgba(217, 183, 120, 0.1);
 }
 
 .info-card,
@@ -2299,12 +2395,13 @@ onBeforeUnmount(disposeScene)
   bottom: 18px;
   width: 270px;
   padding: 15px 16px;
-  border-radius: 13px;
-  color: #f8fafc;
-  background: rgba(5, 12, 24, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  border-radius: 14px;
+  color: var(--tx-1);
+  background: rgba(10, 8, 26, 0.86);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   z-index: 2;
 }
 
@@ -2314,7 +2411,7 @@ onBeforeUnmount(disposeScene)
 
 .relation-card {
   right: 18px;
-  border-color: rgba(103, 232, 249, 0.22);
+  border-color: var(--gold-line);
 }
 
 .info-close {
@@ -2323,46 +2420,58 @@ onBeforeUnmount(disposeScene)
   right: 10px;
   border: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--tx-3);
   font-size: 20px;
   cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+
+.info-close:hover {
+  color: var(--gold-2);
 }
 
 .info-name {
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .info-role {
   margin-top: 3px;
-  color: #67e8f9;
+  color: var(--cyan);
   font-size: 12px;
 }
 
 .info-card p,
 .relation-card p {
   margin: 10px 0 0;
-  color: rgba(226, 232, 240, 0.74);
+  color: var(--tx-2);
   font-size: 12px;
   line-height: 1.75;
 }
 
 .pinned-tip {
   margin-top: 9px;
-  color: #fde68a;
+  color: var(--gold-2);
   font-size: 11px;
 }
 
 .relation-type {
-  color: #67e8f9;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  color: var(--gold-2);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .relation-label {
   margin-top: 4px;
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .empty {
@@ -2372,19 +2481,21 @@ onBeforeUnmount(disposeScene)
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #cbd5e1;
-  background: rgba(5, 7, 15, 0.7);
+  color: var(--tx-2);
+  background: rgba(5, 4, 12, 0.78);
   z-index: 3;
 }
 
 .empty-title {
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 17px;
   font-weight: 700;
 }
 
 .empty-sub {
   margin-top: 6px;
-  color: #64748b;
+  color: var(--tx-3);
   font-size: 12px;
 }
 
@@ -2398,21 +2509,23 @@ onBeforeUnmount(disposeScene)
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--line);
 }
 
 .history-title {
+  font-family: var(--serif);
   font-size: 13px;
   font-weight: 700;
-  color: #334155;
+  color: var(--tx-1);
 }
 
 .history-scope {
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: #ecfeff;
-  color: #0891b2;
+  border: 1px solid var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold-2);
   font-size: 10px;
   font-weight: 500;
 }
@@ -2420,7 +2533,7 @@ onBeforeUnmount(disposeScene)
 .history-meta,
 .history-count {
   margin-top: 3px;
-  color: #94a3b8;
+  color: var(--tx-3);
   font-size: 11px;
 }
 
@@ -2452,7 +2565,7 @@ onBeforeUnmount(disposeScene)
     justify-content: flex-start;
     gap: 4px;
   }
-  .hud-actions .el-button {
+  .hud-actions :deep(.el-button) {
     margin-left: 0;
     padding: 5px 8px;
     font-size: 11px;

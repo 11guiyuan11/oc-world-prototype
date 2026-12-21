@@ -2,12 +2,14 @@
   <div class="relations-page">
     <WorldTabs class="tabs" :world-id="worldId" :world-name="world?.name" active="relations" />
 
-    <div class="head">
-      <div class="head-title">
-        <h2>人物关系图</h2>
-        <span class="head-sub">{{ characters.length }} 角色 · {{ relations.length }} 关系</span>
+    <div class="oc-page-head">
+      <div>
+        <div class="oc-mini-label">CONSTELLATION MAP · {{ world?.name || '关系星图' }}</div>
+        <h2>关系星图</h2>
+        <p>拖拽星辰，牵引羁绊，让命运在星河间显形。</p>
       </div>
-      <div class="actions">
+      <div class="oc-filters">
+        <span class="head-sub">{{ characters.length }} 角色 · {{ relations.length }} 关系</span>
         <el-radio-group v-model="viewMode" size="small" class="view-switch">
           <el-radio-button value="2d">2D 图</el-radio-button>
           <el-radio-button value="3d">3D 星图</el-radio-button>
@@ -27,8 +29,8 @@
       class="hint"
     />
 
-    <div ref="graphShellRef" class="graph-shell" :class="{ 'is-fullscreen': isFullscreen }">
-      <div v-if="viewMode === '2d'" class="graph-toolbar">
+    <div ref="graphShellRef" class="graph-shell oc-graph-wrap" :class="{ 'is-fullscreen': isFullscreen }">
+      <div v-if="viewMode === '2d'" class="graph-toolbar oc-graph-tools">
         <div class="toolbar-left">
           <el-input
             v-model="searchQuery"
@@ -39,7 +41,8 @@
           />
           <el-select
             v-model="activeTypes"
-            class="type-filter"
+            class="type-filter gtool-select"
+            :class="{ on: activeTypes.length > 0 }"
             multiple
             collapse-tags
             collapse-tags-tooltip
@@ -51,14 +54,18 @@
               {{ type }}
             </el-option>
           </el-select>
-          <el-button class="toolbar-btn" @click="pathDialogVisible = true">路径</el-button>
+          <el-button
+            class="toolbar-btn oc-gtool"
+            :class="{ on: Boolean(pathText) }"
+            @click="pathDialogVisible = true"
+          >路径</el-button>
         </div>
         <div class="toolbar-right">
           <el-tag size="small" effect="plain" class="layout-scope-tag">
             {{ layoutScope === 'TEAM' ? '团队布局' : '我的布局' }}
           </el-tag>
           <el-dropdown trigger="click" @command="onLayoutCommand">
-            <el-button class="toolbar-btn">布局 ▾</el-button>
+            <el-button class="toolbar-btn oc-gtool">布局 ▾</el-button>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="team" :disabled="layoutScope === 'TEAM'">团队布局</el-dropdown-item>
@@ -69,9 +76,11 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
-          <el-button class="toolbar-btn" @click="fitGraph">适应画布</el-button>
-          <el-button class="toolbar-btn" @click="toggleFullscreen">{{ isFullscreen ? '退出全屏' : '全屏' }}</el-button>
-          <el-button class="toolbar-btn" :loading="exporting" @click="exportGraph">导出</el-button>
+          <el-button class="toolbar-btn oc-gtool" @click="fitGraph">适应画布</el-button>
+          <el-button class="toolbar-btn oc-gtool" :class="{ on: isFullscreen }" @click="toggleFullscreen">
+            {{ isFullscreen ? '退出全屏' : '全屏' }}
+          </el-button>
+          <el-button class="toolbar-btn oc-gtool" :loading="exporting" @click="exportGraph">导出</el-button>
         </div>
       </div>
 
@@ -112,28 +121,29 @@
           <template #edge-relation="edgeProps">
             <RelationEdge v-bind="edgeProps" />
           </template>
-          <Background pattern-color="#e5e7eb" :gap="20" />
+          <Background pattern-color="rgba(217, 183, 120, 0.16)" :gap="24" />
           <Controls position="bottom-left" class="no-export" />
           <MiniMap
             pannable
             zoomable
             :node-color="miniMapNodeColor"
             :node-stroke-color="miniMapStrokeColor"
-            class="no-export"
+            :mask-color="'rgba(5, 4, 12, 0.72)'"
+            class="oc-minimap no-export"
           />
         </VueFlow>
 
-        <div v-if="viewMode === '2d'" class="graph-legend no-export">
-          <div class="legend-title">关系类型</div>
-          <div v-for="type in typeOptions" :key="type" class="legend-item">
-            <span class="legend-line" :style="{ background: typeColor(type) }" />
+        <div v-if="viewMode === '2d'" class="graph-legend oc-graph-legend no-export">
+          <div class="legend-title oc-mini-label">羁绊图例 / LEGEND</div>
+          <div v-for="type in typeOptions" :key="type" class="legend-item li">
+            <i :style="{ borderTopColor: typeColor(type), borderTopStyle: typeLineStyle(type) }" />
             <span>{{ type }}</span>
           </div>
         </div>
 
         <div v-if="relationPreview" class="relation-preview no-export">
           <button class="preview-close" @click="clearRelationPreview">×</button>
-          <div class="preview-type" :style="{ color: relationPreview.color }">
+          <div class="preview-type" :style="{ color: typeColor(relationPreview.type) }">
             {{ relationPreview.type || '关系' }}
           </div>
           <div class="preview-label">{{ relationPreview.label || '未命名关系' }}</div>
@@ -227,7 +237,7 @@
         </div>
         <div class="form-row">
           <el-form-item label="关系类型">
-            <el-select v-model="form.type" placeholder="选择类型">
+            <el-select v-model="form.type" placeholder="选择类型" @change="onFormTypeChange">
               <el-option v-for="type in typeOptions" :key="type" :label="type" :value="type" />
             </el-select>
           </el-form-item>
@@ -262,7 +272,7 @@
     <el-drawer v-model="drawerVisible" title="角色档案" size="380px" class="character-drawer">
       <div v-if="drawerCharacter" class="drawer-character">
         <div class="drawer-head">
-          <div class="drawer-avatar" :style="{ background: drawerCharacter.themeColor || '#7c3aed' }">
+          <div class="drawer-avatar">
             <img v-if="drawerCharacter.avatarUrl" :src="drawerCharacter.avatarUrl" :alt="drawerCharacter.name" />
             <span v-else>{{ drawerCharacter.name?.slice(0, 1) }}</span>
           </div>
@@ -442,7 +452,7 @@ const form = reactive({
   targetId: null,
   type: '其他',
   label: '',
-  color: '#7c3aed',
+  color: '#d9b778',
   lineStyle: 'solid',
   note: ''
 })
@@ -512,19 +522,32 @@ const tableData = computed(() => {
   return list
 })
 
-const typeColors = {
-  师徒: '#14b8a6',
-  敌对: '#ef4444',
-  契约: '#f59e0b',
-  亲情: '#ec4899',
-  搭档: '#7c3aed',
-  旧友: '#0ea5e9',
-  债主: '#f97316',
-  其他: '#64748b'
+const TYPE_STYLES = {
+  搭档: { color: 'var(--cyan)', lineStyle: 'solid', hex: '#4fd1e8' },
+  敌对: { color: 'var(--rose)', lineStyle: 'dashed', hex: '#f472b6' },
+  契约: { color: 'var(--gold)', lineStyle: 'solid', hex: '#d9b778' },
+  亲情: { color: 'var(--mint)', lineStyle: 'dotted', hex: '#5eead4' },
+  师徒: { color: 'var(--nebula-2)', lineStyle: 'solid', hex: '#b388ff' },
+  旧友: { color: 'var(--amber)', lineStyle: 'dashed', hex: '#f5b971' },
+  债主: { color: 'var(--rose)', lineStyle: 'dotted', hex: '#f472b6' },
+  其他: { color: 'var(--tx-3)', lineStyle: 'solid', hex: '#8a83ad' }
 }
 
 function typeColor(type) {
-  return typeColors[type] || '#64748b'
+  return (TYPE_STYLES[type] || TYPE_STYLES['其他']).color
+}
+
+function typeLineStyle(type) {
+  return (TYPE_STYLES[type] || TYPE_STYLES['其他']).lineStyle
+}
+
+function typeHex(type) {
+  return (TYPE_STYLES[type] || TYPE_STYLES['其他']).hex
+}
+
+function onFormTypeChange(type) {
+  form.color = typeHex(type)
+  form.lineStyle = typeLineStyle(type)
 }
 
 function characterName(id) {
@@ -657,7 +680,7 @@ function buildGraph({ fit = true, useExisting = true } = {}) {
         relation,
         label: relation.label || relation.type,
         type: relation.type,
-        lineStyle: relation.lineStyle || 'solid',
+        lineStyle: relation.lineStyle || typeLineStyle(relation.type),
         color,
         parallelIndex,
         isSelfLoop: String(relation.sourceId) === String(relation.targetId),
@@ -745,6 +768,17 @@ function applyVisualState() {
   }
 
   const allowedTypes = activeTypes.value.length ? activeTypes.value : typeOptions.value
+  let centerNodeId = focusedCharacterId.value ? String(focusedCharacterId.value) : null
+  if (!centerNodeId) {
+    let maxDegree = -1
+    nodes.value.forEach((node) => {
+      const degree = Number(node.data?.degree || 0)
+      if (degree > maxDegree) {
+        maxDegree = degree
+        centerNodeId = String(node.id)
+      }
+    })
+  }
   nodes.value = nodes.value.map((node) => {
     const id = String(node.id)
     const searchHit = search ? searchNodeIds.has(id) : false
@@ -757,6 +791,7 @@ function applyVisualState() {
         ...node.data,
         dimmed,
         searchHit,
+        isCenter: id === centerNodeId && !dimmed,
         compact: currentZoom.value < COMPACT_ZOOM
       }
     }
@@ -805,8 +840,8 @@ function onSearchInput() {
 function centerSearchHits() {
   const hits = nodes.value.filter((node) => node.data?.searchHit)
   if (!hits.length) return
-  const xs = hits.map((node) => node.position.x + 94)
-  const ys = hits.map((node) => node.position.y + 31)
+  const xs = hits.map((node) => node.position.x + 60)
+  const ys = hits.map((node) => node.position.y + 45)
   const centerX = xs.reduce((sum, value) => sum + value, 0) / xs.length
   const centerY = ys.reduce((sum, value) => sum + value, 0) / ys.length
   setCenter(centerX, centerY, {
@@ -829,8 +864,8 @@ function fitGraph() {
   if (!flowWrapRef.value || !nodes.value.length) return
   const width = flowWrapRef.value.clientWidth || 1000
   const height = flowWrapRef.value.clientHeight || 560
-  const nodeWidth = 188
-  const nodeHeight = 62
+  const nodeWidth = 200
+  const nodeHeight = 96
   const xs = nodes.value.map((node) => Number(node.position.x) || 0)
   const ys = nodes.value.map((node) => Number(node.position.y) || 0)
   const minX = Math.min(...xs)
@@ -840,8 +875,9 @@ function fitGraph() {
   const spanX = Math.max(maxX - minX + nodeWidth, 1)
   const spanY = Math.max(maxY - minY + nodeHeight, 1)
   const padding = 82
+  // 自动适配不低于 0.5：画布很窄时宁可横向裁切并允许拖拽，也不把图标缩到看不清
   const zoom = Math.max(
-    0.25,
+    0.5,
     Math.min(1.05, (width - padding * 2) / spanX, (height - padding * 2) / spanY)
   )
   const x = (width - spanX * zoom) / 2 - minX * zoom
@@ -1074,7 +1110,7 @@ function clearRelationPreview() {
 function centerCharacter(character) {
   const node = nodes.value.find((item) => String(item.id) === String(character.id))
   if (!node) return
-  setCenter(node.position.x + 94, node.position.y + 31, { zoom: 1.15, duration: 300 })
+  setCenter(node.position.x + 60, node.position.y + 45, { zoom: 1.15, duration: 300 })
 }
 
 function selectRelationRow(row) {
@@ -1091,8 +1127,8 @@ function selectRelationRow(row) {
   const target = nodes.value.find((node) => String(node.id) === String(row.targetId))
   if (source && target) {
     setCenter(
-      (source.position.x + target.position.x) / 2 + 94,
-      (source.position.y + target.position.y) / 2 + 31,
+      (source.position.x + target.position.x) / 2 + 60,
+      (source.position.y + target.position.y) / 2 + 45,
       { zoom: 1.05, duration: 300 }
     )
   }
@@ -1119,11 +1155,11 @@ function tableRowClass({ row }) {
 }
 
 function miniMapNodeColor(node) {
-  return node.data?.character?.themeColor || '#7c3aed'
+  return node.data?.isCenter ? 'var(--gold-2)' : 'var(--nebula-2)'
 }
 
 function miniMapStrokeColor() {
-  return '#ffffff'
+  return 'rgba(10, 8, 26, 0.9)'
 }
 
 function onConnect(connection) {
@@ -1220,8 +1256,8 @@ function openCreate() {
   form.targetId = null
   form.type = '其他'
   form.label = ''
-  form.color = '#7c3aed'
-  form.lineStyle = 'solid'
+  form.color = typeHex('其他')
+  form.lineStyle = typeLineStyle('其他')
   form.note = ''
   dialogVisible.value = true
 }
@@ -1233,7 +1269,7 @@ function openEdit(relation) {
   form.targetId = relation.targetId
   form.type = relation.type || '其他'
   form.label = relation.label || ''
-  form.color = relation.color || '#7c3aed'
+  form.color = relation.color || typeHex(relation.type)
   form.lineStyle = relation.lineStyle || 'solid'
   form.note = relation.note || ''
   dialogVisible.value = true
@@ -1266,7 +1302,7 @@ async function submit() {
       targetId: form.targetId,
       type: form.type,
       label: form.label,
-      color: form.color || typeColor(form.type),
+      color: form.color || typeHex(form.type),
       lineStyle: form.lineStyle,
       note: form.note
     }
@@ -1346,7 +1382,7 @@ async function exportGraph() {
   exporting.value = true
   try {
     const dataUrl = await toPng(flowWrapRef.value, {
-      backgroundColor: '#ffffff',
+      backgroundColor: '#0a0818',
       pixelRatio: 2,
       filter: (node) => {
         if (!(node instanceof HTMLElement)) return true
@@ -1453,7 +1489,7 @@ onBeforeUnmount(() => {
 .relations-page {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   height: calc(100vh - 112px);
   min-height: 520px;
 }
@@ -1462,43 +1498,17 @@ onBeforeUnmount(() => {
   flex: none;
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.oc-page-head {
   flex: none;
-  padding: 7px 12px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
-}
-
-.head-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-}
-
-.head h2 {
-  margin: 0;
-  font-size: 17px;
+  margin-bottom: 0;
 }
 
 .head-sub {
-  color: #a99cb8;
-  font-size: 12px;
+  color: var(--tx-3);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
   white-space: nowrap;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
 }
 
 .view-switch {
@@ -1509,39 +1519,23 @@ onBeforeUnmount(() => {
   flex: none;
 }
 
-.graph-shell {
-  position: relative;
+.graph-shell.oc-graph-wrap {
   flex: 1 1 auto;
+  height: auto;
   min-height: 0;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 16px;
-  overflow: hidden;
-  background: #fff;
 }
 
 .graph-toolbar {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
-  z-index: 5;
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid rgba(150, 126, 178, 0.16);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  gap: 8px;
 }
 
 .toolbar-left,
 .toolbar-right {
   display: flex;
   align-items: center;
-  gap: 7px;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -1561,12 +1555,57 @@ onBeforeUnmount(() => {
   width: 168px;
 }
 
-.toolbar-btn {
-  padding: 7px 9px;
+.graph-toolbar :deep(.el-input__wrapper),
+.graph-toolbar :deep(.el-select__wrapper) {
+  border-radius: 10px;
+  background: rgba(10, 8, 26, 0.82);
+  box-shadow: 0 0 0 1px var(--line-2) inset;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.graph-toolbar :deep(.el-input__wrapper.is-focus),
+.graph-toolbar :deep(.el-select__wrapper.is-focused) {
+  box-shadow: 0 0 0 1px var(--gold-line) inset;
+}
+
+.type-filter.on :deep(.el-select__wrapper) {
+  box-shadow: 0 0 0 1px var(--gold-line) inset;
+}
+
+.toolbar-btn.oc-gtool {
+  height: 34px;
+  margin-left: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: rgba(10, 8, 26, 0.82);
+  color: var(--tx-2);
+  font-size: 11px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.toolbar-btn.oc-gtool:hover,
+.toolbar-btn.oc-gtool:focus {
+  border-color: var(--gold-line);
+  background: rgba(10, 8, 26, 0.92);
+  color: var(--tx-1);
+}
+
+.toolbar-btn.oc-gtool.on {
+  border-color: var(--gold-line);
+  background: rgba(217, 183, 120, 0.1);
+  color: var(--gold-2);
 }
 
 .layout-scope-tag {
   flex: 0 0 auto;
+  border-color: var(--line-2);
+  background: rgba(10, 8, 26, 0.82);
+  color: var(--tx-3);
+  font-family: var(--mono);
+  font-size: 10px;
 }
 
 .type-option-dot {
@@ -1581,15 +1620,24 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #fff;
+  background: transparent;
 }
 
 .flow-wrap-3d {
-  background: #05070f;
+  background: var(--bg-void);
 }
 
 .flow {
   height: 100%;
+  background: transparent;
+}
+
+:deep(.vue-flow) {
+  background: transparent;
+}
+
+:deep(.vue-flow__background) {
+  background: transparent;
 }
 
 .empty-overlay {
@@ -1598,44 +1646,40 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(5, 4, 12, 0.68);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
-.graph-legend {
-  position: absolute;
-  left: 14px;
-  top: 64px;
+.graph-legend.oc-graph-legend {
+  bottom: 104px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 10px 11px;
-  border: 1px solid #e2e8f0;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+  gap: 3px;
   pointer-events: none;
-  z-index: 3;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .legend-title {
-  margin-bottom: 2px;
-  color: #77688c;
-  font-size: 10px;
-  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--tx-4);
+  font-size: 9px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: #77688c;
+  gap: 8px;
+  color: var(--tx-2);
   font-size: 10px;
 }
 
-.legend-line {
-  width: 15px;
-  height: 2px;
-  border-radius: 2px;
+.legend-item i {
+  flex: none;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid;
 }
 
 .relation-preview {
@@ -1643,11 +1687,13 @@ onBeforeUnmount(() => {
   right: 228px;
   bottom: 16px;
   width: 260px;
-  padding: 13px 15px;
-  border: 1px solid #e2e8f0;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+  background: rgba(10, 8, 26, 0.9);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   z-index: 4;
 }
 
@@ -1658,60 +1704,70 @@ onBeforeUnmount(() => {
   right: 8px;
   border: 0;
   background: transparent;
-  color: #a99cb8;
+  color: var(--tx-3);
   font-size: 17px;
   cursor: pointer;
 }
 
+.preview-close:hover,
+.path-close:hover {
+  color: var(--gold-2);
+}
+
 .preview-type {
+  font-family: var(--mono);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .preview-label {
   margin-top: 3px;
-  color: #4a3b5e;
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .relation-preview p {
   margin: 7px 0 0;
-  color: #77688c;
+  color: var(--tx-3);
   font-size: 11px;
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .preview-route {
   margin-top: 8px;
   padding-top: 7px;
-  border-top: 1px solid rgba(150, 126, 178, 0.12);
-  color: #a99cb8;
+  border-top: 1px solid var(--line);
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 10px;
 }
 
 .path-banner {
   position: absolute;
-  top: 64px;
+  top: 72px;
   left: 50%;
   display: flex;
   align-items: center;
   gap: 7px;
   max-width: calc(100% - 360px);
   padding: 7px 12px;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--gold-line);
   border-radius: 999px;
-  color: #92400e;
-  background: #fffbeb;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  color: var(--gold-2);
+  background: rgba(10, 8, 26, 0.86);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   font-size: 11px;
   transform: translateX(-50%);
   z-index: 4;
 }
 
 .path-icon {
-  color: #d97706;
+  color: var(--gold);
   font-size: 15px;
 }
 
@@ -1729,15 +1785,18 @@ onBeforeUnmount(() => {
 .graph-status {
   position: absolute;
   right: 16px;
-  top: 64px;
+  top: 72px;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 9px;
-  border: 1px solid #e2e8f0;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: #77688c;
-  background: rgba(255, 255, 255, 0.9);
+  color: var(--tx-3);
+  background: rgba(10, 8, 26, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--mono);
   font-size: 10px;
   z-index: 3;
 }
@@ -1746,17 +1805,20 @@ onBeforeUnmount(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #22c55e;
+  background: var(--mint);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--mint) 60%, transparent);
 }
 
 .status-dot.saving,
 .status-dot.loading {
-  background: #f59e0b;
+  background: var(--amber);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--amber) 60%, transparent);
 }
 
 .status-dot.error,
 .status-dot.offline {
-  background: #ef4444;
+  background: var(--rose);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--rose) 60%, transparent);
 }
 
 .focus-chip {
@@ -1765,15 +1827,19 @@ onBeforeUnmount(() => {
   gap: 3px;
   margin-left: 2px;
   padding-left: 6px;
-  border-left: 1px solid #e2e8f0;
-  color: #9b86c8;
+  border-left: 1px solid var(--line-2);
+  color: var(--gold-2);
 }
 
 .focus-chip button {
   border: 0;
   background: transparent;
-  color: #a99cb8;
+  color: var(--tx-3);
   cursor: pointer;
+}
+
+.focus-chip button:hover {
+  color: var(--gold-2);
 }
 
 .list-head {
@@ -1782,7 +1848,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: #77688c;
+  color: var(--tx-3);
   font-size: 12px;
 }
 
@@ -1793,12 +1859,15 @@ onBeforeUnmount(() => {
 }
 
 .list-tip {
-  color: #9b86c8;
+  color: var(--gold-2);
 }
 
-:deep(.is-hovered-row > td),
+:deep(.is-hovered-row > td) {
+  background: rgba(217, 183, 120, 0.06) !important;
+}
+
 :deep(.is-selected-row > td) {
-  background: #f6f1fa !important;
+  background: var(--gold-soft) !important;
 }
 
 .form-row {
@@ -1808,7 +1877,7 @@ onBeforeUnmount(() => {
 }
 
 .drawer-character {
-  color: #4a3b5e;
+  color: var(--tx-1);
 }
 
 .drawer-head {
@@ -1823,10 +1892,14 @@ onBeforeUnmount(() => {
   width: 54px;
   height: 54px;
   overflow: hidden;
-  border-radius: 15px;
-  color: #fff;
+  border: 1px solid var(--gold-line);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-2), var(--nebula));
+  box-shadow: var(--glow-gold);
+  color: var(--bg-deep);
+  font-family: var(--serif);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .drawer-avatar img {
@@ -1836,51 +1909,56 @@ onBeforeUnmount(() => {
 }
 
 .drawer-name {
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .drawer-identity {
   margin: 2px 0 5px;
-  color: #77688c;
+  color: var(--tx-3);
   font-size: 11px;
 }
 
 .drawer-intro {
   margin: 16px 0;
-  color: #77688c;
+  color: var(--tx-2);
   font-size: 12px;
   line-height: 1.8;
 }
 
 .drawer-section-title {
   margin-bottom: 8px;
-  color: #a99cb8;
-  font-size: 11px;
-  font-weight: 700;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .drawer-relation-item {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 8px 0;
-  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
 
 .drawer-relation-item:hover .drawer-relation-label {
-  color: #9b86c8;
+  color: var(--gold-2);
 }
 
 .drawer-relation-label {
-  color: #5b4b70;
+  color: var(--tx-1);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .drawer-relation-people {
-  color: #a99cb8;
+  color: var(--tx-3);
   font-size: 10px;
 }
 
@@ -1891,11 +1969,13 @@ onBeforeUnmount(() => {
 }
 
 .path-dialog-result {
-  padding: 9px 11px;
-  border-radius: 8px;
-  color: #92400e;
-  background: #fffbeb;
+  padding: 10px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 10px;
+  color: var(--gold-2);
+  background: var(--gold-soft);
   font-size: 12px;
+  line-height: 1.6;
 }
 
 .history-body {
@@ -1908,21 +1988,23 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(150, 126, 178, 0.12);
+  border-bottom: 1px solid var(--line);
 }
 
 .history-title {
-  color: #5b4b70;
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .history-scope {
   margin-left: 6px;
   padding: 1px 6px;
+  border: 1px solid rgba(79, 209, 232, 0.25);
   border-radius: 999px;
-  color: #8fa8c4;
-  background: #ecfeff;
+  color: var(--cyan);
+  background: rgba(79, 209, 232, 0.12);
   font-size: 10px;
   font-weight: 500;
 }
@@ -1930,8 +2012,13 @@ onBeforeUnmount(() => {
 .history-meta,
 .history-count {
   margin-top: 3px;
-  color: #a99cb8;
+  color: var(--tx-3);
   font-size: 11px;
+}
+
+.history-count {
+  font-family: var(--mono);
+  font-size: 10px;
 }
 
 :deep(.vue-flow__node-character) {
@@ -1950,12 +2037,62 @@ onBeforeUnmount(() => {
   transition: opacity 0.18s ease;
 }
 
-:deep(.vue-flow__minimap) {
-  width: 180px;
-  height: 120px;
-  border: 1px solid #e2e8f0;
+:deep(.vue-flow__edge:hover .vue-flow__edge-path),
+:deep(.vue-flow__edge.selected .vue-flow__edge-path) {
+  filter: drop-shadow(0 0 4px rgba(240, 217, 160, 0.35));
+}
+
+:deep(.vue-flow__controls) {
+  left: 16px;
+  bottom: 16px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
   border-radius: 10px;
-  background: #fff;
+  background: rgba(10, 8, 26, 0.82);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+:deep(.vue-flow__controls-button) {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--tx-2);
+}
+
+:deep(.vue-flow__controls-button:last-child) {
+  border-bottom: 0;
+}
+
+:deep(.vue-flow__controls-button:hover) {
+  background: var(--gold-soft);
+  color: var(--gold-2);
+}
+
+:deep(.vue-flow__controls-button svg) {
+  max-width: 12px;
+  max-height: 12px;
+  fill: currentColor;
+}
+
+:deep(.vue-flow__minimap.oc-minimap) {
+  width: 150px;
+  height: 100px;
+  overflow: hidden;
+  border: 1px solid var(--gold-line);
+  border-radius: 10px;
+  background: rgba(10, 8, 26, 0.8);
+}
+
+:deep(.vue-flow__minimap.oc-minimap svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
 }
 
 .graph-shell.is-fullscreen {
@@ -1963,20 +2100,25 @@ onBeforeUnmount(() => {
   border-radius: 0;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .graph-toolbar {
     flex-direction: column;
     align-items: stretch;
   }
+
   .toolbar-left,
   .toolbar-right {
-    flex-wrap: wrap;
+    justify-content: flex-start;
   }
+}
+
+@media (max-width: 900px) {
   .search-input,
   .type-filter {
     width: calc(50% - 4px);
   }
-  .graph-legend {
+
+  .graph-legend.oc-graph-legend {
     display: none;
   }
 }
@@ -1986,25 +2128,31 @@ onBeforeUnmount(() => {
     height: auto;
     min-height: 0;
   }
-  .graph-shell {
-    height: 520px;
+
+  .graph-shell.oc-graph-wrap {
     flex: none;
+    height: 520px;
   }
-  .head {
-    flex-direction: column;
+
+  .oc-page-head {
     align-items: flex-start;
+    flex-direction: column;
   }
-  .actions {
+
+  .oc-filters {
     flex-wrap: wrap;
   }
+
   .form-row {
     grid-template-columns: 1fr;
   }
+
   .relation-preview {
     right: 10px;
     bottom: 170px;
     width: calc(100% - 20px);
   }
+
   .path-banner {
     max-width: calc(100% - 24px);
   }

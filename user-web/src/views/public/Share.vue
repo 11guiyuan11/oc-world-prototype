@@ -18,18 +18,23 @@
         </el-result>
       </div>
       <div v-else-if="share" class="content">
-        <p class="world-line">
-          {{ share.worldName }}
-          <span v-if="share.worldTagline">· {{ share.worldTagline }}</span>
-        </p>
-        <div class="card-wrap">
-          <ShareCardView
-            :data="share"
-            :fields="share.fields || {}"
-            :theme="share.theme"
-            :layout="share.layout"
-            :watermark="share.watermark"
-          />
+        <div class="oc-page-head">
+          <div>
+            <div class="oc-mini-label">SHARED TAROT CARD · 星链分享</div>
+            <h2>{{ share.worldName || '塔罗展示卡' }}</h2>
+            <p v-if="share.worldTagline">{{ share.worldTagline }}</p>
+          </div>
+        </div>
+        <div class="oc-preview-stage card-stage">
+          <div class="card-wrap">
+            <ShareCardView
+              :data="share"
+              :fields="share.fields || {}"
+              :theme="share.theme"
+              :layout="share.layout"
+              :watermark="share.watermark"
+            />
+          </div>
         </div>
         <div class="meta">
           <span>浏览 {{ share.viewCount }} 次</span>
@@ -66,87 +71,100 @@ onMounted(async () => {
 <style scoped>
 .public-page {
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 20% 10%, rgba(124, 58, 237, 0.18), transparent 42%),
-    radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.12), transparent 42%),
-    #0b1020;
-  color: #fff;
+  background: transparent;
+  color: var(--tx-1);
 }
 
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 24px;
+  gap: 12px;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 20px 20px 0;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  color: var(--tx-1);
   font-weight: 800;
   letter-spacing: 0.08em;
   cursor: pointer;
 }
 
 .logo {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
+  border: 1px solid var(--gold-line);
   border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: linear-gradient(135deg, var(--gold-2), var(--nebula));
+  color: #0a0818;
   font-size: 12px;
-  background: linear-gradient(135deg, #9b86c8, #4f46e5);
+  font-weight: 800;
 }
 
 .home-link {
+  color: var(--gold-2);
   font-size: 12px;
-  color: #cdc0e2;
+  transition: color 0.2s var(--ease);
+}
+
+.home-link:hover {
+  color: #fff3d0;
 }
 
 .main {
   max-width: 620px;
   margin: 0 auto;
-  padding: 20px 20px 60px;
+  padding: 26px 20px 60px;
 }
 
 .loading,
 .error {
-  min-height: 50vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #a99cb8;
+  min-height: 50vh;
+  color: var(--tx-3);
 }
 
-.world-line {
-  margin: 0 0 14px;
-  font-size: 12px;
-  color: #a99cb8;
-  letter-spacing: 0.04em;
+.card-stage {
+  min-height: 0;
+  padding: 36px 20px;
 }
 
 .card-wrap {
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
-  border-radius: 20px;
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 
 .meta {
   display: flex;
   justify-content: center;
   gap: 8px;
-  margin-top: 18px;
-  font-size: 11px;
-  color: #77688c;
+  margin-top: 16px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
 }
 
 @media (max-width: 600px) {
   .top {
-    padding: 14px 16px;
+    padding: 14px 16px 0;
   }
+
   .main {
-    padding: 10px 12px 40px;
+    padding: 20px 12px 40px;
+  }
+
+  .card-stage {
+    padding: 24px 12px;
   }
 }
 </style>

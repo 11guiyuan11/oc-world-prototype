@@ -2,7 +2,7 @@
   <el-container class="admin-layout">
     <el-aside width="220px" class="aside">
       <div class="brand">
-        <span class="dot" />
+        <img class="brand-logo" src="/logo-mark.png" alt="OCREATE" />
         <div>
           <div class="brand-name">OCREATE</div>
           <div class="brand-sub">管理端</div>
@@ -52,77 +52,90 @@ function logout() {
 .aside {
   display: flex;
   flex-direction: column;
-  background: #111827;
-  color: #fff;
+  border-right: 1px solid var(--line);
+  background: rgba(10, 8, 24, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 22px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
 }
 
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #8b5cf6;
-  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
 }
 
 .brand-name {
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
 }
 
 .brand-sub {
-  font-size: 11px;
-  color: #9ca3af;
   margin-top: 2px;
+  color: var(--tx-4);
+  font-size: 11px;
 }
 
 .menu {
   flex: 1;
+  padding: 12px 8px;
   border-right: none;
   background: transparent;
-  padding: 12px 8px;
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: var(--tx-2);
+  --el-menu-hover-bg-color: var(--gold-soft);
+  --el-menu-active-color: var(--gold-2);
+  --el-menu-item-height: 40px;
 }
 
 .menu :deep(.el-menu-item) {
-  color: #d1d5db;
-  border-radius: 8px;
   margin-bottom: 4px;
+  border-radius: var(--r-s);
 }
 
 .menu :deep(.el-menu-item:hover) {
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  background: var(--gold-soft);
+  color: var(--gold-2);
 }
 
 .menu :deep(.el-menu-item.is-active) {
-  background: #7c3aed;
-  color: #fff;
+  background: var(--gold-soft);
+  color: var(--gold-2);
+  box-shadow: inset 2px 0 0 var(--gold);
 }
 
 .aside-footer {
   padding: 14px 20px;
-  font-size: 11px;
-  color: #6b7280;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line);
+  background: rgba(10, 8, 24, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .title {
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 16px;
   font-weight: 600;
 }
@@ -134,13 +147,61 @@ function logout() {
 }
 
 .user {
+  color: var(--tx-3);
   font-size: 13px;
-  color: #6b7280;
 }
 
 .main {
-  background: #f6f7fb;
   padding: 20px;
   overflow-y: auto;
+  background: transparent;
+}
+
+/* —— 窄屏：侧栏改为顶部横向导航，内容区占满宽度 —— */
+@media (max-width: 900px) {
+  .admin-layout {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .aside {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    width: 100% !important;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand {
+    padding: 12px 16px;
+    border-bottom: 0;
+  }
+
+  .menu {
+    display: flex;
+    flex: 1 1 100%;
+    padding: 4px 8px 10px;
+  }
+
+  .menu :deep(.el-menu-item) {
+    flex: 1;
+    justify-content: center;
+    margin-bottom: 0;
+  }
+
+  .aside-footer {
+    display: none;
+  }
+
+  .header {
+    height: 48px;
+    padding: 0 16px;
+  }
+
+  .main {
+    padding: 16px;
+  }
 }
 </style>

@@ -98,12 +98,15 @@ const rules = {
 const coverPreview = computed(() => {
   if (form.coverUrl) {
     return {
-      backgroundImage: `linear-gradient(180deg, rgba(15,23,42,.15), rgba(15,23,42,.72)), url(${form.coverUrl})`,
+      backgroundImage: `linear-gradient(180deg, rgba(5,4,12,.18), rgba(5,4,12,.82)), url(${form.coverUrl})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center'
     }
   }
-  return { background: 'linear-gradient(135deg, #1f2937, #2b2338)' }
+  return {
+    background:
+      'radial-gradient(420px 220px at 82% 12%, rgba(124,92,246,.3), transparent 62%), linear-gradient(135deg, var(--bg-raised), var(--bg-panel-solid))'
+  }
 })
 
 watch(
@@ -184,8 +187,9 @@ async function submit() {
   height: 150px;
   margin-bottom: 16px;
   overflow: hidden;
-  border-radius: 11px;
-  background: #2b2338;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--r-m);
+  background: var(--bg-panel-solid);
 }
 
 .cover-overlay {
@@ -195,12 +199,15 @@ async function submit() {
   align-items: flex-end;
   justify-content: space-between;
   padding: 12px 14px;
-  color: #fff;
+  color: var(--tx-1);
 }
 
 .cover-overlay > span {
-  font-size: 15px;
-  font-weight: 750;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .cover-actions {

@@ -7,7 +7,7 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <div class="ai-dialog">
-      <div class="ai-intro">
+      <div class="ai-intro oc-panel-soft">
         <div class="ai-mark">AI</div>
         <div>
           <b>让 AI 基于现有设定补充时间轴</b>
@@ -63,7 +63,7 @@
 
       <div class="ai-actions">
         <span>每次生成消耗 2 点 · 结果不会自动写入时间轴</span>
-        <el-button type="primary" :loading="generating" @click="generate">
+        <el-button type="primary" class="is-violet" :loading="generating" @click="generate">
           {{ result ? '重新生成' : '生成草稿' }}
         </el-button>
       </div>
@@ -83,14 +83,20 @@
           <span>已消耗 {{ result.creditCost }} 点 · 余额 {{ result.balance }}</span>
         </div>
         <div class="draft-list">
-          <article v-for="(draft, index) in result.drafts" :key="index" class="draft-card">
+          <article v-for="(draft, index) in result.drafts" :key="index" class="draft-card oc-panel-soft">
             <div class="draft-meta">
               <span class="draft-year">{{ draft.calendarYear }}</span>
               <span v-if="draft.displayDate">{{ draft.displayDate }}</span>
-              <span class="draft-type" :style="{ color: typeMeta(draft.eventType).color, background: `${typeMeta(draft.eventType).color}12` }">
+              <span class="draft-type oc-chip" :class="typeTone(draft.eventType)">
                 {{ typeMeta(draft.eventType).icon }} {{ typeMeta(draft.eventType).label }}
               </span>
-              <span v-if="draft.importance" class="draft-importance">{{ importanceText(draft.importance) }}</span>
+              <span
+                v-if="draft.importance"
+                class="draft-importance"
+                :class="draft.importance === 2 ? 'oc-chip gold' : 'oc-tag'"
+              >
+                {{ importanceText(draft.importance) }}
+              </span>
             </div>
             <h4>{{ draft.title }}</h4>
             <p class="draft-desc">{{ draft.description }}</p>
@@ -132,6 +138,16 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'adopt'])
 
+const TYPE_TONES = {
+  POLITICS: 'gold',
+  WAR: 'rose',
+  DISASTER: 'amber',
+  CHARACTER: 'cyan',
+  MYSTERY: '',
+  DAILY: 'mint',
+  OTHER: ''
+}
+
 const form = reactive({
   prompt: '',
   tone: 'EPIC',
@@ -164,6 +180,10 @@ watch(
 
 function typeMeta(type) {
   return eventTypeMeta(type)
+}
+
+function typeTone(type) {
+  return TYPE_TONES[type] || ''
 }
 
 function characterName(id) {
@@ -207,9 +227,6 @@ async function generate() {
   gap: 11px;
   margin-bottom: 18px;
   padding: 12px 14px;
-  border: 1px solid #ede9fe;
-  border-radius: 10px;
-  background: #f6f1fa;
 }
 
 .ai-mark {
@@ -218,23 +235,28 @@ async function generate() {
   flex: none;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  color: #fff;
-  background: linear-gradient(135deg, #9b86c8, #4f46e5);
+  border-radius: var(--r-s);
+  color: var(--tx-1);
+  background: linear-gradient(135deg, var(--violet), var(--nebula));
+  box-shadow: var(--glow-violet);
+  font-family: var(--mono);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .ai-intro b {
-  color: #4c1d95;
-  font-size: 12px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .ai-intro p {
   margin: 4px 0 0;
-  color: #a996cf;
-  font-size: 10px;
-  line-height: 1.6;
+  color: var(--tx-3);
+  font-size: 10.5px;
+  line-height: 1.7;
 }
 
 .form-row {
@@ -259,8 +281,10 @@ async function generate() {
 }
 
 .ai-actions span {
-  color: #a99cb8;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 9px;
+  letter-spacing: 0.03em;
 }
 
 .ai-error {
@@ -270,7 +294,7 @@ async function generate() {
 .draft-area {
   margin-top: 18px;
   padding-top: 15px;
-  border-top: 1px solid rgba(150, 126, 178, 0.12);
+  border-top: 1px solid var(--line);
 }
 
 .draft-head {
@@ -278,12 +302,14 @@ async function generate() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  color: #5b4b70;
-  font-size: 12px;
+  color: var(--gold-2);
+  font-family: var(--serif);
+  font-size: 14px;
 }
 
 .draft-head span {
-  color: #a99cb8;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 9px;
 }
 
@@ -293,10 +319,7 @@ async function generate() {
 }
 
 .draft-card {
-  padding: 12px 13px;
-  border: 1px solid #ede9fe;
-  border-radius: 10px;
-  background: #fff;
+  padding: 13px 15px;
 }
 
 .draft-meta {
@@ -304,39 +327,40 @@ async function generate() {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  color: #a99cb8;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 9px;
 }
 
 .draft-year {
-  color: #8b76b8;
-  font-size: 16px;
+  color: var(--gold-2);
+  font-family: var(--mono);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .draft-type,
 .draft-importance {
-  padding: 2px 6px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 650;
+  white-space: nowrap;
 }
 
 .draft-importance {
-  color: #9b86c8;
-  background: #f6f1fa;
+  padding: 2px 8px;
+  font-size: 9.5px;
 }
 
 .draft-card h4 {
   margin: 5px 0 4px;
-  color: #4a3b5e;
-  font-size: 14px;
+  color: var(--tx-1);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .draft-desc {
   margin: 0;
-  color: #77688c;
+  color: var(--tx-3);
   font-size: 11px;
   line-height: 1.75;
 }
@@ -353,22 +377,24 @@ async function generate() {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  color: #a99cb8;
+  color: var(--tx-4);
+  font-family: var(--mono);
   font-size: 9px;
 }
 
 .draft-character {
-  padding: 1px 5px;
-  border-radius: 4px;
-  color: #8b76b8;
-  background: #f6f1fa;
+  padding: 1px 6px;
+  border: 1px solid var(--gold-line);
+  border-radius: 5px;
+  color: var(--gold-2);
+  background: var(--gold-soft);
 }
 
 .draft-reason {
   margin: 7px 0 0;
   padding-top: 6px;
-  border-top: 1px dashed rgba(150, 126, 178, 0.12);
-  color: #a8a29e;
+  border-top: 1px dashed var(--line);
+  color: var(--tx-4);
   font-size: 9px;
 }
 
@@ -376,7 +402,7 @@ async function generate() {
   display: grid;
   place-items: center;
   min-height: 110px;
-  color: #c3b9d1;
+  color: var(--gold-3);
   text-align: center;
 }
 
@@ -387,7 +413,7 @@ async function generate() {
 .ai-placeholder p {
   max-width: 300px;
   margin: 4px 0 0;
-  color: #a99cb8;
+  color: var(--tx-4);
   font-size: 10px;
   line-height: 1.6;
 }

@@ -1,12 +1,15 @@
 <template>
   <div class="team-page">
-    <div class="head">
-      <div>
+    <header class="oc-page-head">
+      <div class="head-copy">
+        <div class="oc-mini-label">TEAM · 协作工作区</div>
         <h2>团队协作</h2>
         <p>买断版可创建 1 个团队工作区，最多 5 个席位；成员按角色共享世界观。</p>
       </div>
-      <el-button v-if="!team" type="primary" @click="createDialog = true">创建团队</el-button>
-    </div>
+      <div class="oc-filters">
+        <el-button v-if="!team" type="primary" @click="createDialog = true">创建团队</el-button>
+      </div>
+    </header>
 
     <el-card v-if="!team" shadow="never">
       <el-empty description="还没有团队工作区">
@@ -281,22 +284,8 @@ onMounted(async () => {
   gap: 16px;
 }
 
-.head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.head h2 {
-  margin: 0 0 4px;
-  font-size: 22px;
-}
-
-.head p {
-  margin: 0;
-  color: #77688c;
-  font-size: 12px;
+.head-copy {
+  min-width: 0;
 }
 
 .team-head {
@@ -307,14 +296,18 @@ onMounted(async () => {
 }
 
 .team-name {
+  color: var(--gold-2);
+  font-family: var(--serif);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .team-meta {
-  color: #a99cb8;
-  font-size: 12px;
   margin-top: 2px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
 }
 
 .link-input {

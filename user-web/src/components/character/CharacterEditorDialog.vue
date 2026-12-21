@@ -279,9 +279,9 @@ async function submit() {
   gap: 13px;
   margin-bottom: 16px;
   padding: 12px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 10px;
-  background: #f6f1fa;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .avatar-editor {
@@ -291,10 +291,12 @@ async function submit() {
   width: 66px;
   height: 66px;
   overflow: hidden;
+  border: 1px solid var(--gold-line);
   border-radius: 15px;
-  color: #fff;
+  color: var(--tx-1);
+  font-family: var(--serif);
   font-size: 23px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .avatar-editor img {
@@ -311,8 +313,8 @@ async function submit() {
 }
 
 .avatar-hint {
-  color: #c3b9d1;
-  font-size: 9px;
+  color: var(--tx-4);
+  font-size: 9.5px;
 }
 
 .color-field {
@@ -320,8 +322,8 @@ async function submit() {
   align-items: center;
   gap: 7px;
   margin-left: auto;
-  color: #77688c;
-  font-size: 10px;
+  color: var(--tx-3);
+  font-size: 10.5px;
 }
 
 .form-grid {
@@ -334,11 +336,13 @@ async function submit() {
 }
 
 .writing-tip {
-  padding: 8px 10px;
-  border-radius: 7px;
-  color: #a996cf;
-  background: #f6f1fa;
-  font-size: 9px;
+  padding: 9px 11px;
+  border: 1px dashed var(--gold-line);
+  border-radius: var(--r-s);
+  color: var(--tx-3);
+  background: rgba(0, 0, 0, 0.18);
+  font-size: 10px;
+  line-height: 1.6;
 }
 
 .panel-intro {
@@ -348,20 +352,22 @@ async function submit() {
   gap: 10px;
   margin-bottom: 14px;
   padding: 10px 12px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 9px;
-  background: #f6f1fa;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .panel-intro b {
-  color: #5b4b70;
-  font-size: 11px;
+  color: var(--tx-1);
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .panel-intro p {
   margin: 3px 0 0;
-  color: #a99cb8;
-  font-size: 9px;
+  color: var(--tx-3);
+  font-size: 10px;
   line-height: 1.6;
 }
 
@@ -386,7 +392,7 @@ async function submit() {
 }
 
 .attribute-value {
-  color: #77688c;
+  color: var(--gold-2);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   text-align: right;

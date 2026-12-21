@@ -2,24 +2,47 @@
   <div class="codex-page">
     <WorldTabs :world-id="worldId" :world-name="world?.name" active="codex" />
 
-    <section class="codex-hero">
-      <div class="hero-copy">
-        <p class="hero-kicker">CODEX · 设定库</p>
-        <h2>图鉴与地图</h2>
-        <p class="hero-sub">把地点、组织、物品与术语沉淀成可检索的世界设定。</p>
-        <div class="hero-stats">
+    <div class="oc-page-head">
+      <div class="head-copy">
+        <div class="oc-mini-label">CODEX &amp; ATLAS · {{ world?.name || '世界' }}</div>
+        <h2>图鉴地图</h2>
+        <p>把设定沉淀成图鉴，把地点铺成星图。</p>
+        <div class="head-stats">
           <span><b>{{ facets.total || 0 }}</b> 条目</span>
           <span><b>{{ activeCategoryCount }}</b> 分类</span>
           <span><b>{{ facets.tags?.length || 0 }}</b> 标签</span>
           <span><b>{{ facets.withCover || 0 }}</b> 有封面</span>
         </div>
       </div>
-      <div class="hero-actions">
+      <div class="oc-filters">
+        <el-input
+          v-model="keyword"
+          class="search"
+          clearable
+          placeholder="搜索标题、摘要、正文或标签"
+          @keyup.enter="loadCodex"
+          @clear="loadCodex"
+        />
+        <el-select v-model="tag" clearable placeholder="全部标签" class="tag-select">
+          <el-option v-for="item in facets.tags || []" :key="item.name" :label="`${item.name} ${item.count}`" :value="item.name" />
+        </el-select>
+        <el-select v-model="sort" class="sort-select">
+          <el-option label="置顶优先" value="pinned" />
+          <el-option label="最近更新" value="updated" />
+          <el-option label="按标题" value="name" />
+          <el-option label="创建时间" value="created" />
+        </el-select>
+        <div class="view-toggle">
+          <el-radio-group v-model="viewMode" size="small">
+            <el-radio-button value="grid">▦</el-radio-button>
+            <el-radio-button value="list">☷</el-radio-button>
+          </el-radio-group>
+        </div>
+        <el-button text class="reset-button" @click="resetFilters">重置</el-button>
         <el-button @click="tab = 'map'">打开地图</el-button>
         <el-button type="primary" @click="openCreate">＋ 新增条目</el-button>
       </div>
-      <span class="hero-mark">典</span>
-    </section>
+    </div>
 
     <el-tabs v-model="tab" class="tabs">
       <el-tab-pane label="图鉴" name="codex">
@@ -36,37 +59,10 @@
             :class="{ active: category === item.name }"
             @click="selectCategory(item.name)"
           >
-            <span class="pill-icon" :style="{ color: categoryMeta(item.name).color }">{{ categoryMeta(item.name).icon }}</span>
+            <span class="pill-icon">{{ categoryMeta(item.name).icon }}</span>
             <span>{{ item.name }}</span>
             <b>{{ item.count }}</b>
           </button>
-        </div>
-
-        <div class="toolbar">
-          <el-input
-            v-model="keyword"
-            class="search"
-            clearable
-            placeholder="搜索标题、摘要、正文或标签"
-            @keyup.enter="loadCodex"
-            @clear="loadCodex"
-          />
-          <el-select v-model="tag" clearable placeholder="全部标签" class="tag-select">
-            <el-option v-for="item in facets.tags || []" :key="item.name" :label="`${item.name} ${item.count}`" :value="item.name" />
-          </el-select>
-          <el-select v-model="sort" class="sort-select">
-            <el-option label="置顶优先" value="pinned" />
-            <el-option label="最近更新" value="updated" />
-            <el-option label="按标题" value="name" />
-            <el-option label="创建时间" value="created" />
-          </el-select>
-          <div class="view-toggle">
-            <el-radio-group v-model="viewMode" size="small">
-              <el-radio-button value="grid">▦</el-radio-button>
-              <el-radio-button value="list">☷</el-radio-button>
-            </el-radio-group>
-          </div>
-          <el-button text class="reset-button" @click="resetFilters">重置</el-button>
         </div>
 
         <div v-loading="loading" class="codex-grid" :class="`mode-${viewMode}`">
@@ -284,148 +280,89 @@ onMounted(async () => {
   max-width: 1180px;
   min-width: 0;
   margin: 0 auto;
-  color: #4a3b5e;
+  color: var(--tx-1);
 }
 
-.codex-hero {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  overflow: hidden;
-  margin-bottom: 12px;
-  padding: 20px 22px;
-  border-radius: 15px;
-  color: #fff;
-  background:
-    radial-gradient(circle at 84% 8%, rgba(124, 58, 237, 0.36), transparent 36%),
-    linear-gradient(120deg, #2b2338, #1f2937 60%, #312e81);
+.head-copy {
+  min-width: 0;
 }
 
-.hero-copy {
-  position: relative;
-  z-index: 1;
-}
-
-.hero-kicker {
-  margin: 0 0 4px;
-  color: #b7a6d6;
-  font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 0.18em;
-}
-
-.hero-copy h2 {
-  margin: 0;
-  color: #fff;
-  font-size: 25px;
-  font-weight: 850;
-  letter-spacing: -0.03em;
-}
-
-.hero-sub {
-  margin: 4px 0 9px;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 10px;
-}
-
-.hero-stats {
+.head-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 8px;
+  gap: 14px;
+  margin-top: 10px;
+  color: var(--tx-3);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
-.hero-stats b {
-  margin-right: 2px;
-  color: #dcd3ec;
+.head-stats b {
+  margin-right: 3px;
+  color: var(--gold-2);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-.hero-actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex: none;
-  gap: 6px;
-}
-
-.hero-mark {
-  position: absolute;
-  right: 22%;
-  bottom: -28px;
-  color: rgba(255, 255, 255, 0.035);
-  font-size: 150px;
-  font-weight: 900;
-  line-height: 1;
-}
-
 .tabs :deep(.el-tabs__header) {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .category-rail {
   display: flex;
-  gap: 5px;
+  gap: 8px;
   overflow-x: auto;
-  padding: 2px 0 8px;
+  padding: 2px 0 10px;
   scrollbar-width: thin;
 }
 
 .category-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex: none;
-  gap: 5px;
-  padding: 6px 10px;
-  border: 1px solid rgba(150, 126, 178, 0.14);
-  border-radius: 8px;
-  color: #77688c;
-  background: #fff;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(10, 8, 26, 0.62);
+  color: var(--tx-2);
   font-size: 11px;
   line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
+  transition: all 0.2s var(--ease);
 }
 
 .category-pill:hover {
-  border-color: #dcd3ec;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  color: var(--tx-1);
 }
 
 .category-pill.active {
-  border-color: #cdc0e2;
-  color: #8b76b8;
-  background: #f6f1fa;
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold-2);
 }
 
 .category-pill b {
-  color: #b3a8c4;
+  color: var(--tx-3);
+  font-family: var(--mono);
   font-size: 10px;
   font-weight: 600;
 }
 
+.category-pill.active b {
+  color: var(--gold-2);
+}
+
 .pill-icon {
+  color: var(--gold);
   font-size: 12px;
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 5px 0 12px;
-  padding: 8px;
-  border: 1px solid rgba(150, 126, 178, 0.12);
-  border-radius: 9px;
-  background: #f6f1fa;
-}
-
 .search {
-  width: 245px;
+  width: 220px;
 }
 
 .tag-select {
@@ -433,18 +370,22 @@ onMounted(async () => {
 }
 
 .sort-select {
-  width: 112px;
+  width: 116px;
 }
 
 .view-toggle {
-  margin-left: auto;
+  display: inline-flex;
 }
 
 .reset-button {
-  padding-right: 2px;
-  padding-left: 2px;
-  color: #a99cb8;
-  font-size: 9px;
+  padding-right: 4px;
+  padding-left: 4px;
+  color: var(--tx-3);
+  font-size: 11px;
+}
+
+.reset-button:hover {
+  color: var(--gold-2);
 }
 
 .codex-grid {
@@ -454,12 +395,12 @@ onMounted(async () => {
 .codex-grid.mode-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
 .codex-grid.mode-list {
   display: grid;
-  gap: 7px;
+  gap: 10px;
 }
 
 .empty {
@@ -467,41 +408,33 @@ onMounted(async () => {
 }
 
 .list-meta {
-  margin-top: 9px;
-  color: #c3b9d1;
-  font-size: 8px;
+  margin-top: 12px;
+  color: var(--tx-4);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
   text-align: right;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .codex-grid.mode-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 700px) {
-  .codex-hero {
+  .oc-page-head {
     align-items: flex-start;
-    flex-direction: column;
-    padding: 16px;
   }
 
-  .hero-actions {
-    align-self: stretch;
-  }
-
-  .hero-actions .el-button {
-    flex: 1;
+  .oc-filters {
+    width: 100%;
   }
 
   .search,
   .tag-select,
   .sort-select {
     width: 100%;
-  }
-
-  .view-toggle {
-    margin-left: 0;
   }
 
   .codex-grid.mode-grid {
